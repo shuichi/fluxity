@@ -1,4 +1,4 @@
-import type { Bounds } from '../types';
+import type { Bounds, InfluenceMap } from '../types';
 import type { AgentData } from './AgentData';
 
 const CELL = 1.6; // metres
@@ -12,6 +12,7 @@ export class CrossingTraffic {
   private readonly sample: Float32Array;
   private readonly field: Float32Array;
   private elapsed = 0;
+  revision = 0;
 
   constructor(private readonly bounds: Bounds) {
     this.columns = Math.ceil((bounds.maxX - bounds.minX) / CELL);
@@ -41,7 +42,13 @@ export class CrossingTraffic {
     for (let i = 0; i < this.field.length; i++) {
       this.field[i] += blend * (this.sample[i] / area - this.field[i]);
     }
+    this.revision++;
     return true;
+  }
+
+  /** postMessage clones these live cell values without transferring the simulation's buffer. */
+  influenceMap(): InfluenceMap {
+    return { bounds: this.bounds, cellSize: CELL, columns: this.columns, rows: this.rows, values: this.field };
   }
 
   /** Bilinear sampling in travel direction. Opposing motion adds to the density cost. */

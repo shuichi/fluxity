@@ -1,5 +1,5 @@
 import { Random } from '../math/random';
-import type { Point2 } from '../types';
+import type { Point2, WaypointNetwork } from '../types';
 import type { AgentData } from './AgentData';
 import { CrossingTraffic } from './CrossingTraffic';
 import type { Direction, Navigation } from './Navigation';
@@ -63,6 +63,11 @@ export class ForecourtFlow {
     if (this.traffic.update(this.agents, dt)) {
       for (const link of this.links) link.cost = this.cost(this.bands[link.from], this.bands[link.to], link.length);
     }
+  }
+
+  waypointNetwork(): WaypointNetwork {
+    // The planner checks both travel directions along each walkable segment.
+    return { nodes: this.bands, edges: this.links.filter(link => link.from < link.to).map(link => [link.from, link.to]) };
   }
 
   reset(id: number): void { this.routes[id] = undefined; }

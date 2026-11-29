@@ -2,8 +2,10 @@ import humanSource from '../shaders/human.wgsl?raw';
 import environmentSource from '../shaders/environment.wgsl?raw';
 import shadowSource from '../shaders/shadow.wgsl?raw';
 import vehicleSource from '../shaders/vehicle.wgsl?raw';
+import overlaySource from '../shaders/overlays.wgsl?raw';
 import { MAX_AGENTS, SNAPSHOT_STRIDE } from '../types';
-import type { PedestrianPortal, Quality, RenderStats, Scenario, SignalState } from '../types';
+import type { OverlayData, PedestrianPortal, Quality, RenderStats, Scenario, SignalState } from '../types';
+import { NavigationOverlays, OVERLAY_VERTEX_LAYOUT } from './NavigationOverlays';
 import { Camera, type PersonPose, STREET_NEAR_PLANE } from './Camera';
 import { doorwayBlocksEye } from './Doorways';
 import { createHumanMesh, HUMAN_VERTEX_STRIDE } from './HumanMesh';
@@ -43,6 +45,7 @@ export class WebGPURenderer {
   private readonly instances: InstanceBuffer;
   private readonly vehicleInstances: VehicleInstances;
   private readonly vehicleMesh: Mesh;
+  private readonly overlays: NavigationOverlays;
   private readonly followedPose: PersonPose = { x: 0, z: 0, heading: 0, headYaw: 0, scale: 1 };
   private doors: PedestrianPortal[] = [];
   private readonly uniforms = new Float32Array(32);
@@ -56,6 +59,7 @@ export class WebGPURenderer {
   private environmentPipeline!: GPURenderPipeline;
   private shadowPipeline!: GPURenderPipeline;
   private vehiclePipeline!: GPURenderPipeline;
+  private overlayPipeline!: GPURenderPipeline;
   private readonly sceneLayout: GPUBindGroupLayout;
   private readonly instanceLayout: GPUBindGroupLayout;
   private readonly appearanceLayout: GPUBindGroupLayout;
@@ -114,6 +118,7 @@ export class WebGPURenderer {
     for (let i = 0; i < 3; i++) this.humans.push(this.uploadMesh(createHumanMesh(i), `Human LOD ${i}`));
     this.vehicleInstances = new VehicleInstances(device);
     this.vehicleMesh = this.uploadMesh(createVehicleMesh(), 'Passenger car');
+    this.overlays = new NavigationOverlays(device);
   }
 
   static async create(canvas: HTMLCanvasElement, onFatal?: (message: string) => void,
@@ -156,12 +161,16 @@ export class WebGPURenderer {
   }
 
   private async createPipelines(): Promise<void> {
-    const [human, environment, shadow, vehicle] = await Promise.all([
+    const [human, environment, shadow, vehicle, overlay] = await Promise.all([
       this.shader('human.wgsl', humanSource), this.shader('environment.wgsl', environmentSource), this.shader('shadow.wgsl', shadowSource),
-      this.shader('vehicle.wgsl', vehicleSource),
+      this.shader('vehicle.wgsl', vehicleSource), this.shader('overlays.wgsl', overlaySource),
     ]);
     const humanoidLayout = this.device.createPipelineLayout({ bindGroupLayouts: [this.sceneLayout, this.instanceLayout] });
     const depthStencil: GPUDepthStencilState = { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' };
+    const transparentTargets: GPUColorTargetState[] = [{ format: this.format, blend: {
+      color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
+      alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
+    } }, { format: 'r16uint', writeMask: 0 }];
     this.device.pushErrorScope('validation');
     const pipelines = await Promise.all([
       this.device.createRenderPipelineAsync({
@@ -183,10 +192,7 @@ export class WebGPURenderer {
       this.device.createRenderPipelineAsync({
         label: 'Soft instanced contact shadows', layout: humanoidLayout,
         vertex: { module: shadow, entryPoint: 'vertexMain' },
-        fragment: { module: shadow, entryPoint: 'fragmentMain', targets: [{ format: this.format, blend: {
-          color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
-          alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
-        } }, { format: 'r16uint', writeMask: 0 }] },
+        fragment: { module: shadow, entryPoint: 'fragmentMain', targets: transparentTargets },
         primitive: { topology: 'triangle-list', cullMode: 'none' },
         depthStencil: { ...depthStencil, depthWriteEnabled: false, depthCompare: 'less-equal' },
       }),
@@ -204,10 +210,17 @@ export class WebGPURenderer {
         fragment: { module: vehicle, entryPoint: 'fragmentMain', targets: [{ format: this.format }, { format: 'r16uint', writeMask: 0 }] },
         primitive: { topology: 'triangle-list', cullMode: 'back' }, depthStencil,
       }),
+      this.device.createRenderPipelineAsync({
+        label: 'Navigation overlays', layout: this.device.createPipelineLayout({ bindGroupLayouts: [this.sceneLayout] }),
+        vertex: { module: overlay, entryPoint: 'vertexMain', buffers: [OVERLAY_VERTEX_LAYOUT] },
+        fragment: { module: overlay, entryPoint: 'fragmentMain', targets: transparentTargets },
+        primitive: { topology: 'triangle-list' },
+        depthStencil: { ...depthStencil, depthWriteEnabled: false, depthCompare: 'less-equal', depthBias: -2 },
+      }),
     ]);
     const validation = await this.device.popErrorScope();
     if (validation) throw new Error(`GPU pipeline validation: ${validation.message}`);
-    [this.humanPipeline, this.environmentPipeline, this.shadowPipeline, this.vehiclePipeline] = pipelines;
+    [this.humanPipeline, this.environmentPipeline, this.shadowPipeline, this.vehiclePipeline, this.overlayPipeline] = pipelines;
   }
 
   private uploadMesh(data: EnvironmentMeshData, label: string): Mesh {
@@ -254,6 +267,7 @@ export class WebGPURenderer {
 
   setScenario(scenario: Scenario): void | Promise<void> {
     if (this.dead) return;
+    this.overlays.clear();
     const request = ++this.scenarioRequest;
     const install = (data: EnvironmentMeshData, images: readonly ImageBitmap[] = []): void => {
       if (this.dead || request !== this.scenarioRequest) return;
@@ -352,7 +366,7 @@ export class WebGPURenderer {
 
   render(previous: Float32Array, current: Float32Array, count: number, alpha: number,
     options: { quality: Quality; debug: boolean; frameSeconds: number; signal?: SignalState; simulationTime?: number; followedId?: number;
-      vehicles?: { previous: Float32Array; current: Float32Array } }): RenderStats {
+      vehicles?: { previous: Float32Array; current: Float32Array }; overlays?: OverlayData }): RenderStats {
     const start = performance.now();
     if (this.dead) return { visible: 0, lodCounts: [0,0,0], drawCalls: 0, triangles: 0, cpuMs: 0, resolution: 'GPU disconnected' };
     this.resize(options.quality);
@@ -397,6 +411,11 @@ export class WebGPURenderer {
       pass.drawIndexed(this.environment.indexCount);
       drawCalls++; triangles += this.environment.indexCount / 3;
     }
+    if (options.overlays?.influence || options.overlays?.grid || options.overlays?.waypoints) {
+      pass.setPipeline(this.overlayPipeline);
+      const drawn = this.overlays.draw(pass, options.overlays);
+      drawCalls += drawn.drawCalls; triangles += drawn.triangles;
+    }
     if (carCount > 0) {
       pass.setPipeline(this.vehiclePipeline);
       pass.setVertexBuffer(0, this.vehicleMesh.vertex);
@@ -436,6 +455,7 @@ export class WebGPURenderer {
     this.urbanMeshes.clear();
     this.camera.destroy(); this.instances.destroy(); this.sceneBuffer.destroy(); this.depth?.destroy();
     this.personIds?.destroy();
+    this.overlays.clear();
     this.releaseEnvironment();
     this.vehicleInstances.buffer?.destroy();
     this.vehicleMesh.vertex.destroy();

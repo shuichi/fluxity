@@ -78,6 +78,7 @@ Viteの `base: './'` により、JavaScript・CSS・favicon・Workerを `/fluxit
 - Simulation speed、Walking speed、Avoidance：実行中に調整可能。
 - Seed：再現可能な初期配置・外観・目的地選択。
 - Quality：解像度とLODのプリセット。Debug：描画診断。
+- **Rendering → Algorithm overlays** で歩行計算に使うデータを地面に重ねられます。渋谷の **Waypoints** はハチ公前広場の経由点とその接続、**Influence map** は同じ広場の歩行者密度（黄から赤、2人/m²以上で赤）と流れの向き（矢印）を示します。**Uniform grid** は全シナリオで近傍探索に使う一辺2.4 mの格子です。各表示は初期値オフで、一時停止中も個別に切り替えられます。
 - 詳細統計：可視人数、LODごとの人数、Draw Call、三角形数、CPU描画準備時間、描画解像度。
 - Benchmark：4つの人数を順に**2秒ウォームアップ＋4秒計測**。FPS、Frame time、Simulation step、Draw Callを比較し、終了後は元の人数と再生状態に戻ります。計測中は同じカメラ・シナリオ・品質で比較してください。タブを非表示にすると計測を中止します。
 

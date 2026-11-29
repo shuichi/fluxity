@@ -154,12 +154,39 @@ export interface SnapshotMessage {
   /** A featured participant in the same snapshot, when the preset has one. */
   subjectId?: number;
 }
+export interface OverlayOptions {
+  waypoints: boolean;
+  influence: boolean;
+  grid: boolean;
+}
+export interface GridLayout {
+  bounds: Bounds;
+  cellSize: number;
+  columns: number;
+  rows: number;
+}
+export interface WaypointNetwork {
+  nodes: Point2[];
+  /** Node index pairs, one per undirected sidewalk segment. */
+  edges: [number, number][];
+}
+export interface InfluenceMap extends GridLayout {
+  /** Row-major cells, each storing smoothed people/m², x flux and z flux. */
+  values: Float32Array;
+}
+export interface OverlayData {
+  waypoints?: WaypointNetwork;
+  influence?: InfluenceMap;
+  grid?: GridLayout;
+}
 export type WorkerInput =
-  | { type: 'init'; config: SimulationConfig; generation: number; paused: boolean }
+  | { type: 'init'; config: SimulationConfig; generation: number; paused: boolean; overlays?: OverlayOptions }
+  | { type: 'overlays'; generation: number; options: OverlayOptions }
   | { type: 'settings'; settings: Partial<SimulationSettings> }
   | { type: 'pause'; paused: boolean }
   | { type: 'recycle'; buffer: ArrayBuffer; generation: number };
-export type WorkerOutput = SnapshotMessage | { type: 'error'; message: string };
+export type WorkerOutput = SnapshotMessage | { type: 'overlays'; generation: number; step: number; data: OverlayData }
+  | { type: 'error'; message: string };
 export interface RenderStats {
   visible: number;
   lodCounts: [number, number, number];

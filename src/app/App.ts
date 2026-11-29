@@ -5,7 +5,7 @@ import { WebGPURenderer, type PickedPerson } from '../renderer/WebGPURenderer';
 import { getScenario } from '../scenarios';
 import {
   DEFAULT_CONFIG, MAX_AGENTS, SNAPSHOT_STRIDE,
-  type AppStats, type Quality, type SimulationConfig,
+  type AppStats, type OverlayData, type OverlayOptions, type Quality, type SimulationConfig,
   type WorkerInput, type WorkerOutput,
 } from '../types';
 
@@ -50,6 +50,8 @@ export class App {
   private quality: Quality = 'balanced';
   private photographicAppearance = true;
   private debug = false;
+  private readonly overlayOptions: OverlayOptions = { waypoints: false, influence: false, grid: false };
+  private overlayData: OverlayData = {};
   private frameId = 0;
   private lastFrame = 0;
   private frameMs = 1000 / 60;
@@ -91,6 +93,11 @@ export class App {
         this.quality = quality;
       },
       onDebug: enabled => { this.debug = enabled; },
+      onOverlay: (layer, enabled) => {
+        this.overlayOptions[layer] = enabled;
+        if (!enabled) this.overlayData = { ...this.overlayData, [layer]: undefined };
+        if (this.sceneReady) this.send({ type: 'overlays', generation: this.generation, options: this.activeOverlays() });
+      },
       onAppearance: enabled => {
         this.cancelBenchmark('Benchmark stopped: appearance changed.');
         this.photographicAppearance = enabled;
@@ -143,6 +150,11 @@ export class App {
 
   private send(message: WorkerInput, transfer: Transferable[] = []): void {
     this.worker?.postMessage(message, transfer);
+  }
+
+  private activeOverlays(): OverlayOptions {
+    return this.config.scenario === 'shibuya' ? this.overlayOptions
+      : { waypoints: false, influence: false, grid: this.overlayOptions.grid };
   }
 
   private async selectPerson(x: number, y: number): Promise<void> {
@@ -217,6 +229,7 @@ export class App {
     this.sceneReady = false;
     this.leavePersonView();
     this.timeline.clear();
+    this.overlayData = {};
     this.generation++;
     this.sendPauseState();
     const scenario = getScenario(this.config.scenario);
@@ -241,18 +254,30 @@ export class App {
     if (!this.worker || this.failed || !this.sceneReady) return;
     this.leavePersonView();
     this.timeline.clear();
+    this.overlayData = {};
     this.generation++;
     this.stats.count = this.config.count;
     this.stats.simulationTime = 0;
     this.controls.setSubjectAvailable(false);
     this.controls.setSignal(undefined);
     this.controls.setStatus('Preparing the crowd', 'loading');
-    this.send({ type: 'init', config: this.config, generation: this.generation, paused: this.paused || document.hidden });
+    this.send({ type: 'init', config: this.config, generation: this.generation, paused: this.paused || document.hidden,
+      overlays: this.activeOverlays() });
   }
 
   private onWorkerMessage(message: WorkerOutput): void {
     if (message.type === 'error') { this.fail(message.message); return; }
     if (message.generation !== this.generation || this.failed) return;
+    if (message.type === 'overlays') {
+      // Field samples can arrive independently of the crowd snapshots, including while paused.
+      const enabled = this.activeOverlays();
+      this.overlayData = {
+        waypoints: enabled.waypoints ? message.data.waypoints ?? this.overlayData.waypoints : undefined,
+        grid: enabled.grid ? message.data.grid ?? this.overlayData.grid : undefined,
+        influence: enabled.influence ? message.data.influence ?? this.overlayData.influence : undefined,
+      };
+      return;
+    }
     try {
       const first = !this.timeline.current;
       const stepped = message.step - (this.timeline.current?.message.step ?? message.step);
@@ -299,6 +324,7 @@ export class App {
             quality: this.quality, debug: this.debug, signal: current.message.signal, simulationTime: current.message.simulationTime,
             frameSeconds: this.paused ? 0 : elapsed / 1000,
             followedId: this.followedPerson?.id,
+            overlays: this.overlayData,
             vehicles: { previous: previous.vehicles, current: current.vehicles },
           });
         if (this.followedPerson) this.controls.setGazeMarker(this.renderer.camera.gazeScreenX);

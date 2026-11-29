@@ -20,6 +20,11 @@ describe('local crossing traffic', () => {
     expect(against).toBeGreaterThan(0);
     expect(against).toBeCloseTo(2 * traffic.cost(0.8, 0.8, -1, 0), 6);
     expect(against).toBeCloseTo(2 * (1 - 0.5 ** (0.25 / 0.8)) / 1.6 ** 2, 5);
+    const map = traffic.influenceMap();
+    const i = 3 * (5 * map.columns + 5); // The occupied cell is centred at (0.8, 0.8).
+    expect(map.values[i]).toBeCloseTo(traffic.cost(0.8, 0.8, 0, 0), 6);
+    expect(map.values[i + 1]).toBeCloseTo(-1.35 * map.values[i], 6);
+    expect(map.values[i + 2]).toBe(0);
     expect(traffic.cost(-40, 0.8, 1, 0)).toBe(0);
     agents.current.x[0] = 40;
     traffic.update(agents, 0.8);

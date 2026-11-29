@@ -1,10 +1,15 @@
-import type { CameraView, CrowdModel, CrowdPreset, Quality, ScenarioId, SignalMode, SignalState, SimulationConfig } from '../types';
+import type { CameraView, CrowdModel, CrowdPreset, OverlayOptions, Quality, ScenarioId, SignalMode, SignalState, SimulationConfig } from '../types';
 import { DEFAULT_CONFIG } from '../types';
 import { SIGNAL_CYCLE_SECONDS } from '../simulation/TrafficSignal';
 import { pedestrianLamp } from '../renderer/TrafficLights';
 
 const signalGroups = { pedestrian: 'Pedestrians', eastWest: 'Cars E–W', northSouth: 'Cars N–S' } as const;
 const signalColors = { red: 'Red', green: 'Green', flashingGreen: 'Flashing green', yellow: 'Yellow' } as const;
+const overlayChoices = [
+  { key: 'waypoints', name: 'Waypoints', hint: 'Hachikō forecourt · nodes and links' },
+  { key: 'influence', name: 'Influence map', hint: 'Hachikō forecourt · density and flow' },
+  { key: 'grid', name: 'Uniform grid', hint: 'Neighbor search · 2.4 m cells' },
+] as const;
 
 export interface ControlCallbacks {
   onConfig: (patch: Partial<SimulationConfig>, reset: boolean) => void;
@@ -13,6 +18,7 @@ export interface ControlCallbacks {
   onQuality: (quality: Quality) => void;
   onAppearance: (photographic: boolean) => void;
   onDebug: (enabled: boolean) => void;
+  onOverlay: (layer: keyof OverlayOptions, enabled: boolean) => void;
   onCamera: (view: CameraView | 'reset') => void;
   onFrameSubject: () => void;
   onReturnView: () => void;
@@ -133,6 +139,16 @@ export class Controls {
             <div class="section-heading"><span class="eyebrow">RENDERING</span><span class="tiny-label">NATIVE WEBGPU</span></div>
             <div class="field-row quality-row"><label for="quality">Detail level</label><div class="select-wrap compact-select"><select id="quality" class="simulation-control"><option value="performance">Performance</option><option value="balanced" selected>Balanced</option><option value="ultra">Ultra</option></select></div></div>
             <div class="field-row debug-row"><label for="debug">LOD debug colors</label><label class="switch"><input class="simulation-control" id="debug" type="checkbox"/><span class="switch-track"></span></label></div>
+            <details class="algorithm-overlays" id="algorithm-overlays">
+              <summary class="field-label">Algorithm overlays</summary>
+              ${overlayChoices.map(({ key, name, hint }) => `
+                <label class="overlay-option" id="option-${key}">
+                  <span class="overlay-symbol symbol-${key}" aria-hidden="true"></span>
+                  <span><strong id="overlay-${key}-name">${name}</strong><small id="overlay-${key}-hint">${hint}</small></span>
+                  <span class="switch"><input class="simulation-control" id="overlay-${key}" type="checkbox" aria-labelledby="overlay-${key}-name" aria-describedby="overlay-${key}-hint"/><span class="switch-track"></span></span>
+                </label>
+                ${key === 'influence' ? '<div class="density-legend" id="density-legend" hidden><span>0</span><i aria-hidden="true"></i><span>2+ people/m²</span></div>' : ''}`).join('')}
+            </details>
             <div class="seed-row"><label for="seed">Random seed</label><div class="seed-input-wrap"><span aria-hidden="true">#</span><input class="simulation-control" id="seed" type="number" min="0" max="4294967295" step="1" value="42" aria-label="Random seed"/><button class="seed-shuffle simulation-control" id="shuffle-seed" aria-label="Generate and apply a new random seed" title="New random seed">${icons.shuffle}</button></div></div>
           </section>
           <button class="compare-button simulation-control" id="benchmark-button">${icons.chart}<span>Compare performance</span>${icons.arrow}</button>
@@ -232,6 +248,13 @@ export class Controls {
       this.root.classList.toggle('lod-debug', enabled);
       callbacks.onDebug(enabled);
     });
+    for (const { key } of overlayChoices) {
+      const input = this.get<HTMLInputElement>(`overlay-${key}`);
+      on(input, 'change', () => {
+        if (key === 'influence') this.get('density-legend').hidden = !input.checked;
+        callbacks.onOverlay(key, input.checked);
+      });
+    }
     const applySeed = (value: number) => {
       const seed = Number.isFinite(value) ? Math.min(4294967295, Math.max(0, Math.floor(value))) : 42;
       this.setConfig({ ...this.config, seed });
@@ -319,6 +342,9 @@ export class Controls {
     this.get('scenario-note').textContent = details.note;
     this.get('map-credit').hidden = config.scenario !== 'shibuya';
     this.get('appearance-controls').hidden = config.scenario !== 'shibuya';
+    this.get('option-waypoints').hidden = config.scenario !== 'shibuya';
+    this.get('option-influence').hidden = config.scenario !== 'shibuya';
+    this.get('density-legend').hidden = config.scenario !== 'shibuya' || !this.get<HTMLInputElement>('overlay-influence').checked;
     this.get('signal-controls').hidden = config.scenario !== 'shibuya';
     this.get('shibuya-behavior').hidden = config.scenario !== 'shibuya';
     this.get<HTMLSelectElement>('crowd-preset').value = config.crowdPreset ?? 'none';

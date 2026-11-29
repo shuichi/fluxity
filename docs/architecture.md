@@ -3,7 +3,7 @@
 ```mermaid
 flowchart LR
     UI[HTML controls] --> App
-    App -->|init / settings / pause| Worker
+    App -->|init / settings / pause / overlays| Worker
     subgraph CPU Web Worker
         Worker --> Simulation
         Simulation --> SoA[Read state / next state]
@@ -14,6 +14,8 @@ flowchart LR
     Worker -->|transfer snapshot| Timeline[Two-snapshot timeline]
     Timeline -->|recycle buffer| Worker
     Timeline -->|interpolation| Renderer
+    Worker -->|requested overlay data| App
+    App -->|enabled layers| Renderer
     subgraph Native WebGPU
         Renderer --> Culling[Frustum + projected-size LOD]
         Culling --> Instances[Compacted instance buffers]
@@ -101,6 +103,8 @@ At a storefront the controller admits a limited number of shoppers to each lane.
 The controller uses the mapped emergence lanes to leave room for people coming the other way. It can ask a walker blocking the approach to step aside on the sidewalk. Crossing clearance, speed limits and the existing movement constraints still apply. The controller releases its orders when the original blockage clears or no one completes the passage for 20 seconds. Other destinations can continue their own interventions.
 
 ## Snapshot ABI
+
+The optional `overlays` message carries the simulation generation, step and requested layer data. The worker publishes the filtered forecourt nodes and links, the uniform grid layout, and the current 1.6 m forecourt density field on request, including while paused. Each field cell stores smoothed density in people/m² and the x and z components of pedestrian flux. Subsequent field samples update just the influence layer. Structured cloning keeps these arrays owned by the simulation; the crowd snapshot buffer pool handles only movement snapshots. A reset discards the previous generation's overlay data. [Worker protocol](../src/types.ts) · [Rendering](../src/renderer/NavigationOverlays.ts)
 
 Each pedestrian slot occupies **16 Float32 values / 64 bytes**.
 

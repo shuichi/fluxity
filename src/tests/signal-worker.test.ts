@@ -10,7 +10,7 @@ describe('paused signal publication', () => {
     vi.stubGlobal('postMessage', (message: WorkerOutput, transfer: Transferable[] = []) => {
       const copy = structuredClone(message, { transfer });
       if (copy.type === 'snapshot') received.push(copy);
-      else throw new Error(copy.message);
+      else throw new Error(copy.type === 'error' ? copy.message : 'Unexpected overlays with no layers requested');
     });
     await import('../simulation/SimulationWorker');
     const scope = globalThis as unknown as { onmessage(event: { data: WorkerInput }): void };

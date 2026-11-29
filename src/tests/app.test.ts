@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ControlCallbacks } from '../app/Controls';
 import type { PickedPerson } from '../renderer/WebGPURenderer';
-import type { SimulationConfig, SnapshotMessage, WorkerInput, WorkerOutput } from '../types';
+import type { OverlayData, SimulationConfig, SnapshotMessage, WorkerInput, WorkerOutput } from '../types';
 import { DEFAULT_CONFIG, SNAPSHOT_STRIDE } from '../types';
 
 const harness = vi.hoisted(() => ({
@@ -275,6 +275,41 @@ describe('application / worker integration', () => {
     expect(worker.latestInit()).toBe(initial);
     expect(worker.messages).toHaveLength(messageCount);
     expect(harness.controls.setPaused).toHaveBeenLastCalledWith(true);
+  });
+
+  it('combines overlay updates while paused and drops hidden or previous-generation layers', () => {
+    const worker = FakeWorker.instance, initial = worker.latestInit();
+    const grid = { bounds: { minX: -3, minZ: -3, maxX: 3, maxZ: 3 }, cellSize: 2.4, columns: 3, rows: 3 };
+    const waypoints = { nodes: [{ x: 1, z: 2 }], edges: [] };
+    const influence = { ...grid, values: new Float32Array(27) };
+    const publish = (data: OverlayData) => worker.emit({ type: 'overlays', generation: initial.generation, step: 0, data });
+    expect(initial.overlays).toEqual({ grid: false, waypoints: false, influence: false });
+    controls().onPause();
+    for (const key of ['grid', 'waypoints', 'influence'] as const) controls().onOverlay(key, true);
+    expect(worker.messages.at(-1)).toEqual({ type: 'overlays', generation: initial.generation,
+      options: { grid: true, waypoints: true, influence: true } });
+    publish({ grid, waypoints, influence });
+    const updated = { ...influence, values: new Float32Array(27).fill(1) };
+    publish({ influence: updated });
+    frame();
+    expect(harness.renderer.render.mock.lastCall).toContainEqual(expect.objectContaining({
+      overlays: { grid, waypoints, influence: updated },
+    }));
+    controls().onOverlay('influence', false);
+    publish({ influence });
+    frame();
+    expect(harness.renderer.render.mock.lastCall).toContainEqual(expect.objectContaining({
+      overlays: { grid, waypoints, influence: undefined },
+    }));
+    expect(worker.latestInit()).toBe(initial);
+    controls().onConfig({ scenario: 'plaza' }, true);
+    expect(worker.latestInit()).toMatchObject({ paused: true, overlays: { grid: true, waypoints: false, influence: false } });
+    publish({ grid, waypoints, influence });
+    worker.emit(worker.snapshot());
+    frame();
+    expect(harness.renderer.render.mock.lastCall).toContainEqual(expect.objectContaining({ overlays: {} }));
+    controls().onConfig({ scenario: 'shibuya' }, true);
+    expect(worker.latestInit().overlays).toEqual({ grid: true, waypoints: true, influence: false });
   });
 
   it('recycles both old snapshots and ignores in-flight messages after a reset', () => {

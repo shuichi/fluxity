@@ -100,11 +100,11 @@
               <td><a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/CrossingTraffic.ts#L48"><code>CrossingTraffic.ts</code></a><br><a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/CrosswalkFlow.ts#L207"><code>CrosswalkFlow.ts</code></a></td>
             </tr>
             <tr>
-              <th scope="row">Context Steering（方向ごとの行きたい度と混雑度）</th>
+              <th scope="row">Context Steering（進行方向ごとの評価）</th>
               <td>渋谷の歩道で、対人回避を有効にして通常の旅程を歩くとき</td>
               <td>同じ目的地に向かう複数の方向について、元の経路に沿って進めるか、周囲の人がそこをどれだけふさぐかを比べる。<a href="#sidewalk-context">歩道での方向選択</a></td>
-              <td><a href="https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter18_Context_Steering_Behavior-Driven_Steering_at_the_Macro_Scale.pdf">Fray（Context Steering）</a></td>
-              <td><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/SidewalkPassing.ts"><code>SidewalkPassing.ts</code></a></td>
+              <td>Andrew Fray<br><a href="https://andrewfray.dev/2013/03/26/context-behaviours-know-how-to-share/">2013年の著者記事</a>・<a href="https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter18_Context_Steering_Behavior-Driven_Steering_at_the_Macro_Scale.pdf#page=6">2015年の書籍章</a></td>
+              <td><a href="https://github.com/shuichi/fluxity/blob/992178e0d2093c6f9e725c4e712f970491419284/src/simulation/SidewalkPassing.ts"><code>SidewalkPassing.ts</code></a></td>
             </tr>
             <tr>
               <th scope="row">一様格子による空間分割（uniform grid）</th>
@@ -207,11 +207,14 @@ w = 1（縦・横）または √2（斜め）</code></pre>
       <p>ハチ公広場では、通常の経路を約27 m先までたどり、歩道上に合流点を決めます。途中で次の横断口や目的地、広場周辺の範囲の端に達したら、そこまでの区間を比べます。外周の歩道や植栽の両脇に置いた経由点のうち、13 m以内で歩道上を直進できる点同士を結びます。1個か2個の経由点を通って合流する候補を、元の経路と比べます。迂回の長さは元の区間の1.3倍＋1 mまでです。</p>
       <p>各区間の費用は歩く距離を基本に、2 m以内の間隔で歩道の縁までの余裕と、そこを進む向きで測った密度・対向流を加味します。迂回で減る費用が元の費用の5%と0.8 m相当の両方を超えるときは、最も費用の小さい候補を選び、その経由点を順に通って元の道へ戻ります。経由点を少し横にずらしても歩道に収まるときは、同じ道を選んだ人にも歩く位置の違いが生まれます。</p>
       <p>赤や青点滅で新たに渡れない間、縁石付近が混むと、後から来た人は広場で待ちます。空いている候補のうち、そこまでの距離、縁石へ戻る距離、その場の人数密度から待機場所を選びます。先頭の人は縁石に残れます。待機場所は使う横断歩道の縁石から14 m以内で、本人と横断口の両方から歩道上を行き来できる位置です。そこまでは確認済みの歩道上を進み、選んだ場所に着くと足を止めます。青になると予定の横断歩道へ向かいます。広場で使う混雑の地図は、横断口の「Density-guided entry」がオフのときも更新します。<a href="#src-forecourt">広場の経路・待機位置の実装</a></p>
-      <h3 id="sidewalk-context">歩道では、方向ごとの行きたい度と混雑度から通り道を選ぶ</h3>
-      <p>渋谷の通常の歩道では、予定の経路を正面とし、左右に25°・50°・77°振った方向を加えた7候補を使います。広場の経由点へ迂回している人なら、その経由点に向かう方向が正面です。候補ごとに3.5 mの区間が身体の幅と余裕を含めて歩道に収まるか確かめ、収まらなければ1.6 mで試します。両方とも通れない方向は候補から外します。候補の区間を正面方向に投影した長さを3.5 mで割ると、その方向の<strong>行きたい度（Interest）</strong>になります。<a class="cite" href="#ref-18">[18]</a></p>
+      <h3 id="sidewalk-context">Context Steering で歩道の進行方向を選ぶ</h3>
+      <p>Andrew Fray は、進める方向ごとに「そちらへ行きたい度合い（Interest）」と「そちらを避けたい度合い（Danger）」を別々に記録する方法を示しました。ここでいうマップは、一人の移動者から見た候補方向を並べた配列です。著者の例では、近い標的の正面に障害物があると、その方向は Interest も Danger も高くなります。別の標的に通じる方向の評価も残るので、両方を見て進路を選べます。<a class="cite" href="#ref-19">[19]</a></p>
+      <p>書籍章の平面移動の例では、複数の行動が同じ方向に書いた値のうち、Interest と Danger のそれぞれで最大値を取ります。次に Danger が最小の方向をすべて残し、その中で Interest が最大の方向に進みます。Fray は、この選択規則を用途に応じて決めると説明しています。<a class="cite" href="#ref-18">[18, §18.4.3]</a></p>
+      <p><strong>Fluxity の歩道では、目的地を固定し、Danger に相当する量として人波の混雑度を使います。</strong>予定の経路を正面とし、左右に25°・50°・77°振った方向を加えた7候補を使います。広場の経由点へ迂回している人なら、その経由点に向かう方向が正面です。候補ごとに3.5 mの区間が身体の幅と余裕を含めて歩道に収まるか確かめ、収まらなければ1.6 mで試します。両方とも通れない方向は候補から外します。候補の区間を正面方向に投影した長さを3.5 mで割ると、その方向の行きたい度（Interest）になります。</p>
       <p><strong>混雑度</strong>は、5 m以内で見通せる人の速度から0.4秒先の位置を予測し、候補区間の左右0.95 m以内に入りそうな人の寄与を足した値です。自分に近く、区間の中心寄りにいる相手ほど強く効きます。元の経路に沿った相手の速さが自分の希望速度の半分以上なら寄与はゼロ、停止中なら基準の大きさ、向かってくる相手なら最大2倍です。この速さの基準には0.1 m/sの下限があります。短い候補では、その区間内の人だけを数えます。</p>
       <pre><code>評価値 = 行きたい度 − 1.2 × 混雑度 + 左右の選びやすさの補正</code></pre>
       <p>正面に混雑があるとき、評価値が最大の候補を選びます。すれ違う側を全員でそろえやすくするため、一方の側に0.12の減点を置きます。前回の回避と同じ側には0.08を足し、横によけていないときは直進にこの加点を使います。左右の差がわずかなら同じ側を通り、選んだ側が混めば切り替えられます。正面が空けば元の経路に従います。人ごとに時刻をずらし、15ステップ（0.5秒）ごとに見直します。</p>
+      <p>たとえば店に向かって直進していた人が、正面と斜め25°のどちらにも3.5 m歩けるとします。正面の混雑度を0.5とすると、直進の評価は 1 − 1.2 × 0.5 + 0.08 = 0.48 です。左右の減点がない側の25°が空いていれば、その評価は cos 25° ≈ 0.91 です。この場合、店に向かって進みながら対向者の脇を通る方が、直進より高く評価されます。</p>
       <p>この判断は対人距離の設定が0より大きく、目標位置まで3 m以上ある通常歩行で使います。格子から拾った周囲の候補者が96人を超える回は元の経路に従います。横断位置への誘導、信号待ち、車道からの退避、戸口での待機・通行・譲り合いはそれぞれの専用処理が受け持ちます。次の一歩では<a href="#steering">近くの人との間隔と減速</a>も計算します。</p>
       <p class="source">経路の計算は <a href="#src-navigation">Navigation</a>、地図の境界判定は <a href="#src-urban">UrbanGeometry / PolygonRegion</a>、歩道での追い越しは <a href="#src-sidewalk-passing">SidewalkPassing.guide</a> を参照してください。</p>
     </section>
@@ -420,6 +423,17 @@ p′ = p + v′Δt
         <tr><td>縁石での信号待ち</td><td>接近の判定は3 m未満<br>待機の開始は停止位置まで垂直に0.45 m以内</td><td>青点滅・赤では、後続も同じ横断を待つ列に着くと止まる。<a href="#signal-queue">列に加わる条件</a></td></tr>
         <tr><td>位置と速度を更新する間隔</td><td>1/30秒</td><td>再生速度を変えても、1ステップで進む時間は一定。画面では0.25〜2倍速、計算上は0.1〜4倍速に対応する。処理が遅れたときは最大3ステップ分をまとめて計算する。<a href="#time">時間の扱い</a></td></tr>
       </tbody></table></div>
+      <h3 id="algorithm-overlays">経由点・影響マップ・近傍探索格子を画面で見る</h3>
+      <p>操作パネルの「Rendering」で「Algorithm overlays」を開きます。三つの表示は初期値がオフで、個別に重ねられます。渋谷を俯瞰してハチ公前広場に寄り、一時停止してから Waypoints と Influence map を交互に表示すると、経由点の間にどんな人の流れがあるかを同じ時刻で見比べられます。</p>
+      <figure>
+        <img src="./screenshots/shibuya-algorithm-overlays.png" width="1440" height="960" style="display:block;width:100%;height:auto" loading="lazy" alt="ハチ公前広場の俯瞰。植栽を回る水色の経由点ネットワークに、黄系の密度セルと流向の矢印、青紫の探索格子が重なっている。">
+        <figcaption>黄枠がハチ公前広場の影響マップの範囲です。広場の外でも、近くの人を探す青紫の格子は街路に続きます。地図は3D都市モデル（Project PLATEAU）渋谷区（2025年度）を加工して作成しました。</figcaption>
+      </figure>
+      <div class="table-wrap"><table class="wide"><thead><tr><th scope="col">表示</th><th scope="col">場所</th><th scope="col">地面に描かれるもの</th></tr></thead><tbody>
+        <tr><td>Waypoints</td><td>渋谷・ハチ公前広場</td><td>水色の点は経由点、線は経路選択で使える点同士の接続です。植栽の周囲でどの通り道が候補になるかが分かります。<a href="#forecourt-routing">経由点からの経路選択</a></td></tr>
+        <tr><td>Influence map</td><td>渋谷・ハチ公前広場</td><td>1.6 m四方のセルごとに、時間的に平滑化した人数密度を示します。空のセルは透明で、密度が高いほど黄から赤へ変わり、2人/m²以上で赤になります。矢印はそのセル内の人の平均的な移動方向です。両側から同じ強さの人波が来れば、密度が高くても矢印は弱まります。<a href="#forecourt-routing">経路に沿った混雑の評価</a></td></tr>
+        <tr><td>Uniform grid</td><td>全5シナリオ</td><td>青紫の線は周囲の人を探す一辺2.4 mの格子の境界です。歩行者が線を越えると、次の近傍探索でその人が属するセルも変わります。<a href="#neighbors">近傍探索の仕組み</a></td></tr>
+      </tbody></table></div>
       <h3>歩行と信号に関する四つの数値</h3>
       <ul>
         <li><strong>平均歩行速度（Mean walking speed）</strong>は、直前の1ステップで実際に進んだ距離から求めた速さの平均です。歩道や横断歩道にいる人も、戸口を通っている人も含みます。</li>
@@ -499,7 +513,8 @@ p′ = p + v′Δt
       </ul>
       <h3>経路の共有・回避・時間の扱い</h3>
       <ul class="refs">
-        <li id="ref-18"><span class="ref-id">[18]</span>Andrew Fray (2015). <cite>Context Steering: Behavior-Driven Steering at the Macro Scale.</cite> <em>Game AI Pro 2</em>, Chapter 18.<p><a href="https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter18_Context_Steering_Behavior-Driven_Steering_at_the_Macro_Scale.pdf">書籍公式PDF</a></p><p class="use">各方向に目的地へ進みたい度合いと障害物を避けたい度合いを記録し、向きを選ぶ手法。Fluxityでは、歩道で通り道を選ぶときに方向別の混雑を評価する。<a href="#sidewalk-context">第3節</a></p></li>
+        <li id="ref-19"><span class="ref-id">[19]</span>Andrew Fray (2013年3月26日). <cite>Context Behaviours Know How To Share.</cite><p><a href="https://andrewfray.dev/2013/03/26/context-behaviours-know-how-to-share/">著者の記事</a></p><p class="use">二つの標的と障害物を例に、方向ごとの Interest と Danger を図解する。<a href="#sidewalk-context">第3節</a></p></li>
+        <li id="ref-18"><span class="ref-id">[18]</span>Andrew Fray (2015). <cite>Context Steering: Behavior-Driven Steering at the Macro Scale.</cite> In Steve Rabin (ed.), <em>Game AI Pro 2: Collected Wisdom of Game AI Professionals</em>, Chapter 18, pp. 183–193. CRC Press.<p><a href="https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter18_Context_Steering_Behavior-Driven_Steering_at_the_Macro_Scale.pdf#page=4">§18.3.1 マップの定義（p. 186）</a> · <a href="https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter18_Context_Steering_Behavior-Driven_Steering_at_the_Macro_Scale.pdf#page=6">§18.4.3 マップの統合と方向選択（p. 188）</a></p><p class="use">平面を移動する例で Danger と Interest から進行方向を選ぶ手順を示す。<a href="#sidewalk-context">第3節</a></p></li>
         <li id="ref-2"><span class="ref-id">[2]</span>Elijah Emerson (2013). <cite>Crowd Pathfinding and Steering Using Flow Field Tiles.</cite> In Steve Rabin (ed.), <em>Game AI Pro: Collected Wisdom of Game AI Professionals</em>, Chapter 23, pp. 307–316. CRC Press.<p><a href="https://www.gameaipro.com/GameAIPro/GameAIPro_Chapter23_Crowd_Pathfinding_and_Steering_Using_Flow_Field_Tiles.pdf">公式公開PDF</a> · <a href="https://www.gameaipro.com/">書籍公式サイト</a></p><p class="use">目的地へ向かう方向を地図に記録し、同じ目的地を持つ歩行者がその地図を共有する考え方。<a href="#navigation">第3節</a></p></li>
         <li id="ref-4"><span class="ref-id">[4]</span>Craig W. Reynolds (1999). <cite>Steering Behaviors for Autonomous Characters.</cite> <em>Proceedings of the Game Developers Conference 1999</em>, pp. 763–782. Miller Freeman.<p><a href="https://www.red3d.com/cwr/steer/gdc99/">著者公開版</a></p><p class="use">目的地へ向かう動きと、人や障害物をよける動きを組み合わせる考え方。Fluxityでは、すれ違うときの進路を独自の基準で評価する。<a href="#steering">第5節</a></p></li>
         <li id="ref-9"><span class="ref-id">[9]</span>Scott Le Grand (2007). <cite>Broad-Phase Collision Detection with CUDA.</cite> In Hubert Nguyen (ed.), <em>GPU Gems 3</em>, Chapter 32. Addison-Wesley.<p><a href="https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-32-broad-phase-collision-detection-cuda">NVIDIA公式公開版</a></p><p class="use">一様な格子を使って接触しそうな相手を絞り込む手法。渋谷の歩行計算では、CPU上で格子ごとに人を数えて周囲を探す。<a href="#neighbors">第4節</a></p></li>
@@ -528,7 +543,7 @@ p′ = p + v′Δt
         <li id="src-crossings"><a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/CrossingClearance.ts"><code>CrossingClearance.ts</code></a> と <a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/CrossingExits.ts"><code>CrossingExits.ts</code></a> — 青が点滅し始めたときに戻る歩道か渡り切る歩道を選び、歩道に出る位置まで誘導する。</li>
         <li id="src-grid"><a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/SpatialGrid.ts"><code>src/simulation/SpatialGrid.ts</code></a> — 地図を格子に区切り、各区画にいる歩行者をすぐに取り出せるようにする。</li>
         <li id="src-steering"><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/Steering.ts"><code>src/simulation/Steering.ts</code></a> — 前の人に追いついたときの減速、すれ違うときの回避、壁から離れる動きを計算する。</li>
-        <li id="src-sidewalk-passing"><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/SidewalkPassing.ts"><code>SidewalkPassing.ts</code></a> は歩道で方向別の行きたい度と混雑度を評価し、一時的な進路を選ぶ。</li>
+        <li id="src-sidewalk-passing"><a href="https://github.com/shuichi/fluxity/blob/992178e0d2093c6f9e725c4e712f970491419284/src/simulation/SidewalkPassing.ts"><code>SidewalkPassing.ts</code></a> は歩道で方向別の行きたい度と混雑度を評価し、一時的な進路を選ぶ。</li>
         <li id="src-trip-demand"><a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/PortalTripDemand.ts"><code>PortalTripDemand.ts</code></a> — 街の反対側へ向かう人、店に向かう人、店から通りに出る人に、それぞれの行き先を割り当てる。</li>
         <li id="src-portal-flow"><a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/PortalFlow.ts"><code>PortalFlow.ts</code></a>、<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/DoorwayClearance.ts"><code>DoorwayClearance.ts</code></a> — 出入口で人が通る位置と順番を決め、通り抜ける間の間隔を保つ。</li>
         <li id="src-courtesy"><a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/DoorwayCourtesy.ts"><code>DoorwayCourtesy.ts</code></a> — 戸口で相手の動きを見て、誰がどちらへよけるかを決める。</li>

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mat4 } from 'gl-matrix';
 import { lerpAngle } from '../math/geometry';
 import { Frustum } from '../renderer/Culling';
@@ -6,6 +6,7 @@ import { createHumanMesh, HUMAN_VERTEX_STRIDE } from '../renderer/HumanMesh';
 import { INSTANCE_FLOATS, INSTANCE_STRIDE, sampleEyePose, samplePersonPose } from '../renderer/InstanceBuffer';
 import type { PersonPose } from '../renderer/Camera';
 import { LODManager } from '../renderer/LODManager';
+import { NavigationOverlays } from '../renderer/NavigationOverlays';
 import { createVehicleMesh } from '../renderer/VehicleMesh';
 import { packVehicleInstances } from '../renderer/VehicleInstances';
 import { SNAPSHOT_STRIDE, VEHICLE_LENGTH, VEHICLE_WIDTH } from '../types';
@@ -122,5 +123,37 @@ describe('culling and LOD', () => {
     expect(manager.select(0, 50, 'balanced')).toBe(0);
     expect(manager.select(0, 36, 'balanced')).toBe(0);
     expect(manager.select(0, 30, 'balanced')).toBe(1);
+  });
+});
+
+describe('world-space navigation overlays', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('places partial grid bounds and occupied influence cells at the worker origin, caching unchanged layers', () => {
+    vi.stubGlobal('GPUBufferUsage', { VERTEX: 32, COPY_DST: 8 });
+    const destroy = vi.fn();
+    const createBuffer = vi.fn(({ size }: GPUBufferDescriptor) => ({ size, destroy }));
+    const writeBuffer = vi.fn((_buffer: GPUBuffer, _offset: number, _data: Float32Array) => {});
+    const overlays = new NavigationOverlays({ createBuffer, queue: { writeBuffer } } as unknown as GPUDevice);
+    const pass = { draw: vi.fn(), setVertexBuffer: vi.fn() } as unknown as GPURenderPassEncoder;
+    const grid = { bounds: { minX: -3, minZ: 8, maxX: 0, maxZ: 12 }, cellSize: 2, columns: 2, rows: 2 };
+    const values = new Float32Array(12);
+    values.set([0.75, -0.25, 0.5], 9);
+    const influence = { ...grid, values };
+    const waypoints = { nodes: [{ x: -2, z: 9 }, { x: 0, z: 12 }], edges: [[0, 1] as [number, number]] };
+
+    expect(overlays.draw(pass, {})).toEqual({ drawCalls: 0, triangles: 0 });
+    expect(overlays.draw(pass, { grid, influence, waypoints })).toEqual({ drawCalls: 3, triangles: 12 });
+    const [fieldUpload, gridUpload] = writeBuffer.mock.calls.map(call => call[2]);
+    // Last field sample is centered on its full cell. The uniform grid ends at maxX.
+    expect([...fieldUpload.slice(10)]).toEqual([-1, 10, 2, 0, 0, 2, 2, 0.75, -0.25, 0.5]);
+    expect([...gridUpload]).toEqual([-3, 8, 3, 0, 0, 4, 0, 1.5, 2, 0]);
+    expect(overlays.draw(pass, { grid, waypoints })).toEqual({ drawCalls: 2, triangles: 8 });
+    expect(writeBuffer).toHaveBeenCalledTimes(3);
+    overlays.draw(pass, { grid, influence: { ...influence, values: values.slice() } });
+    expect(writeBuffer).toHaveBeenCalledTimes(4);
+    expect(createBuffer).toHaveBeenCalledTimes(3);
+    overlays.clear();
+    expect(destroy).toHaveBeenCalledTimes(3);
   });
 });

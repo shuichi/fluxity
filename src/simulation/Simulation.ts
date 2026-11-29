@@ -62,7 +62,7 @@ export class Simulation {
   private readonly vehicles?: VehicleTraffic;
   private readonly crossings?: CrossingClearance;
   private readonly crosswalkFlow?: CrosswalkFlow;
-  private readonly forecourt?: ForecourtFlow;
+  readonly forecourt?: ForecourtFlow;
   private readonly forecourtQueue?: ForecourtQueue;
   private readonly signalQueue?: SignalQueue;
   private readonly holdingContext = { holdingAtSignal: true };

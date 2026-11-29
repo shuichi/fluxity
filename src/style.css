@@ -600,6 +600,84 @@ input[type=range]::-moz-range-thumb {
   margin-bottom:15px;
 }
 
+.algorithm-overlays {
+  border-block:1px solid var(--line);
+  margin-bottom:12px;
+  padding-block:9px;
+}
+
+.algorithm-overlays summary {
+  cursor:pointer;
+  padding:2px 0;
+}
+
+.algorithm-overlays summary:focus-visible {
+  outline:2px solid #638a51;
+  outline-offset:2px;
+}
+
+.overlay-option {
+  display:grid;
+  grid-template-columns:14px 1fr auto;
+  align-items:center;
+  gap:8px;
+  margin-top:10px;
+  cursor:pointer;
+}
+
+.overlay-option strong,.overlay-option small {
+  display:block;
+}
+
+.overlay-option strong {
+  font-size:11px;
+  font-weight:550;
+}
+
+.overlay-option small,.density-legend {
+  font-size:9px;
+  color:#586554;
+}
+
+.overlay-option small {
+  margin-top:2px;
+}
+
+.overlay-symbol {
+  height:12px;
+  width:12px;
+}
+
+.symbol-waypoints {
+  background:radial-gradient(circle at 25% 75%, #087d84 2px, transparent 2.5px),
+             radial-gradient(circle at 75% 25%, #087d84 2px, transparent 2.5px),
+             linear-gradient(135deg, transparent 44%, #087d84 45% 55%, transparent 56%);
+}
+
+.symbol-influence,.density-legend i {
+  background:linear-gradient(90deg,#ffe182,#f0783d,#bd392d);
+  border-radius:2px;
+}
+
+.symbol-grid {
+  background-image:linear-gradient(to right,#7263ae 1px,transparent 1px),linear-gradient(to bottom,#7263ae 1px,transparent 1px);
+  background-size:4px 4px;
+  border:solid #7263ae;
+  border-width:0 1px 1px 0;
+}
+
+.density-legend {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  margin:8px 0 1px 22px;
+}
+
+.density-legend i {
+  flex:1;
+  height:5px;
+}
+
 .switch {
   width:26px;
   height:15px;

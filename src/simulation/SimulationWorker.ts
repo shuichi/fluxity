@@ -1,5 +1,5 @@
 import { FIXED_DT, SNAPSHOT_STRIDE, VEHICLE_SNAPSHOT_STRIDE } from '../types';
-import type { WorkerInput, WorkerOutput } from '../types';
+import type { OverlayData, OverlayOptions, WorkerInput, WorkerOutput } from '../types';
 import { Simulation } from './Simulation';
 
 // Keep the simulation package itself independent of DOM/worker global types.
@@ -16,6 +16,28 @@ let lastStepMs = 0;
 let buffers: ArrayBuffer[] = [];
 let expectedBytes = 0;
 let pendingPublish = false;
+let overlays: OverlayOptions | undefined;
+let influenceRevision = 0;
+
+function publishOverlays(includeStatic: boolean): void {
+  if (!simulation || !overlays) return;
+  const forecourt = simulation.forecourt;
+  const traffic = overlays.influence ? forecourt?.traffic : undefined;
+  if (!includeStatic && (!traffic || traffic.revision === influenceRevision)) return;
+  const data: OverlayData = {};
+  if (includeStatic && overlays.grid) {
+    const { bounds, cellSize, columns, rows } = simulation.grid;
+    data.grid = { bounds, cellSize, columns, rows };
+  }
+  if (includeStatic && overlays.waypoints && forecourt) data.waypoints = forecourt.waypointNetwork();
+  if (traffic) {
+    data.influence = traffic.influenceMap();
+    influenceRevision = traffic.revision;
+  }
+  if (data.grid || data.waypoints || data.influence) {
+    scope.postMessage({ type: 'overlays', generation, step: simulation.stepCount, data });
+  }
+}
 
 function publish(): void {
   if (!simulation) return;
@@ -31,6 +53,7 @@ function publish(): void {
     meanSpeed: simulation.stats.meanSpeed, congestion: simulation.stats.congestion,
     signal: simulation.signal, subjectId: simulation.activities?.subjectId,
   }, [buffer]);
+  publishOverlays(false);
 }
 
 scope.onmessage = (event: MessageEvent<WorkerInput>): void => {
@@ -40,11 +63,18 @@ scope.onmessage = (event: MessageEvent<WorkerInput>): void => {
       case 'init':
         generation = message.generation;
         simulation = new Simulation(message.config);
+        overlays = message.overlays;
+        influenceRevision = 0;
         paused = message.paused; accumulator = 0; lastStepMs = 0; pendingPublish = false;
         expectedBytes = (simulation.agents.count * SNAPSHOT_STRIDE
           + simulation.vehicleCapacity * VEHICLE_SNAPSHOT_STRIDE) * Float32Array.BYTES_PER_ELEMENT;
         buffers = Array.from({ length: 4 }, () => new ArrayBuffer(expectedBytes));
-        lastTime = performance.now(); publish();
+        lastTime = performance.now(); publish(); publishOverlays(true);
+        break;
+      case 'overlays':
+        if (message.generation !== generation) break;
+        overlays = message.options;
+        publishOverlays(true);
         break;
       case 'settings':
         simulation?.updateSettings(message.settings);
