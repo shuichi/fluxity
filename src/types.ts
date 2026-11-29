@@ -91,6 +91,8 @@ export interface Scenario {
   initialDoorways?: PedestrianPortal[];
   /** Defaults to enabled for legacy Shibuya scenarios. */
   portalRecoveryByDefault?: boolean;
+  /** Disperse persistent groups on the sidewalk while preserving individual trips. */
+  sidewalkRecoveryByDefault?: boolean;
   targetSpread?: number;
   navigationCellSize?: number;
   urbanMap?: UrbanMap;

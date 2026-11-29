@@ -18,6 +18,7 @@ import { parseSignalMode, TrafficSignal } from './TrafficSignal';
 import { PedestrianAttention } from './PedestrianAttention';
 import { EncounterState } from './EncounterState';
 import { SidewalkPassing } from './SidewalkPassing';
+import { SidewalkStallRecovery } from './SidewalkStallRecovery';
 import { CrossingClearance } from './CrossingClearance';
 import { CrosswalkFlow } from './CrosswalkFlow';
 import { ForecourtFlow } from './ForecourtFlow';
@@ -69,7 +70,10 @@ export class Simulation {
   private readonly headway?: DoorwayHeadway;
   private readonly sidewalkPassing?: SidewalkPassing;
   private readonly recoveryByTarget: (PortalDeadlockRecovery | undefined)[] = [];
-  private recoveryEnabled = true;
+  private recoveryMode: 'sidewalk' | 'portal' | 'off';
+  private readonly recoverySeed: number;
+  private readonly intentionalWait: Uint8Array;
+  private stallRecovery?: SidewalkStallRecovery;
   private recoveryPortalId?: string;
   stepCount = 0;
   time = 0;
@@ -80,6 +84,7 @@ export class Simulation {
 
   get signal(): SignalState | undefined { return this.traffic?.state; }
   get vehicleCapacity(): number { return this.vehicles?.capacity ?? 0; }
+  get sidewalkRecovery(): SidewalkStallRecovery | undefined { return this.stallRecovery; }
   isPortalDeadlockActive(target: number): boolean { return this.recoveryByTarget[target]?.active ?? false; }
   completedPortalTrips(target: number): number { return this.portals?.completedTrips[target] ?? 0; }
   /** @deprecated Use isPortalDeadlockActive to inspect a specific destination. */
@@ -90,7 +95,10 @@ export class Simulation {
     this.agents = new AgentData(count); this.scenario = scenario ?? getScenario(config.scenario);
     const mappedShibuya = this.scenario.roadMarkings === 'shibuya' && this.scenario.id === 'shibuya';
     this.enhancedCrossing = mappedShibuya && config.crowdModel === 'enhanced';
-    this.recoveryEnabled = this.scenario.portalRecoveryByDefault ?? true;
+    this.recoveryMode = this.scenario.sidewalkRecoveryByDefault ? 'sidewalk'
+      : this.scenario.portalRecoveryByDefault !== false ? 'portal' : 'off';
+    this.recoverySeed = config.seed;
+    this.intentionalWait = new Uint8Array(count);
     this.random = new Random(config.seed); this.navigation = new Navigation(this.scenario);
     this.grid = new SpatialGrid(this.scenario.bounds, count);
     if (this.navigation.urban) this.sidewalkPassing = new SidewalkPassing(this.navigation, this.grid, this.agents);
@@ -136,23 +144,33 @@ export class Simulation {
       this.traffic?.setMode(this.settings.signalMode, this.time, this.vehicles?.occupiesCrossing, (this.signal?.crossing ?? 0) > 0);
     }
     for (let i = 0; i < this.agents.count; i++) this.agents.preferredSpeed[i] = this.agents.speedFactor[i] * this.settings.walkingSpeed;
-    if (settings.walkingSpeed !== undefined || settings.avoidanceStrength !== undefined) this.configurePortalRecovery();
+    if (settings.walkingSpeed !== undefined || settings.avoidanceStrength !== undefined) this.configureRecovery();
   }
 
-  /** Omitting the portal ID enables recovery at every authored trip destination. */
+  /** Select group dispersal across the sidewalks, or disable meta-AI intervention. */
+  setSidewalkStallRecovery(enabled: boolean): void {
+    this.recoveryMode = enabled ? 'sidewalk' : 'off';
+    this.configureRecovery();
+  }
+
+  /** Select the legacy portal controller for historical comparisons, or disable meta-AI intervention. */
   setPortalDeadlockRecovery(enabled: boolean, onlyPortalId?: string): void {
-    this.recoveryEnabled = enabled;
+    this.recoveryMode = enabled ? 'portal' : 'off';
     this.recoveryPortalId = onlyPortalId;
-    this.configurePortalRecovery();
+    this.configureRecovery();
   }
 
   /** @deprecated Use setPortalDeadlockRecovery to select all portals or a single one. */
   setShopDeadlockRecovery(enabled: boolean): void { this.setPortalDeadlockRecovery(enabled); }
 
-  private configurePortalRecovery(): void {
+  private configureRecovery(): void {
     const portals = this.scenario.portals;
-    if (!this.recoveryEnabled || !this.portals || !portals || !this.navigation.urban || this.scenario.id !== 'shibuya'
-      || this.settings.walkingSpeed === 0 || this.settings.avoidanceStrength === 0) {
+    const enabled = this.scenario.id === 'shibuya' && this.navigation.urban
+      && this.settings.walkingSpeed > 0 && this.settings.avoidanceStrength > 0;
+    if (enabled && this.recoveryMode === 'sidewalk') {
+      this.stallRecovery ??= new SidewalkStallRecovery(this.agents, this.navigation, this.grid, this.recoverySeed);
+    } else this.stallRecovery = undefined;
+    if (!enabled || this.recoveryMode !== 'portal' || !this.portals || !portals) {
       this.recoveryByTarget.length = 0;
       return;
     }
@@ -166,6 +184,7 @@ export class Simulation {
   }
   private readonly newPerson = (i: number): void => {
     const a = this.agents;
+    this.stallRecovery?.cancel(i);
     this.forecourt?.reset(i);
     this.forecourtQueue?.reset(i);
     this.sidewalkPassing?.reset(i);
@@ -322,6 +341,9 @@ export class Simulation {
     a.stalledTime[i] = !this.activities?.stationary[i] && speed < a.preferredSpeed[i] * 0.2 ? a.stalledTime[i] + dt : 0;
     return speed;
   }
+
+  private readonly eligibleForDispersal = (id: number): boolean => !this.intentionalWait[id];
+
   step(dt = FIXED_DT): void {
     if (!Number.isFinite(dt) || dt <= 0 || dt > 0.1) throw new RangeError('Simulation step must be between 0 and 0.1 seconds.');
     const a = this.agents, read = a.current;
@@ -332,6 +354,8 @@ export class Simulation {
     const clearingCrossers = crossingClosed && (this.signal?.crossing ?? 0) > 0;
     this.grid.rebuild(read.x, read.z, a.count);
     const activities = this.activities;
+    const stallRecovery = this.stallRecovery;
+    stallRecovery?.updateDispersalNeighborhood();
     if (activities && this.signal) activities.beginStep(dt, this.signal);
     this.crosswalkFlow?.updateTraffic(a, dt);
     this.forecourt?.update(dt);
@@ -359,15 +383,17 @@ export class Simulation {
       const clearRoad = !!clearance;
       const recovery = this.recoveryByTarget[a.targetId[i]];
       const order = clearRoad ? undefined : recovery?.order(i);
-      const passageAllowed = !order || order === 'pass';
+      const dispersing = !clearRoad && !activities?.stationary[i] && stallRecovery?.guide(i, this.direction);
+      const passageAllowed = !dispersing && (!order || order === 'pass');
       const tx = a.targetX[i] - read.x[i], tz = a.targetZ[i] - read.z[i];
       const previousPeer = this.encounters.gazeTarget[i];
       const passer = previousPeer >= 0 && a.generation[previousPeer] === this.encounters.gazeLife[i] ? previousPeer : -1;
       const passSide = this.encounters.passSide[i];
       this.encounters.advance(i, dt);
-      const yielding = !order && !clearRoad && courtesy?.yielding(i) && !this.portals?.steppingAside(i);
+      const yielding = !dispersing && !order && !clearRoad && courtesy?.yielding(i) && !this.portals?.steppingAside(i);
       if (this.portals) {
         if (passageAllowed && !yielding && (!clearRoad || this.portals.inPassage(i)) && this.portals.move(i, dt, this.stepCount, this.grid, this.projected)) {
+          if (stallRecovery) { this.intentionalWait[i] = 1; stallRecovery.cancel(i); }
           this.crosswalkFlow?.reset(i);
           this.forecourtQueue?.reset(i);
           this.forecourt?.reset(i);
@@ -379,21 +405,21 @@ export class Simulation {
           if (speed < a.preferredSpeed[i] * 0.45) stopped++;
           continue;
         }
-      } else if (!clearRoad && tx * tx + tz * tz < 10) this.nextTarget(i);
+      } else if (!dispersing && !clearRoad && tx * tx + tz * tz < 10) this.nextTarget(i);
       const steppingAside = this.portals?.steppingAside(i);
-      const waitingAtMouth = !order && !clearRoad && !yielding && this.portals?.waitingAtMouth;
-      const onOrdinaryTrip = !clearRoad && !order && !yielding && !waitingAtMouth && !steppingAside;
+      const waitingAtMouth = !dispersing && !order && !clearRoad && !yielding && this.portals?.waitingAtMouth;
+      const onOrdinaryTrip = !dispersing && !clearRoad && !order && !yielding && !waitingAtMouth && !steppingAside;
       const queue = this.forecourtQueue;
       if (!onOrdinaryTrip) queue?.reset(i);
       const staging = sidewalkOnly && onOrdinaryTrip && queue?.guide(i, this.stepCount, this.direction);
       const queuedRoute = !crossingClosed && queue ? queue.route[i] : 0;
-      if (clearance) this.crosswalkFlow?.reset(i);
-      const followingTrack = !staging && !clearance && this.crosswalkFlow?.guide(i, a.generation[i],
+      if (clearance || dispersing) this.crosswalkFlow?.reset(i);
+      const followingTrack = !dispersing && !staging && !clearance && this.crosswalkFlow?.guide(i, a.generation[i],
         read.x[i], read.z[i], a.targetId[i], radius, this.direction,
         this.enhancedCrossing ? activities?.groupTrackKey[i] : undefined, activities?.groupSlot[i], queuedRoute);
       if (queuedRoute && followingTrack) queue!.reset(i);
       const returningToCrossing = queuedRoute && !followingTrack && queue!.approach(i, this.direction);
-      if (!staging && !returningToCrossing && !followingTrack && !clearance) {
+      if (!dispersing && !staging && !returningToCrossing && !followingTrack && !clearance) {
         this.navigation.direction(read.x[i], read.z[i], a.targetId[i], a.targetX[i], a.targetZ[i], this.direction, radius);
         if (onOrdinaryTrip) this.forecourt?.guide(i, this.direction);
       } else this.forecourt?.reset(i);
@@ -409,17 +435,26 @@ export class Simulation {
       else if (waitingAtMouth) { this.direction.x = 0; this.direction.z = 0; }
       const routeX = this.direction.x, routeZ = this.direction.z;
       const makeLandingRoom = clearingCrossers && this.grid.counts[this.grid.cells[i]] > 1;
-      const waitingAtCurb = sidewalkOnly && scramble!.brakeAtCurb(read.x[i], read.z[i], this.direction, radius, makeLandingRoom);
+      const waitingAtCurb = !dispersing && sidewalkOnly && scramble!.brakeAtCurb(read.x[i], read.z[i], this.direction, radius, makeLandingRoom);
       const waitingAtSignal = waitingAtCurb || (!!staging && !!queue!.settled[i]);
       if (waitingAtSignal) waiting++;
-      const allowHesitation = !clearRoad && !waitingAtSignal && !staging && !waitingAtMouth && !this.doorways?.cells[this.grid.cells[i]];
+      const allowHesitation = !dispersing && !clearRoad && !waitingAtSignal && !staging && !waitingAtMouth && !this.doorways?.cells[this.grid.cells[i]];
       const freeToAct = allowHesitation && !order && !yielding && !steppingAside;
       const activityPace = activities && freeToAct ? activities.guide(i, this.direction, this.enhancedCrossing) : 1;
       const takingPhoto = freeToAct && !!activities?.stationary[i];
+      if (stallRecovery) {
+        // A red queue can extend behind the curb. Walkers on its approach need a
+        // fresh observation window after the signal permits their crossing.
+        const waitingForCrossing = sidewalkOnly && (waitingAtSignal || staging || followingTrack);
+        const excluded = clearRoad || waitingForCrossing || waitingAtMouth || yielding || steppingAside
+          || activities?.stationary[i] || activityPace < 0.25;
+        this.intentionalWait[i] = excluded ? 1 : 0;
+        if (excluded) stallRecovery.cancel(i);
+      }
       const speedScale = crossingPace * activityPace * this.attention.update(i, dt, waitingAtSignal, routeX, routeZ, allowHesitation, passer, passSide);
       const desiredSpeed = a.preferredSpeed[i] * speedScale;
       a.preferredVX[i] = this.direction.x * desiredSpeed; a.preferredVZ[i] = this.direction.z * desiredSpeed;
-      const stayOnSidewalk = sidewalkOnly || !!order;
+      const stayOnSidewalk = sidewalkOnly || !!order || !!dispersing;
       const maxSpeed = a.preferredSpeed[i] * crossingPace * Math.max(1, activityPace) * 1.12;
       const speedLimit = Math.max(maxSpeed, Math.hypot(read.vx[i], read.vz[i]) - PEDESTRIAN_ACCELERATION * dt);
       this.encounterContext.speedLimit = speedLimit;
@@ -428,7 +463,7 @@ export class Simulation {
         reciprocal ? this.encounterContext : undefined);
       if (takingPhoto || (order === 'wait' && !this.avoidance.yieldingAtCurb)) {
         this.velocity.x = 0; this.velocity.z = 0;
-      } else if (!this.avoidance.resolvedNextVelocity && !order && !clearRoad && !yielding && !steppingAside && !this.avoidance.yieldingAtCurb) {
+      } else if (!this.avoidance.resolvedNextVelocity && !dispersing && !order && !clearRoad && !yielding && !steppingAside && !this.avoidance.yieldingAtCurb) {
         headway?.limit(i, this.stepCount, this.time, this.direction, this.velocity);
       }
       let vx = this.velocity.x, vz = this.velocity.z;
@@ -462,7 +497,11 @@ export class Simulation {
         x = this.projected.x; z = this.projected.z;
       }
       if (this.doorways) {
-        this.doorways.limit(i, x, z, dt, this.projected, stayOnSidewalk);
+        // A neighbor frozen by the broad-phase scan cap can seal the only way out.
+        // Let ordinary walkers beside an active retreat take their own collision-checked steps.
+        const nearDispersal = stallRecovery?.dispersalNeighborhood[this.grid.cells[i]] && !a.portalStage[i]
+          && (sidewalkOnly || this.navigation.urban!.isSidewalk(read.x[i], read.z[i], radius));
+        this.doorways.limit(i, x, z, dt, this.projected, stayOnSidewalk, !!dispersing || !!nearDispersal);
         x = this.projected.x; z = this.projected.z;
       }
       if (this.vehicles?.blocksPedestrian(read.x[i], read.z[i], Math.fround(x), Math.fround(z), a.scale[i])) {
@@ -477,6 +516,8 @@ export class Simulation {
       totalSpeed += speed;
       if (!takingPhoto && speed < a.preferredSpeed[i] * 0.45) stopped++;
     }
+    // Observe the old positions against their matching spatial grid and this tick's intentions.
+    stallRecovery?.update(this.time, this.eligibleForDispersal);
     // Use accepted pedestrian trajectories while both endpoints still belong to
     // the same life. A portal replacement has no path across the intervening map.
     const vehicleSignals = this.signal?.crossing === 0 && crossing === 0 ? this.signal : undefined;

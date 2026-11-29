@@ -32,10 +32,12 @@ it('keeps later arrivals on the square through red, counts them waiting and rele
     a.current.x[id] = 15 + (id % 8) * 0.72; a.current.z[id] = 19 + Math.floor(id / 8) * 0.72;
     a.current.vx[id] = a.current.vz[id] = 0;
   }
-  for (let step = 0; step < 600; step++) {
+  // Hold red longer than the sidewalk meta-AI's 30-second observation window.
+  for (let step = 0; step < 1200; step++) {
     sim.step();
     expect(sim.signal!.crossing).toBe(0);
   }
+  expect(sim.sidewalkRecovery!.totalDetected).toBe(0);
   const routes = queue.route.slice(), settled = queue.settled.reduce((sum, value) => sum + value, 0);
   expect(settled).toBeGreaterThan(12);
   expect(sim.signal!.waiting).toBeGreaterThan(settled); // Both the curbside front row and the overflow.

@@ -1,0 +1,320 @@
+{
+  "mode": "on",
+  "config": {
+    "count": 5000,
+    "seed": 42,
+    "scenario": "shibuya",
+    "crowdPreset": "mixed",
+    "crowdModel": "enhanced",
+    "densityGuidance": false,
+    "simulationSpeed": 1,
+    "walkingSpeed": 1.35,
+    "avoidanceStrength": 1,
+    "signalMode": "auto"
+  },
+  "initialHash": "e088c165593ea482e09a17876823a9d9706d84cff06263f3cbb263f849eed85a",
+  "hz": 30,
+  "seconds": 330,
+  "northSidewalkBounds": {
+    "minX": -10,
+    "maxX": 50,
+    "minZ": -125,
+    "maxZ": -25
+  },
+  "snapshots": [
+    {
+      "second": 30,
+      "northPopulation": 974,
+      "northStalled": {
+        "30": 171
+      },
+      "cityStalled": {
+        "30": 233
+      },
+      "circleStalled30": [],
+      "entries": 57,
+      "exits": 20
+    },
+    {
+      "second": 60,
+      "northPopulation": 1006,
+      "northStalled": {
+        "30": 313,
+        "60": 25
+      },
+      "cityStalled": {
+        "30": 327,
+        "60": 25
+      },
+      "circleStalled30": [
+        161,
+        152
+      ],
+      "entries": 157,
+      "exits": 97
+    },
+    {
+      "second": 90,
+      "northPopulation": 975,
+      "northStalled": {
+        "30": 207,
+        "60": 136
+      },
+      "cityStalled": {
+        "30": 639,
+        "60": 139
+      },
+      "circleStalled30": [
+        90,
+        116
+      ],
+      "entries": 226,
+      "exits": 245
+    },
+    {
+      "second": 120,
+      "northPopulation": 1008,
+      "northStalled": {
+        "30": 174,
+        "60": 79
+      },
+      "cityStalled": {
+        "30": 1550,
+        "60": 318
+      },
+      "circleStalled30": [
+        56,
+        109
+      ],
+      "entries": 299,
+      "exits": 398
+    },
+    {
+      "second": 150,
+      "northPopulation": 973,
+      "northStalled": {
+        "30": 138,
+        "60": 23
+      },
+      "cityStalled": {
+        "30": 1836,
+        "60": 930
+      },
+      "circleStalled30": [
+        4,
+        106
+      ],
+      "entries": 331,
+      "exits": 501
+    },
+    {
+      "second": 180,
+      "northPopulation": 897,
+      "northStalled": {
+        "30": 224,
+        "60": 44
+      },
+      "cityStalled": {
+        "30": 2062,
+        "60": 1223
+      },
+      "circleStalled30": [
+        0,
+        151
+      ],
+      "entries": 346,
+      "exits": 548
+    },
+    {
+      "second": 210,
+      "northPopulation": 775,
+      "northStalled": {
+        "30": 121,
+        "60": 51
+      },
+      "cityStalled": {
+        "30": 176,
+        "60": 92
+      },
+      "circleStalled30": [
+        0,
+        80
+      ],
+      "entries": 366,
+      "exits": 588
+    },
+    {
+      "second": 240,
+      "northPopulation": 860,
+      "northStalled": {
+        "30": 144,
+        "60": 50
+      },
+      "cityStalled": {
+        "30": 180,
+        "60": 50
+      },
+      "circleStalled30": [
+        0,
+        88
+      ],
+      "entries": 405,
+      "exits": 642
+    },
+    {
+      "second": 270,
+      "northPopulation": 769,
+      "northStalled": {
+        "30": 132,
+        "60": 66
+      },
+      "cityStalled": {
+        "30": 813,
+        "60": 68
+      },
+      "circleStalled30": [
+        0,
+        66
+      ],
+      "entries": 471,
+      "exits": 759
+    },
+    {
+      "second": 300,
+      "northPopulation": 735,
+      "northStalled": {
+        "30": 304,
+        "60": 93,
+        "300": 0
+      },
+      "cityStalled": {
+        "30": 1110,
+        "60": 343,
+        "300": 0
+      },
+      "circleStalled30": [
+        0,
+        116
+      ],
+      "entries": 539,
+      "exits": 884
+    },
+    {
+      "second": 330,
+      "northPopulation": 736,
+      "northStalled": {
+        "30": 280,
+        "60": 219,
+        "300": 0
+      },
+      "cityStalled": {
+        "30": 1384,
+        "60": 670,
+        "300": 0
+      },
+      "circleStalled30": [
+        0,
+        127
+      ],
+      "entries": 570,
+      "exits": 1013
+    }
+  ],
+  "fixedCircles": [
+    {
+      "x": 17.31563949584961,
+      "z": -79.40184020996094,
+      "radius": 5
+    },
+    {
+      "x": 11.700531959533691,
+      "z": -55.4000129699707,
+      "radius": 5
+    }
+  ],
+  "circleFollowUps": [
+    {
+      "circle": 0,
+      "second": 90,
+      "counts": {
+        "members": 161,
+        "outside": 48,
+        "everOutside": 56
+      }
+    },
+    {
+      "circle": 1,
+      "second": 90,
+      "counts": {
+        "members": 152,
+        "outside": 24,
+        "everOutside": 30
+      }
+    },
+    {
+      "circle": 0,
+      "second": 120,
+      "counts": {
+        "members": 161,
+        "outside": 117,
+        "everOutside": 136
+      }
+    },
+    {
+      "circle": 1,
+      "second": 120,
+      "counts": {
+        "members": 152,
+        "outside": 33,
+        "everOutside": 56
+      }
+    }
+  ],
+  "earlyGroup": {
+    "circle": {
+      "x": 17.624372482299805,
+      "z": -78.69635772705078,
+      "radius": 5
+    },
+    "members": 91,
+    "hash": "509d86fbbbf7c6ef37198875b9dd549310e8d6e61671e6155aeca72d9e38bbaf",
+    "followUps": [
+      {
+        "second": 60,
+        "counts": {
+          "members": 91,
+          "outside": 50,
+          "everOutside": 58
+        }
+      },
+      {
+        "second": 90,
+        "counts": {
+          "members": 91,
+          "outside": 54,
+          "everOutside": 79
+        }
+      }
+    ]
+  },
+  "interventions": {
+    "groupCount": 372,
+    "groupMemberships": 1771,
+    "followUps": {
+      "30": {
+        "members": 1702,
+        "outside": 453,
+        "everOutside": 645,
+        "groups": 348
+      },
+      "60": {
+        "members": 1582,
+        "outside": 619,
+        "everOutside": 997,
+        "groups": 310
+      }
+    },
+    "cityDetected": 2546,
+    "cityAssigned": 2546
+  }
+}

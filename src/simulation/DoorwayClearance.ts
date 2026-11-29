@@ -6,17 +6,23 @@ import type { Navigation } from './Navigation';
 /** Allow for shoulders and a little space between two walkers in a doorway. */
 export function doorwayRadius(scale: number): number { return 0.35 * scale + 0.015; }
 
+const ORDINARY_SCAN_LIMIT = 128;
+
 /** Local reservations for one fixed tick, shared by the sidewalk and the door lanes. */
 export class DoorwayClearance {
   readonly cells: Uint8Array;
 
-  private readonly normalsX = new Float64Array(128);
-  private readonly normalsZ = new Float64Array(128);
-  private readonly gaps = new Float64Array(128);
+  private readonly normalsX: Float64Array;
+  private readonly normalsZ: Float64Array;
+  private readonly gaps: Float64Array;
 
   constructor(doors: PedestrianPortal[], private readonly grid: SpatialGrid, private readonly agents: AgentData,
     private readonly navigation: Navigation) {
     this.cells = new Uint8Array(grid.counts.length);
+    // Reused by one pedestrian at a time. A dispersal step can examine the whole local crowd.
+    this.normalsX = new Float64Array(agents.count);
+    this.normalsZ = new Float64Array(agents.count);
+    this.gaps = new Float64Array(agents.count);
     for (const { approach, end, width, queueApproach } of doors) {
       // Include the queue along the storefront and the pedestrians approaching it.
       const margin = width / 2 + 5;
@@ -35,7 +41,8 @@ export class DoorwayClearance {
    * A lane walker must follow its line. A walker on open sidewalk may also slide
    * alongside a neighbor, provided the adjusted step still clears walls and curbs.
    */
-  limit(id: number, x: number, z: number, dt: number, result: Point2, sidewalkOnly?: boolean): boolean {
+  limit(id: number, x: number, z: number, dt: number, result: Point2, sidewalkOnly?: boolean,
+    nearDispersal = false): boolean {
     const grid = this.grid, a = this.agents, read = a.current;
     result.x = x; result.z = z;
     if (!this.cells[grid.cells[id]] && !this.cells[grid.cellAt(x, z)]) return true;
@@ -53,7 +60,9 @@ export class DoorwayClearance {
         for (let k = grid.offsets[cell]; k < grid.offsets[cell + 1]; k++) {
           const j = grid.indices[k];
           if (j === id) continue;
-          if (++examined > this.gaps.length) { result.x = sx; result.z = sz; return false; }
+          // During dispersal, walkers outside physical reach cannot veto a safe
+          // step just because their broad-phase cell is full. Test every neighbor in reach.
+          if (!nearDispersal && ++examined > ORDINARY_SCAN_LIMIT) { result.x = sx; result.z = sz; return false; }
           const dx = read.x[j] - sx, dz = read.z[j] - sz;
           const distance2 = dx * dx + dz * dz;
           if (distance2 > reach * reach || distance2 === 0) continue;

@@ -56,6 +56,7 @@ export function createShibuyaScenario(shopLayout: 'five' | 'expanded', streetLay
     initialDoorways: allDoors,
     portalTripMix: { through: 0.50, shopping: 0.25 },
     portalRecoveryByDefault: false,
+    sidewalkRecoveryByDefault: true,
   };
 }
 
