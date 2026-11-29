@@ -64,6 +64,33 @@ function pedestrian(mode: 'allRed' | 'pedestrian', u: number): Simulation {
 }
 
 describe('polygon ground geometry', () => {
+  it('finds boundaries from outside the region and preserves the normal for equidistant edges', () => {
+    const region = new PolygonRegion([{ rings: [[
+      { x: -4, z: -2 }, { x: -20, z: -2 }, { x: -20, z: -8 }, { x: -4, z: -8 },
+    ]] }]);
+    const boundary = { distance: 0, x: 0, z: 0 };
+    expect(region.nearest(-20.5, -5, 1, boundary)).toBe(true);
+    expect(boundary).toEqual({ distance: 0.5, x: -1, z: 0 });
+    // Both long edges are 3 m away. The lower-z edge is visited first.
+    expect(region.nearest(-12, -5, 4, boundary)).toBe(true);
+    expect(boundary).toEqual({ distance: 3, x: 0, z: 1 });
+  });
+  it('finds no boundary when all rings are empty or degenerate', () => {
+    const region = new PolygonRegion([{ rings: [[], [{ x: -8, z: -4 }, { x: -4, z: -4 }]] }]);
+    const boundary = { distance: 0, x: 0, z: 0 };
+    expect(region.nearest(-6, -4, 3, boundary)).toBe(false);
+    expect(region.contains(-6, -4)).toBe(false);
+  });
+  it('checks body clearance across the cell boundary beside a hole', () => {
+    const region = new PolygonRegion([{ rings: [
+      [{ x: 0, z: 0 }, { x: 32, z: 0 }, { x: 32, z: 32 }, { x: 0, z: 32 }],
+      [{ x: 16, z: 8 }, { x: 16, z: 24 }, { x: 28, z: 24 }, { x: 28, z: 8 }],
+    ] }]);
+    // The walker's cell is inside; the hole begins in the next cell at x = 16.
+    expect(region.contains(15.75, 14, 0.20)).toBe(true);
+    expect(region.contains(15.75, 14, 0.30)).toBe(false);
+    expect(region.contains(22, 14)).toBe(false);
+  });
   it('handles rotated rings and holes regardless of ring winding', () => {
     for (const polygon of [walkable, { rings: walkable.rings.map(r => [...r].reverse()) }]) {
       const region = new PolygonRegion([polygon]);
@@ -136,6 +163,39 @@ describe('polygon ground geometry', () => {
 });
 
 describe('real-map navigation and signal', () => {
+  it('follows the Hachikō sidewalk around a red crossing on a trip staying on the same bank', () => {
+    const sim = new Simulation({ ...DEFAULT_CONFIG, count: 1, signalMode: 'allRed', crowdPreset: 'none' });
+    const nav = sim.navigation, sidewalk = nav.urban!.sidewalks, a = sim.agents;
+    const target = shibuya.portals!.findIndex(p => p.id === 'south-street-east'), goal = shibuya.targets[target];
+    const x = 11.6, z = 17, radius = 0.27, direction = { x: 0, z: 0 };
+    // The ordinary field cuts the corner over the diagonal paint on its way south along the plaza.
+    nav.direction(x, z, target, goal.x, goal.z, direction, radius);
+    expect(sidewalk.lineInside(x, z, x + direction.x, z + direction.z, radius)).toBe(false);
+    expect(nav.sidewalkDirection(x, z, target, goal.x, goal.z, direction, radius)).toBe(true);
+    expect(sidewalk.lineInside(x, z, x + direction.x, z + direction.z, radius)).toBe(true);
+
+    a.current.x[0] = x; a.current.z[0] = z; a.current.vx[0] = a.current.vz[0] = 0;
+    a.radius[0] = radius - 0.015;
+    a.targetId[0] = target; a.targetX[0] = goal.x; a.targetZ[0] = goal.z;
+    for (let step = 0; step < 240; step++) {
+      const oldX = a.current.x[0], oldZ = a.current.z[0];
+      sim.step();
+      expect(sidewalk.lineInside(oldX, oldZ, a.current.x[0], a.current.z[0], a.radius[0] + 0.015)).toBe(true);
+      expect(sim.signal!.waiting).toBe(0);
+    }
+    expect(a.current.z[0]).toBeGreaterThan(z + 6);
+  });
+  it('retains the braked direction when the sidewalk offers no progress toward the destination', () => {
+    const nav = new Navigation(shibuya), x = 13.4, z = 15, radius = 0.27;
+    const target = shibuya.portals!.findIndex(p => p.id === 'north-shop'), goal = shibuya.targets[target];
+    const direction = { x: 0, z: 0 };
+    nav.direction(x, z, target, goal.x, goal.z, direction, radius);
+    expect(nav.urban!.isSidewalk(x, z, radius)).toBe(true);
+    expect(nav.urban!.brakeAtCurb(x, z, direction, radius)).toBeLessThan(0.45);
+    const braked = { ...direction };
+    expect(nav.sidewalkDirection(x, z, target, goal.x, goal.z, direction, radius)).toBe(false);
+    expect(direction).toEqual(braked);
+  });
   it('excludes disconnected courtyards and spawns only on reachable sidewalks', () => {
     const simulation = new Simulation({ ...DEFAULT_CONFIG, count: 300 }, undefined, testScenario), n = simulation.navigation;
     const courtyardPoint = point(20,0);
