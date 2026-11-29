@@ -1,0 +1,505 @@
+{
+  "nodeVersion": "v26.12.1",
+  "baselineRevision": "c960d59a4b9cdb23f680387661d8806869b8d707",
+  "developmentSeeds": [
+    42,
+    137,
+    2026
+  ],
+  "additionalSeeds": [
+    73,
+    311,
+    1429
+  ],
+  "configuration": {
+    "signalMode": "pedestrian",
+    "crowdPreset": "mixed",
+    "crowdModel": "enhanced",
+    "densityGuidance": true,
+    "walkingSpeed": 1.35,
+    "avoidanceStrength": 1,
+    "stepSeconds": 0.03333333333333333,
+    "encounterSeconds": 30,
+    "lateralExcursionThresholdM": 0.2,
+    "arrivalSeconds": 60,
+    "streetFollowupSeconds": 120
+  },
+  "baseline": {
+    "sidewalkPassingSha256": "ccf97635a7159a612af9b398445cee80f5998f608e22a7b3223c992c7d41168e",
+    "samples": [
+      {
+        "seed": 42,
+        "opposingRows": {
+          "people": 32,
+          "initialHash": "d06e31296edd47935f1370a66f848f8315575b15a92001eb6d07547e18ae296a",
+          "passed": 32,
+          "medianPassSeconds": 5.533,
+          "allPassedSeconds": 8.367,
+          "shiftedBeforeMidpoint": 32,
+          "medianGapAtFirstShiftM": 2.481,
+          "minOpposingBodyGapM": 0.001,
+          "medianMinimumOpposingGapM": 0.743,
+          "opposingGapBelow20cmPersonSeconds": 9.033,
+          "lateralReversals": 1,
+          "peopleWithRepeatedReversals": 0
+        },
+        "storefront": {
+          "people": 40,
+          "initialHash": "408850f0883228f9b282a48771ce886c6901d05690705cbe1d1140783fb9cd97",
+          "destination": "forecourt-building",
+          "enteredBy15s": 22,
+          "enteredBy30s": 36,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 13.533,
+          "timeTo90PercentS": 26.133,
+          "allArrivedSeconds": 35.8
+        },
+        "streetExit": {
+          "people": 40,
+          "initialHash": "b48c844dd0b5f5d9740e3f980211f6732a894ccbfc91d288fba7d30e863c7be4",
+          "destination": "east-street-south",
+          "enteredBy15s": 6,
+          "enteredBy30s": 21,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 28.2,
+          "timeTo90PercentS": 43.3,
+          "allArrivedSeconds": 50.3
+        }
+      },
+      {
+        "seed": 137,
+        "opposingRows": {
+          "people": 32,
+          "initialHash": "12b9bbcf5f8c26487630190ed708cd3e213f4ba33a84a85e50e4a0452dfd1d37",
+          "passed": 32,
+          "medianPassSeconds": 5.9,
+          "allPassedSeconds": 8.1,
+          "shiftedBeforeMidpoint": 32,
+          "medianGapAtFirstShiftM": 2.502,
+          "minOpposingBodyGapM": 0,
+          "medianMinimumOpposingGapM": 0.729,
+          "opposingGapBelow20cmPersonSeconds": 7.467,
+          "lateralReversals": 3,
+          "peopleWithRepeatedReversals": 0
+        },
+        "storefront": {
+          "people": 40,
+          "initialHash": "d1da6cc6c0650e7236a6f0a6f98f1ff4c4de4e0c7e39560115a3a18acac1090f",
+          "destination": "forecourt-building",
+          "enteredBy15s": 21,
+          "enteredBy30s": 36,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 12.833,
+          "timeTo90PercentS": 29.033,
+          "allArrivedSeconds": 34.633
+        },
+        "streetExit": {
+          "people": 40,
+          "initialHash": "b2db566188119c89e4cc201c9fe39100cdb9c4bf361463e56fb9fe778ab7abeb",
+          "destination": "east-street-south",
+          "enteredBy15s": 5,
+          "enteredBy30s": 22,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 27.867,
+          "timeTo90PercentS": 46.4,
+          "allArrivedSeconds": 54.533
+        }
+      },
+      {
+        "seed": 2026,
+        "opposingRows": {
+          "people": 32,
+          "initialHash": "745aea8ae65293fda5ff30504a5e3cc83a47552091842b8ccd33eeabcee3ca30",
+          "passed": 32,
+          "medianPassSeconds": 5.8,
+          "allPassedSeconds": 8.433,
+          "shiftedBeforeMidpoint": 32,
+          "medianGapAtFirstShiftM": 2.486,
+          "minOpposingBodyGapM": 0,
+          "medianMinimumOpposingGapM": 0.713,
+          "opposingGapBelow20cmPersonSeconds": 8.167,
+          "lateralReversals": 2,
+          "peopleWithRepeatedReversals": 0
+        },
+        "storefront": {
+          "people": 40,
+          "initialHash": "366751966bf973ba887d19922541e80855012a40fc683c52b599bf922f9af73e",
+          "destination": "forecourt-building",
+          "enteredBy15s": 15,
+          "enteredBy30s": 36,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 17.8,
+          "timeTo90PercentS": 29.267,
+          "allArrivedSeconds": 33.233
+        },
+        "streetExit": {
+          "people": 40,
+          "initialHash": "974a11c29ee0fa31b4cb8466a4bb3429e59208b9031aae28065b0c5579054a87",
+          "destination": "east-street-south",
+          "enteredBy15s": 5,
+          "enteredBy30s": 17,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 34.3,
+          "timeTo90PercentS": 50.067,
+          "allArrivedSeconds": 56
+        }
+      },
+      {
+        "seed": 73,
+        "opposingRows": {
+          "people": 32,
+          "initialHash": "cd94220ca303adec25735685e8b5f04650a10e7f915747ecb17133f967e704de",
+          "passed": 32,
+          "medianPassSeconds": 5.467,
+          "allPassedSeconds": 9.833,
+          "shiftedBeforeMidpoint": 32,
+          "medianGapAtFirstShiftM": 2.548,
+          "minOpposingBodyGapM": 0,
+          "medianMinimumOpposingGapM": 0.528,
+          "opposingGapBelow20cmPersonSeconds": 15.8,
+          "lateralReversals": 7,
+          "peopleWithRepeatedReversals": 2
+        },
+        "storefront": {
+          "people": 40,
+          "initialHash": "5210943c47a646231a65566348b6d7226ba83c8f6936bde39ed5b61067447d2a",
+          "destination": "forecourt-building",
+          "enteredBy15s": 23,
+          "enteredBy30s": 34,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 12.933,
+          "timeTo90PercentS": 30.8,
+          "allArrivedSeconds": 37.033
+        },
+        "streetExit": {
+          "people": 40,
+          "initialHash": "3b2a93f3c89214ab67990216a8c098da8ec7d78c49a1f63f6a66645500656535",
+          "destination": "east-street-south",
+          "enteredBy15s": 8,
+          "enteredBy30s": 23,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 28.2,
+          "timeTo90PercentS": 45.6,
+          "allArrivedSeconds": 51.967
+        }
+      },
+      {
+        "seed": 311,
+        "opposingRows": {
+          "people": 32,
+          "initialHash": "42c00f6c7bd5f4c50bd70b2696e31b52d18fc7f3865f5c86cc7db9f09e9d9cef",
+          "passed": 32,
+          "medianPassSeconds": 5.9,
+          "allPassedSeconds": 9.033,
+          "shiftedBeforeMidpoint": 32,
+          "medianGapAtFirstShiftM": 2.518,
+          "minOpposingBodyGapM": 0,
+          "medianMinimumOpposingGapM": 0.69,
+          "opposingGapBelow20cmPersonSeconds": 11.367,
+          "lateralReversals": 6,
+          "peopleWithRepeatedReversals": 2
+        },
+        "storefront": {
+          "people": 40,
+          "initialHash": "02d99b207000e6306e7c5a6b4f8ee3c5a986d9c987b05f8c429d5902a997e906",
+          "destination": "forecourt-building",
+          "enteredBy15s": 17,
+          "enteredBy30s": 35,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 16.367,
+          "timeTo90PercentS": 30.667,
+          "allArrivedSeconds": 38
+        },
+        "streetExit": {
+          "people": 40,
+          "initialHash": "cb516cbe5e9e64283ce21b38c40dbadd1885cc8844319ec717a61b66c52401ab",
+          "destination": "east-street-south",
+          "enteredBy15s": 7,
+          "enteredBy30s": 20,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 29.4,
+          "timeTo90PercentS": 45.133,
+          "allArrivedSeconds": 53.167
+        }
+      },
+      {
+        "seed": 1429,
+        "opposingRows": {
+          "people": 32,
+          "initialHash": "df81e7d08e756eaeb1db6a0dfe510f772345f14480d0cdb05b03b15c5ed28159",
+          "passed": 32,
+          "medianPassSeconds": 5.783,
+          "allPassedSeconds": 8.167,
+          "shiftedBeforeMidpoint": 32,
+          "medianGapAtFirstShiftM": 2.525,
+          "minOpposingBodyGapM": 0.001,
+          "medianMinimumOpposingGapM": 0.807,
+          "opposingGapBelow20cmPersonSeconds": 8.1,
+          "lateralReversals": 2,
+          "peopleWithRepeatedReversals": 0
+        },
+        "storefront": {
+          "people": 40,
+          "initialHash": "bebc3917c5a9a7eb29336aa154ef13b61424a8814caf12f88f91ae4eb3cf1355",
+          "destination": "forecourt-building",
+          "enteredBy15s": 22,
+          "enteredBy30s": 38,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 14.033,
+          "timeTo90PercentS": 25.733,
+          "allArrivedSeconds": 32.167
+        },
+        "streetExit": {
+          "people": 40,
+          "initialHash": "32fb8d480c5b940c694debad9cf896fd0dcce5888ac3fc5df4d46478ae840e97",
+          "destination": "east-street-south",
+          "enteredBy15s": 8,
+          "enteredBy30s": 16,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 34.333,
+          "timeTo90PercentS": 54.2,
+          "allArrivedSeconds": 59.4
+        }
+      }
+    ]
+  },
+  "contextSteering": {
+    "sidewalkPassingSha256": "93d927dfbc58e37d8ff504cc700ed168497766c26fd31c0c38b105e1c9c8c3ab",
+    "samples": [
+      {
+        "seed": 42,
+        "opposingRows": {
+          "people": 32,
+          "initialHash": "d06e31296edd47935f1370a66f848f8315575b15a92001eb6d07547e18ae296a",
+          "passed": 32,
+          "medianPassSeconds": 5.583,
+          "allPassedSeconds": 8.133,
+          "shiftedBeforeMidpoint": 32,
+          "medianGapAtFirstShiftM": 2.482,
+          "minOpposingBodyGapM": 0,
+          "medianMinimumOpposingGapM": 0.772,
+          "opposingGapBelow20cmPersonSeconds": 6.533,
+          "lateralReversals": 1,
+          "peopleWithRepeatedReversals": 0
+        },
+        "storefront": {
+          "people": 40,
+          "initialHash": "408850f0883228f9b282a48771ce886c6901d05690705cbe1d1140783fb9cd97",
+          "destination": "forecourt-building",
+          "enteredBy15s": 23,
+          "enteredBy30s": 40,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 13.033,
+          "timeTo90PercentS": 23.033,
+          "allArrivedSeconds": 25.233
+        },
+        "streetExit": {
+          "people": 40,
+          "initialHash": "b48c844dd0b5f5d9740e3f980211f6732a894ccbfc91d288fba7d30e863c7be4",
+          "destination": "east-street-south",
+          "enteredBy15s": 5,
+          "enteredBy30s": 20,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 27.7,
+          "timeTo90PercentS": 47.633,
+          "allArrivedSeconds": 59.067
+        }
+      },
+      {
+        "seed": 137,
+        "opposingRows": {
+          "people": 32,
+          "initialHash": "12b9bbcf5f8c26487630190ed708cd3e213f4ba33a84a85e50e4a0452dfd1d37",
+          "passed": 32,
+          "medianPassSeconds": 5.917,
+          "allPassedSeconds": 8.1,
+          "shiftedBeforeMidpoint": 32,
+          "medianGapAtFirstShiftM": 2.545,
+          "minOpposingBodyGapM": 0,
+          "medianMinimumOpposingGapM": 0.712,
+          "opposingGapBelow20cmPersonSeconds": 7.933,
+          "lateralReversals": 0,
+          "peopleWithRepeatedReversals": 0
+        },
+        "storefront": {
+          "people": 40,
+          "initialHash": "d1da6cc6c0650e7236a6f0a6f98f1ff4c4de4e0c7e39560115a3a18acac1090f",
+          "destination": "forecourt-building",
+          "enteredBy15s": 22,
+          "enteredBy30s": 34,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 13.733,
+          "timeTo90PercentS": 31.667,
+          "allArrivedSeconds": 40.8
+        },
+        "streetExit": {
+          "people": 40,
+          "initialHash": "b2db566188119c89e4cc201c9fe39100cdb9c4bf361463e56fb9fe778ab7abeb",
+          "destination": "east-street-south",
+          "enteredBy15s": 7,
+          "enteredBy30s": 24,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 24.967,
+          "timeTo90PercentS": 45.6,
+          "allArrivedSeconds": 50.2
+        }
+      },
+      {
+        "seed": 2026,
+        "opposingRows": {
+          "people": 32,
+          "initialHash": "745aea8ae65293fda5ff30504a5e3cc83a47552091842b8ccd33eeabcee3ca30",
+          "passed": 32,
+          "medianPassSeconds": 5.667,
+          "allPassedSeconds": 8.4,
+          "shiftedBeforeMidpoint": 32,
+          "medianGapAtFirstShiftM": 2.548,
+          "minOpposingBodyGapM": 0.001,
+          "medianMinimumOpposingGapM": 0.708,
+          "opposingGapBelow20cmPersonSeconds": 8.7,
+          "lateralReversals": 0,
+          "peopleWithRepeatedReversals": 0
+        },
+        "storefront": {
+          "people": 40,
+          "initialHash": "366751966bf973ba887d19922541e80855012a40fc683c52b599bf922f9af73e",
+          "destination": "forecourt-building",
+          "enteredBy15s": 18,
+          "enteredBy30s": 35,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 17.2,
+          "timeTo90PercentS": 31.833,
+          "allArrivedSeconds": 35.433
+        },
+        "streetExit": {
+          "people": 40,
+          "initialHash": "974a11c29ee0fa31b4cb8466a4bb3429e59208b9031aae28065b0c5579054a87",
+          "destination": "east-street-south",
+          "enteredBy15s": 8,
+          "enteredBy30s": 23,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 27.733,
+          "timeTo90PercentS": 41.933,
+          "allArrivedSeconds": 49.167
+        }
+      },
+      {
+        "seed": 73,
+        "opposingRows": {
+          "people": 32,
+          "initialHash": "cd94220ca303adec25735685e8b5f04650a10e7f915747ecb17133f967e704de",
+          "passed": 32,
+          "medianPassSeconds": 5.433,
+          "allPassedSeconds": 8.067,
+          "shiftedBeforeMidpoint": 32,
+          "medianGapAtFirstShiftM": 2.549,
+          "minOpposingBodyGapM": 0.001,
+          "medianMinimumOpposingGapM": 0.769,
+          "opposingGapBelow20cmPersonSeconds": 6.433,
+          "lateralReversals": 3,
+          "peopleWithRepeatedReversals": 0
+        },
+        "storefront": {
+          "people": 40,
+          "initialHash": "5210943c47a646231a65566348b6d7226ba83c8f6936bde39ed5b61067447d2a",
+          "destination": "forecourt-building",
+          "enteredBy15s": 24,
+          "enteredBy30s": 39,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 10.333,
+          "timeTo90PercentS": 25.367,
+          "allArrivedSeconds": 30.267
+        },
+        "streetExit": {
+          "people": 40,
+          "initialHash": "3b2a93f3c89214ab67990216a8c098da8ec7d78c49a1f63f6a66645500656535",
+          "destination": "east-street-south",
+          "enteredBy15s": 7,
+          "enteredBy30s": 23,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 27.367,
+          "timeTo90PercentS": 45.3,
+          "allArrivedSeconds": 52.567
+        }
+      },
+      {
+        "seed": 311,
+        "opposingRows": {
+          "people": 32,
+          "initialHash": "42c00f6c7bd5f4c50bd70b2696e31b52d18fc7f3865f5c86cc7db9f09e9d9cef",
+          "passed": 32,
+          "medianPassSeconds": 5.717,
+          "allPassedSeconds": 8.133,
+          "shiftedBeforeMidpoint": 32,
+          "medianGapAtFirstShiftM": 2.554,
+          "minOpposingBodyGapM": 0.001,
+          "medianMinimumOpposingGapM": 0.764,
+          "opposingGapBelow20cmPersonSeconds": 6.5,
+          "lateralReversals": 2,
+          "peopleWithRepeatedReversals": 0
+        },
+        "storefront": {
+          "people": 40,
+          "initialHash": "02d99b207000e6306e7c5a6b4f8ee3c5a986d9c987b05f8c429d5902a997e906",
+          "destination": "forecourt-building",
+          "enteredBy15s": 20,
+          "enteredBy30s": 37,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 14.833,
+          "timeTo90PercentS": 26.967,
+          "allArrivedSeconds": 32.233
+        },
+        "streetExit": {
+          "people": 40,
+          "initialHash": "cb516cbe5e9e64283ce21b38c40dbadd1885cc8844319ec717a61b66c52401ab",
+          "destination": "east-street-south",
+          "enteredBy15s": 7,
+          "enteredBy30s": 23,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 24.933,
+          "timeTo90PercentS": 42.267,
+          "allArrivedSeconds": 54.167
+        }
+      },
+      {
+        "seed": 1429,
+        "opposingRows": {
+          "people": 32,
+          "initialHash": "df81e7d08e756eaeb1db6a0dfe510f772345f14480d0cdb05b03b15c5ed28159",
+          "passed": 32,
+          "medianPassSeconds": 5.783,
+          "allPassedSeconds": 8.333,
+          "shiftedBeforeMidpoint": 32,
+          "medianGapAtFirstShiftM": 2.553,
+          "minOpposingBodyGapM": 0.002,
+          "medianMinimumOpposingGapM": 0.702,
+          "opposingGapBelow20cmPersonSeconds": 9.833,
+          "lateralReversals": 1,
+          "peopleWithRepeatedReversals": 0
+        },
+        "storefront": {
+          "people": 40,
+          "initialHash": "bebc3917c5a9a7eb29336aa154ef13b61424a8814caf12f88f91ae4eb3cf1355",
+          "destination": "forecourt-building",
+          "enteredBy15s": 22,
+          "enteredBy30s": 40,
+          "enteredBy60s": 40,
+          "timeTo50PercentS": 12.433,
+          "timeTo90PercentS": 21.5,
+          "allArrivedSeconds": 27.267
+        },
+        "streetExit": {
+          "people": 40,
+          "initialHash": "32fb8d480c5b940c694debad9cf896fd0dcce5888ac3fc5df4d46478ae840e97",
+          "destination": "east-street-south",
+          "enteredBy15s": 8,
+          "enteredBy30s": 19,
+          "enteredBy60s": 39,
+          "timeTo50PercentS": 30.067,
+          "timeTo90PercentS": 51.567,
+          "allArrivedSeconds": 61.833
+        }
+      }
+    ]
+  }
+}

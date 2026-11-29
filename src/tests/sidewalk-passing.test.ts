@@ -19,12 +19,12 @@ function sidewalkEncounter(wall = false) {
     targets: [{ x: 8, z: 0 }], targetTransitions: undefined, spawnTargets: undefined,
     spawnZones: [{ x: -8, z: 0, width: 1, depth: 1 }] });
   const a = new AgentData(3), g = new SpatialGrid(bounds, a.count);
-  a.radius.fill(0.25); a.targetX.fill(8);
+  a.radius.fill(0.25); a.targetX.fill(8); a.preferredSpeed.fill(1);
   a.current.x.set([0.1, 1.35, 2.1]); a.current.vx.set([1, -1, -1]);
   g.rebuild(a.current.x, a.current.z, a.count);
   const passing = new SidewalkPassing(nav, g, a);
   const route = { x: 1, z: 0 };
-  return { a, nav, passing, route };
+  return { a, g, nav, passing, route };
 }
 
 describe('passing a slow or opposing stream on a sidewalk', () => {
@@ -45,6 +45,43 @@ describe('passing a slow or opposing stream on a sidewalk', () => {
 
   it('keeps the route when the approaching people are behind a wall', () => {
     const { passing, route } = sidewalkEncounter(true);
+    passing.guide(0, 0, route);
+    expect(route).toEqual({ x: 1, z: 0 });
+  });
+
+  it('reads oncoming traffic across grid cells and follows a stream moving at the same speed', () => {
+    const { a, g, passing } = sidewalkEncounter();
+    a.current.x.set([-0.1, 2.5, 3.1]);
+    g.rebuild(a.current.x, a.current.z, a.count);
+    expect(g.counts[g.cells[0]]).toBe(1);
+    const meeting = { x: 1, z: 0 };
+    passing.guide(0, 0, meeting);
+    expect(Math.abs(meeting.z)).toBeGreaterThan(0.3);
+
+    a.current.vx.fill(1);
+    const following = { x: 1, z: 0 };
+    passing.guide(0, 15, following);
+    expect(following).toEqual({ x: 1, z: 0 });
+  });
+
+  it('holds its passing side through a small change in the position of the opposing stream', () => {
+    const { a, g, passing } = sidewalkEncounter();
+    function review(step: number, offset: number) {
+      a.current.z.fill(offset, 1);
+      g.rebuild(a.current.x, a.current.z, a.count);
+      const route = { x: 1, z: 0 };
+      passing.guide(0, step, route);
+      return Math.sign(route.z);
+    }
+    expect(review(0, 0.06)).toBe(-1);
+    expect(review(15, -0.06)).toBe(-1);
+    passing.reset(0);
+    expect(review(30, -0.06)).toBe(1);
+  });
+
+  it('keeps the assigned approach when the destination itself is crowded', () => {
+    const { a, passing, route } = sidewalkEncounter();
+    a.targetX[0] = 2.8;
     passing.guide(0, 0, route);
     expect(route).toEqual({ x: 1, z: 0 });
   });

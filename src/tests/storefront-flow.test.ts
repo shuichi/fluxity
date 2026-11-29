@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { createOpposingRows, createPortalQueue } from './fixtures/sidewalk-encounters';
 import { shibuya } from '../scenarios/shibuya';
 import { Simulation } from '../simulation/Simulation';
 import { DEFAULT_CONFIG, FIXED_DT } from '../types';
@@ -26,26 +27,8 @@ it.each([
 });
 
 it('admits a group arriving along one side of the forecourt storefront', () => {
-  const target = shibuya.portals!.findIndex(portal => portal.id === 'forecourt-building');
-  const door = shibuya.portals![target], count = 40;
-  const sim = new Simulation({ ...DEFAULT_CONFIG, count, seed: 42, signalMode: 'pedestrian' }, undefined, {
-    ...shibuya, spawnTargets: shibuya.spawnZones.map(() => target),
-  });
-  const a = sim.agents, length = Math.hypot(door.end.x - door.approach.x, door.end.z - door.approach.z);
-  const ux = (door.end.x - door.approach.x) / length, uz = (door.end.z - door.approach.z) / length;
-  // A shoulder-clear group approaches along the facade. Each person's door
-  // lane is the one selected by the normal seeded trip initialization.
-  let placed = 0;
-  for (let depth = 3; depth <= 8 && placed < count; depth += 0.95) {
-    for (let side = 0; side <= 25 && placed < count; side += 0.95) {
-      const x = door.end.x - depth * ux + side * uz, z = door.end.z - depth * uz - side * ux;
-      if (!sim.navigation.isSpawnable(x, z, 0.37)) continue;
-      a.current.x[placed] = x; a.current.z[placed] = z;
-      a.current.vx[placed] = a.current.vz[placed] = 0;
-      placed++;
-    }
-  }
-  expect(placed).toBe(count);
+  const { sim } = createPortalQueue('forecourt-building');
+  const a = sim.agents;
   for (let step = 0; step < Math.round(60 / FIXED_DT); step++) sim.step();
   // Each original walker must reach the interior before their slot is reused.
   // Counting generations excludes repeat visits by the few already admitted.
@@ -53,24 +36,8 @@ it('admits a group arriving along one side of the forecourt storefront', () => {
 });
 
 it('lets opposing rows pass each other on the north sidewalk while keeping bodies clear', () => {
-  const perDirection = 16, count = 2 * perDirection;
-  const sim = new Simulation({ ...DEFAULT_CONFIG, count, seed: 42, signalMode: 'pedestrian' }, undefined, shibuya);
-  const a = sim.agents, portals = shibuya.portals!;
-  const northExit = portals.findIndex(p => p.id === 'north-street-west');
-  const eastExit = portals.findIndex(p => p.id === 'east-street-south');
-  // Two four-abreast groups meet on the public sidewalk, far from their street exits.
-  const midX = 12.24, midZ = -64;
-  const angle = Math.atan2(-0.219, 0.976), ux = Math.sin(angle), uz = Math.cos(angle);
-  for (let id = 0; id < count; id++) {
-    const sign = id < perDirection ? 1 : -1, index = id % perDirection;
-    const depth = -sign * (1.7 + Math.floor(index / 4) * 0.84), side = (index % 4 - 1.5) * 0.86;
-    const x = midX + ux * depth + uz * side, z = midZ + uz * depth - ux * side;
-    expect(sim.navigation.isSpawnable(x, z, a.radius[id] + 0.015)).toBe(true);
-    a.current.x[id] = x; a.current.z[id] = z;
-    a.current.vx[id] = ux * sign; a.current.vz[id] = uz * sign;
-    a.current.heading[id] = Math.atan2(ux * sign, uz * sign);
-    sim['portals']!.assignTarget(id, sign > 0 ? eastExit : northExit);
-  }
+  const { sim, midX, midZ, ux, uz, perDirection } = createOpposingRows();
+  const a = sim.agents, count = a.count;
   const passed = new Set<number>();
   let minimumBodyGap = Infinity;
   for (let step = 0; step < 30 / FIXED_DT && passed.size < count; step++) {

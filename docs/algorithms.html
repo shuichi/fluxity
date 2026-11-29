@@ -34,7 +34,7 @@
   <div class="brand"><strong>FLUXITY</strong><a href="../">シミュレータを開く ↗</a></div>
   <h1>Fluxityの群衆はどう動くか</h1>
   <p class="lead">狭い通路では人の列ができ、広場では同じ店に向かう人が植栽の両側に分かれます。Fluxityが行き先と地形から大まかな進路を決め、混雑や目の前の相手に応じて一人ひとりの歩みを変える仕組みを解説します。</p>
-  <div class="meta"><span>実装確認日　2026年11月28日</span><span>既存手法の参照版　<a href="https://github.com/shuichi/fluxity/tree/239a201249a758afad85da8663306f6a54965def"><code>239a201</code></a></span></div>
+  <div class="meta"><span>実装確認日　2026年11月29日</span><span>既存手法の参照版　<a href="https://github.com/shuichi/fluxity/tree/239a201249a758afad85da8663306f6a54965def"><code>239a201</code></a></span></div>
 </header>
 <div class="layout">
   <nav class="toc" aria-label="目次">
@@ -50,7 +50,7 @@
       <li><a href="#time">歩行計算と画面表示</a></li>
       <li><a href="#random">出発地点と行き先</a></li>
       <li><a href="#parameters">設定値と統計の読み方</a></li>
-      <li><a href="#limits">1,000人の比較映像と計測結果</a></li>
+      <li><a href="#limits">横断と歩道の比較映像・計測結果</a></li>
       <li><a href="#references">参考文献</a></li>
     </ol>
     <div class="sub"><a href="#sources">実装ファイル一覧</a></div>
@@ -98,6 +98,13 @@
               <td>同じ横断歩道の幅の中で、入口付近の密度、対向流、横移動の長さを比べ、渡り始める横位置を決める。<a href="#density-entry">入口の評価方法</a></td>
               <td><a href="https://grail.cs.washington.edu/projects/crowd-flows/">Treuille ほか（Continuum Crowds）</a></td>
               <td><a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/CrossingTraffic.ts#L48"><code>CrossingTraffic.ts</code></a><br><a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/CrosswalkFlow.ts#L207"><code>CrosswalkFlow.ts</code></a></td>
+            </tr>
+            <tr>
+              <th scope="row">Context Steering（方向ごとの行きたい度と混雑度）</th>
+              <td>渋谷の歩道で、対人回避を有効にして通常の旅程を歩くとき</td>
+              <td>同じ目的地に向かう複数の方向について、元の経路に沿って進めるか、周囲の人がそこをどれだけふさぐかを比べる。<a href="#sidewalk-context">歩道での方向選択</a></td>
+              <td><a href="https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter18_Context_Steering_Behavior-Driven_Steering_at_the_Macro_Scale.pdf">Fray（Context Steering）</a></td>
+              <td><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/SidewalkPassing.ts"><code>SidewalkPassing.ts</code></a></td>
             </tr>
             <tr>
               <th scope="row">一様格子による空間分割（uniform grid）</th>
@@ -149,6 +156,7 @@
       <p>植栽の向こうの店へ歩く人は、まず店のフローフィールドをたどり、先の歩道に合流地点を決めます。経由点ネットワークからそこへ抜ける道を取り出し、混雑の影響マップの1.6 m四方のセルから、道に沿った密度と対向流を読み取ります。少し遠回りでも、人波に逆らう区間が短くなり、全体の通りやすさが十分に改善すれば、広場の内側を通ります。同じ場所から同じ店へ歩かせるテストでは、植栽の北側に対向者を置くと、空いているときより早く内側へ向きを変え、同じ店に着きます。<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/forecourt-flow.test.ts">二つの経路を比べたテスト</a></p>
 
       <h3>次の一歩は、近くの人と歩ける空間から決める</h3>
+      <p>たとえば、広場を抜けて店へ向かう人の正面に対向者が続き、歩道の脇が空いている場面を考えます。店へ向かう経路が「行きたい度」の基準になり、対向者の位置と速度が進む向きごとの「混雑度」に反映されます。脇へ寄っても目的地へ進めるなら、同じ店を目指しながら人波をよけられます。<a href="#sidewalk-context">歩道のContext Steering</a></p>
       <p>進路が決まると、歩行者は自分の歩きたい速さと周囲の位置・速度から、直進するか、左右によけるか、減速するかを判断します。前の人に追いつくと歩調を緩め、対向者とすれ違える空間があれば脇を通ります。渋谷で横断する人は、赤信号の列に追いつくと、前の人の後ろで立ち止まります。同じ歩道を先へ進む人は、列の脇を通れます。<a href="#neighbors">第4節の近傍探索</a>・<a href="#steering">第5節の局所回避</a></p>
       <p>歩行計算は1/30秒ごとに、加速できる範囲と地形に収まる移動先を決めます。歩く間は身体が移動方向へ向き、進んだ距離に応じて足を振ります。信号を待つ間は身体の向きを保ち、ときどき首を動かして対岸や通行人を見ます。次の一歩では周りの人もこの新しい位置を見て動くため、一人の減速が後続に伝わり、狭い開口の手前には列ができます。<a href="#integration">第6節の速度と向き</a>・<a href="#time">第8節の画面表示</a></p>
     </section>
@@ -199,9 +207,12 @@ w = 1（縦・横）または √2（斜め）</code></pre>
       <p>ハチ公広場では、通常の経路を約27 m先までたどり、歩道上に合流点を決めます。途中で次の横断口や目的地、広場周辺の範囲の端に達したら、そこまでの区間を比べます。外周の歩道や植栽の両脇に置いた経由点のうち、13 m以内で歩道上を直進できる点同士を結びます。1個か2個の経由点を通って合流する候補を、元の経路と比べます。迂回の長さは元の区間の1.3倍＋1 mまでです。</p>
       <p>各区間の費用は歩く距離を基本に、2 m以内の間隔で歩道の縁までの余裕と、そこを進む向きで測った密度・対向流を加味します。迂回で減る費用が元の費用の5%と0.8 m相当の両方を超えるときは、最も費用の小さい候補を選び、その経由点を順に通って元の道へ戻ります。経由点を少し横にずらしても歩道に収まるときは、同じ道を選んだ人にも歩く位置の違いが生まれます。</p>
       <p>赤や青点滅で新たに渡れない間、縁石付近が混むと、後から来た人は広場で待ちます。空いている候補のうち、そこまでの距離、縁石へ戻る距離、その場の人数密度から待機場所を選びます。先頭の人は縁石に残れます。待機場所は使う横断歩道の縁石から14 m以内で、本人と横断口の両方から歩道上を行き来できる位置です。そこまでは確認済みの歩道上を進み、選んだ場所に着くと足を止めます。青になると予定の横断歩道へ向かいます。広場で使う混雑の地図は、横断口の「Density-guided entry」がオフのときも更新します。<a href="#src-forecourt">広場の経路・待機位置の実装</a></p>
-      <h3>歩道で前がふさがったときは、空いている側へ回る</h3>
-      <p>渋谷の歩道で対人回避が有効なときは、近傍探索のセルに複数人がいて、目的地まで3 m以上ある人が周囲5 mの歩行者を調べます。前がふさがっていれば、相手が0.4秒後にいる位置を予測し、正面と左右それぞれ25°・50°・77°の計7方向を比べます。歩道内を選んだ方向に3.5 m進めるなら、その地点を当面の目標にします。そこまで届かないときは1.6 m先を試します。</p>
-      <p>この見直しは15ステップごとに行い、全員が同時に判断しないよう、歩行者ごとにタイミングをずらします。横断歩道に向かうとき、車道から歩道に戻るとき、戸口で人に道を譲るときには、それぞれの動きを優先します。</p>
+      <h3 id="sidewalk-context">歩道では、方向ごとの行きたい度と混雑度から通り道を選ぶ</h3>
+      <p>渋谷の通常の歩道では、予定の経路を正面とし、左右に25°・50°・77°振った方向を加えた7候補を使います。広場の経由点へ迂回している人なら、その経由点に向かう方向が正面です。候補ごとに3.5 mの区間が身体の幅と余裕を含めて歩道に収まるか確かめ、収まらなければ1.6 mで試します。両方とも通れない方向は候補から外します。候補の区間を正面方向に投影した長さを3.5 mで割ると、その方向の<strong>行きたい度（Interest）</strong>になります。<a class="cite" href="#ref-18">[18]</a></p>
+      <p><strong>混雑度</strong>は、5 m以内で見通せる人の速度から0.4秒先の位置を予測し、候補区間の左右0.95 m以内に入りそうな人の寄与を足した値です。自分に近く、区間の中心寄りにいる相手ほど強く効きます。元の経路に沿った相手の速さが自分の希望速度の半分以上なら寄与はゼロ、停止中なら基準の大きさ、向かってくる相手なら最大2倍です。この速さの基準には0.1 m/sの下限があります。短い候補では、その区間内の人だけを数えます。</p>
+      <pre><code>評価値 = 行きたい度 − 1.2 × 混雑度 + 左右の選びやすさの補正</code></pre>
+      <p>正面に混雑があるとき、評価値が最大の候補を選びます。すれ違う側を全員でそろえやすくするため、一方の側に0.12の減点を置きます。前回の回避と同じ側には0.08を足し、横によけていないときは直進にこの加点を使います。左右の差がわずかなら同じ側を通り、選んだ側が混めば切り替えられます。正面が空けば元の経路に従います。人ごとに時刻をずらし、15ステップ（0.5秒）ごとに見直します。</p>
+      <p>この判断は対人距離の設定が0より大きく、目標位置まで3 m以上ある通常歩行で使います。格子から拾った周囲の候補者が96人を超える回は元の経路に従います。横断位置への誘導、信号待ち、車道からの退避、戸口での待機・通行・譲り合いはそれぞれの専用処理が受け持ちます。次の一歩では<a href="#steering">近くの人との間隔と減速</a>も計算します。</p>
       <p class="source">経路の計算は <a href="#src-navigation">Navigation</a>、地図の境界判定は <a href="#src-urban">UrbanGeometry / PolygonRegion</a>、歩道での追い越しは <a href="#src-sidewalk-passing">SidewalkPassing.guide</a> を参照してください。</p>
     </section>
 
@@ -420,7 +431,7 @@ p′ = p + v′Δt
     </section>
 
     <section id="limits">
-      <h2><span class="num">第11節</span>1,000人で歩き方を比べる</h2>
+      <h2><span class="num">第11節</span>渋谷の横断歩道と歩道で歩き方を比べる</h2>
       <h3 id="crossing-comparison">一人が立ち止まると、後ろの人はどう動くか</h3>
       <figure>
         <video controls playsinline crossorigin="anonymous" preload="metadata" width="1280" height="748" src="./results/shibuya-crossing-behavior.mp4" aria-label="渋谷スクランブル交差点で、自撮りや走行、グループでの歩行を左右に並べて比べる映像" aria-describedby="crossing-film-caption"></video>
@@ -450,6 +461,12 @@ p′ = p + v′Δt
       <p class="small">この地図更新前の比較で、1,000人の相互回避を計算するCPU更新時間の95パーセンタイルは、入口の混雑誘導がオフで9.94 ms・9.77 ms、オンで9.87 ms・9.91 msでした（順にシード42・137、macOS arm64、Node v26.13.1）。<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/docs/results/shibuya-crossing-behavior.md">横断行動の計測記録</a></p>
       <h3>ハチ公広場の経路と待機場所を変えると、人はどこを通るか</h3>
       <p>渋谷の1,000人を6分間追い、駅側に渡り切った人のうち、その旅程で広場の奥まで進んだ割合を測りました。シード42では、補正前の地図で22/672件（3.3%）、歩道の接続だけを補正すると39/823件（4.7%）、さらに広場内の経路・待機位置の選択を有効にすると111/829件（13.4%）でした。シード137では順に4.4%、4.2%、13.2%です。各シードで初期配置と旅程をそろえ、横断口の「Density-guided entry」は全条件でオフにしています。<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/docs/results/shibuya-forecourt.md">広場の計測条件・結果・再現手順</a></p>
+      <h3>歩道で対向者をよけた後、同じ出口まで進めるか</h3>
+      <figure>
+        <video controls playsinline crossorigin="anonymous" preload="none" width="1004" height="386" src="./results/shibuya-sidewalk-context.mp4" aria-label="渋谷の北側歩道ですれ違う人と広場前店へ入る人の方向選択を比べる映像" aria-describedby="sidewalk-film-caption"></video>
+        <figcaption id="sidewalk-film-caption">左は変更前、右はContext Steering。シード42で北側歩道の32人がすれ違う様子を俯瞰し、続いて先頭列の同じ人物（ID 1）の目線から見ます。最後は広場前店へ向かう40人の45秒間を5倍速で再生します。</figcaption>
+      </figure>
+      <p><a href="https://github.com/shuichi/fluxity/blob/c960d59a4b9cdb23f680387661d8806869b8d707/src/simulation/SidewalkPassing.ts">変更前の歩道モデル（<code>c960d59</code>）</a>と同じ初期配置・目的地で、6シードを比較しました。対向する両集団は毎回32人全員がすれ違い、横に20 cm以上切り返した回数は合計21回から7回に減りました。混んだ街路出口へ向かう各40人のうち、30秒以内の退出は6シード合計で119人から132人に増えました。60秒時点では変更前の240人全員に対し、変更後は239人が退出しました。<a href="https://github.com/shuichi/fluxity/blob/main/docs/results/shibuya-sidewalk-context.md">歩道・街路出口・店先の比較条件とシード別の結果</a></p>
       <h3>現在の地図で計測する</h3>
       <p>次のコマンドは、現在の渋谷の初期設定（Mixed / Enhanced、入口の混雑誘導オン）で最初の50秒間を計測します。同じシードで入口の混雑誘導を比較するには <code>--density=off</code> に変えて、もう一度実行します。初期配置は <code>--seed=137</code>、歩行モデルは <code>--model=baseline</code> で切り替えられます。</p>
       <pre><code>node --import tsx scripts/compare-crowd.ts --seed=42 --model=enhanced --preset=mixed --density=on --seconds=50</code></pre>
@@ -482,6 +499,7 @@ p′ = p + v′Δt
       </ul>
       <h3>経路の共有・回避・時間の扱い</h3>
       <ul class="refs">
+        <li id="ref-18"><span class="ref-id">[18]</span>Andrew Fray (2015). <cite>Context Steering: Behavior-Driven Steering at the Macro Scale.</cite> <em>Game AI Pro 2</em>, Chapter 18.<p><a href="https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter18_Context_Steering_Behavior-Driven_Steering_at_the_Macro_Scale.pdf">書籍公式PDF</a></p><p class="use">各方向に目的地へ進みたい度合いと障害物を避けたい度合いを記録し、向きを選ぶ手法。Fluxityでは、歩道で通り道を選ぶときに方向別の混雑を評価する。<a href="#sidewalk-context">第3節</a></p></li>
         <li id="ref-2"><span class="ref-id">[2]</span>Elijah Emerson (2013). <cite>Crowd Pathfinding and Steering Using Flow Field Tiles.</cite> In Steve Rabin (ed.), <em>Game AI Pro: Collected Wisdom of Game AI Professionals</em>, Chapter 23, pp. 307–316. CRC Press.<p><a href="https://www.gameaipro.com/GameAIPro/GameAIPro_Chapter23_Crowd_Pathfinding_and_Steering_Using_Flow_Field_Tiles.pdf">公式公開PDF</a> · <a href="https://www.gameaipro.com/">書籍公式サイト</a></p><p class="use">目的地へ向かう方向を地図に記録し、同じ目的地を持つ歩行者がその地図を共有する考え方。<a href="#navigation">第3節</a></p></li>
         <li id="ref-4"><span class="ref-id">[4]</span>Craig W. Reynolds (1999). <cite>Steering Behaviors for Autonomous Characters.</cite> <em>Proceedings of the Game Developers Conference 1999</em>, pp. 763–782. Miller Freeman.<p><a href="https://www.red3d.com/cwr/steer/gdc99/">著者公開版</a></p><p class="use">目的地へ向かう動きと、人や障害物をよける動きを組み合わせる考え方。Fluxityでは、すれ違うときの進路を独自の基準で評価する。<a href="#steering">第5節</a></p></li>
         <li id="ref-9"><span class="ref-id">[9]</span>Scott Le Grand (2007). <cite>Broad-Phase Collision Detection with CUDA.</cite> In Hubert Nguyen (ed.), <em>GPU Gems 3</em>, Chapter 32. Addison-Wesley.<p><a href="https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-32-broad-phase-collision-detection-cuda">NVIDIA公式公開版</a></p><p class="use">一様な格子を使って接触しそうな相手を絞り込む手法。渋谷の歩行計算では、CPU上で格子ごとに人を数えて周囲を探す。<a href="#neighbors">第4節</a></p></li>
@@ -499,7 +517,7 @@ p′ = p + v′Δt
 
     <section id="sources">
       <h2>実装ファイル一覧</h2>
-      <p>既存手法の参照版は <code>239a201</code> です。信号待ちに関わる実装とテストには <code>main</code> のファイルへのリンクも付けています。現在の既定値は<a href="#src-types">設定の定義</a>にあります。</p>
+      <p>既存手法の参照版は <code>239a201</code> です。歩道での方向選択や信号待ちなど、その後に更新した実装とテストは <code>main</code> を参照します。現在の既定値は<a href="#src-types">設定の定義</a>にあります。</p>
       <ul class="sources">
         <li id="src-forecourt"><a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/ForecourtFlow.ts"><code>ForecourtFlow.ts</code></a> はハチ公広場の経由点とその間の区間を評価する。<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/CrossingTraffic.ts"><code>CrossingTraffic.ts</code></a> が周囲の密度と流量を測り、<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/ForecourtQueue.ts"><code>ForecourtQueue.ts</code></a> はその密度を待機場所の選択にも使う。</li>
         <li id="src-crowd-model"><a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/ShibuyaActivities.ts"><code>ShibuyaActivities.ts</code></a> は渋谷の走者・撮影者・同行者の行動を決める。<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/ReciprocalAvoidance.ts"><code>ReciprocalAvoidance.ts</code></a> は速度と加速度の制約を満たす回避速度を選ぶ。</li>
@@ -510,7 +528,7 @@ p′ = p + v′Δt
         <li id="src-crossings"><a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/CrossingClearance.ts"><code>CrossingClearance.ts</code></a> と <a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/CrossingExits.ts"><code>CrossingExits.ts</code></a> — 青が点滅し始めたときに戻る歩道か渡り切る歩道を選び、歩道に出る位置まで誘導する。</li>
         <li id="src-grid"><a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/SpatialGrid.ts"><code>src/simulation/SpatialGrid.ts</code></a> — 地図を格子に区切り、各区画にいる歩行者をすぐに取り出せるようにする。</li>
         <li id="src-steering"><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/Steering.ts"><code>src/simulation/Steering.ts</code></a> — 前の人に追いついたときの減速、すれ違うときの回避、壁から離れる動きを計算する。</li>
-        <li id="src-sidewalk-passing"><a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/SidewalkPassing.ts"><code>SidewalkPassing.ts</code></a> — 歩道で前の人を追い越したり、対向する人とすれ違ったりするための進路を選ぶ。</li>
+        <li id="src-sidewalk-passing"><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/SidewalkPassing.ts"><code>SidewalkPassing.ts</code></a> は歩道で方向別の行きたい度と混雑度を評価し、一時的な進路を選ぶ。</li>
         <li id="src-trip-demand"><a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/PortalTripDemand.ts"><code>PortalTripDemand.ts</code></a> — 街の反対側へ向かう人、店に向かう人、店から通りに出る人に、それぞれの行き先を割り当てる。</li>
         <li id="src-portal-flow"><a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/PortalFlow.ts"><code>PortalFlow.ts</code></a>、<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/DoorwayClearance.ts"><code>DoorwayClearance.ts</code></a> — 出入口で人が通る位置と順番を決め、通り抜ける間の間隔を保つ。</li>
         <li id="src-courtesy"><a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/DoorwayCourtesy.ts"><code>DoorwayCourtesy.ts</code></a> — 戸口で相手の動きを見て、誰がどちらへよけるかを決める。</li>
@@ -538,7 +556,7 @@ p′ = p + v′Δt
             <li>横断中の動きは <a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/reciprocal-avoidance.test.ts"><code>reciprocal-avoidance.test.ts</code></a>（接触予測と速度・加速度の制約）、<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/shibuya-activities.test.ts"><code>shibuya-activities.test.ts</code></a>（撮影者や同行者の選び方と動き）で検証する。1,000人の<a href="#crossing-comparison">比較計測</a>には <a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/scripts/compare-crowd.ts"><code>compare-crowd.ts</code></a> を使う。</li>
             <li>歩行・経路・表示は<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/simulation.test.ts">運動と近傍探索</a>、<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/urban-navigation.test.ts">ポリゴン上の経路</a>、<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/pedestrian-encounters.test.ts">すれ違いと接触</a>、<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/timeline.test.ts">Snapshot補間</a>を参照。</li>
             <li>渋谷の交通は<a href="https://github.com/shuichi/fluxity/blob/main/src/tests/signal.test.ts">信号待ちと再発進</a>、<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/traffic-signal-controller.test.ts">信号の切り替え</a>、<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/crossing-clearance.test.ts">歩道への退避</a>、<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/vehicle-traffic.test.ts">車両の移動制約</a>、<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/shibuya-traffic.test.ts">実地図での歩車の通行</a>を参照。</li>
-            <li>出入口は<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/shibuya-portals.test.ts">配置と旅程</a>、<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/doorway-merge.test.ts">戸口での合流</a>、<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/sidewalk-passing.test.ts">歩道でのすれ違い</a>、<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/portal-deadlock-recovery.test.ts">滞留時の補助制御</a>を参照。</li>
+            <li>歩道と出入口は<a href="https://github.com/shuichi/fluxity/blob/main/src/tests/sidewalk-passing.test.ts">歩道での方向選択</a>、<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/shibuya-portals.test.ts">配置と旅程</a>、<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/doorway-merge.test.ts">戸口での合流</a>、<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/portal-deadlock-recovery.test.ts">滞留時の補助制御</a>を参照。</li>
             <li>地図は<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/plateau-simulation.test.ts">実地図での歩行</a>、<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/urban-mesh.test.ts">メッシュの読み込み</a>、<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/scripts/test_import_plateau.py">PLATEAUデータの変換</a>を参照。</li>
           </ul>
         </li>
