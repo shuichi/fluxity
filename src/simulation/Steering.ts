@@ -320,7 +320,7 @@ export class Steering implements LocalAvoidance {
     if (reciprocal) {
       // Side commitment and gaze inform intent. The half-planes supply the avoidance correction.
       const looking = !encounters || encounters.gazeLead[id] <= 0 || nearestConflictTime <= 0.65;
-      lateral = looking ? (encounters?.passSide[id] ?? 1) * gazeRisk * preferredSpeed * 0.16 : 0;
+      lateral = looking ? (encounters?.passSide[id] ?? 1) * gazeRisk * preferredSpeed * 0.08 : 0;
       // The solver can slow the walker within the reachable disc. Applying the legacy yield
       // penalty as well delays arrivals at the curb even when a forward velocity is feasible.
       brake = 0;
