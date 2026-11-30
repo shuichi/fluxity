@@ -1,0 +1,1388 @@
+{
+  "config": {
+    "count": 5000,
+    "seed": 42,
+    "scenario": "shibuya",
+    "crowdPreset": "mixed",
+    "crowdModel": "enhanced",
+    "densityGuidance": true,
+    "simulationSpeed": 1,
+    "walkingSpeed": 1.35,
+    "avoidanceStrength": 1,
+    "signalMode": "auto"
+  },
+  "secondGreenSeconds": 363.933,
+  "flashSeconds": 400.933,
+  "sampleHz": 30,
+  "slowForwardBelowMps": 0.2,
+  "bandPercentUpperBounds": [
+    0,
+    5,
+    10,
+    20,
+    null
+  ],
+  "stripeGroups": [
+    "assignedOnly",
+    "assignedAndOther",
+    "otherOnly",
+    "noMarking"
+  ],
+  "quantiles": [
+    0.25,
+    0.5,
+    0.75
+  ],
+  "all": {
+    "people": 451,
+    "entrySecondsQ": [
+      6.5,
+      15.8,
+      28.167
+    ],
+    "before10s": 165,
+    "firstHalfGreen": 248,
+    "final6s": 87,
+    "availableSecondsQ": [
+      8.833,
+      21.2,
+      30.5
+    ],
+    "roadSecondsQ": [
+      8.017,
+      19.667,
+      29.483
+    ],
+    "sidewalkGapSecondsQ": [
+      0,
+      0,
+      0
+    ],
+    "multipleEntries": 58,
+    "lastEntrySecondsQ": [
+      7.883,
+      19.733,
+      30.183
+    ],
+    "preferredMpsQ": [
+      1.211,
+      1.357,
+      1.486
+    ],
+    "thresholdMetresQ": [
+      5.92,
+      6.16,
+      6.48
+    ],
+    "entryMetresQ": [
+      -4.328,
+      -2.129,
+      -0.191
+    ],
+    "endMetresQ": [
+      -1.994,
+      0.991,
+      2.593
+    ],
+    "endPercentQ": [
+      -6.526,
+      3.937,
+      9.472
+    ],
+    "peakMetresQ": [
+      -0.923,
+      1.672,
+      3.408
+    ],
+    "peakPercentQ": [
+      -2.95,
+      6.328,
+      12.126
+    ],
+    "backedOffFromPeakMetresQ": [
+      0,
+      0.282,
+      1.841
+    ],
+    "ever20OnActiveLane": 22,
+    "ever20OnFinalLaneAxis": 22,
+    "insufficientFreeTimeAtFirstEntry": 80,
+    "insufficientFreeTimeAtLastEntry": 103,
+    "neededFreeTimeSecondsQ": [
+      4.47,
+      5.999,
+      7.724
+    ],
+    "first5sNetMetresQ": [
+      0.832,
+      1.953,
+      3.178
+    ],
+    "first10sNetMetresQ": [
+      0.818,
+      2.882,
+      4.613
+    ],
+    "roadPathMetresQ": [
+      4.711,
+      9.598,
+      14.908
+    ],
+    "roadNetForwardMetresQ": [
+      0.712,
+      2.363,
+      4.349
+    ],
+    "roadAbsoluteLateralMetresQ": [
+      2.278,
+      6.468,
+      9.598
+    ],
+    "meanRoadForwardMpsQ": [
+      0.06,
+      0.162,
+      0.298
+    ],
+    "longestSlowRunSecondsQ": [
+      1.4,
+      4.367,
+      8.067
+    ],
+    "totalRoadPersonSeconds": 8486.367,
+    "slowForwardPersonSeconds": 5130.3,
+    "absoluteSlowPersonSeconds": 1169.3,
+    "backwardPersonSeconds": 3399.867,
+    "bandPersonSeconds": [
+      3896.267,
+      1724.567,
+      1563.833,
+      1154.933,
+      146.767
+    ],
+    "slowForwardBandPersonSeconds": [
+      2437.5,
+      930.033,
+      958.667,
+      700,
+      104.1
+    ],
+    "entryLocation": {
+      "people": 451,
+      "distanceToAssignedMouthMetresQ": [
+        0.394,
+        2.899,
+        5.831
+      ],
+      "over3mFromMouth": 224
+    },
+    "entryStripeMasks": {
+      "0": 14,
+      "1": 42,
+      "2": 182,
+      "4": 5,
+      "16": 169,
+      "18": 37,
+      "20": 2
+    },
+    "finalStripeMasks": {
+      "0": 37,
+      "1": 44,
+      "2": 176,
+      "4": 22,
+      "16": 163,
+      "18": 8,
+      "20": 1
+    },
+    "stripePersonSeconds": [
+      1548.7,
+      193.433,
+      6097.1,
+      647.133
+    ],
+    "slowForwardStripePersonSeconds": [
+      689.467,
+      122.533,
+      3827.467,
+      490.833
+    ]
+  },
+  "byRoute": [
+    {
+      "route": -1,
+      "people": 13,
+      "entrySecondsQ": [
+        27.6,
+        33.267,
+        34.6
+      ],
+      "before10s": 1,
+      "firstHalfGreen": 1,
+      "final6s": 8,
+      "availableSecondsQ": [
+        2.4,
+        3.733,
+        9.4
+      ],
+      "roadSecondsQ": [
+        2.367,
+        2.9,
+        5.667
+      ],
+      "sidewalkGapSecondsQ": [
+        0,
+        0,
+        0.8
+      ],
+      "multipleEntries": 5,
+      "lastEntrySecondsQ": [
+        32.433,
+        34.067,
+        34.6
+      ],
+      "preferredMpsQ": [
+        1.187,
+        1.312,
+        1.49
+      ],
+      "thresholdMetresQ": [
+        3.68,
+        3.68,
+        3.68
+      ],
+      "entryMetresQ": [
+        0.192,
+        0.337,
+        1.284
+      ],
+      "endMetresQ": [
+        1.083,
+        1.555,
+        2.553
+      ],
+      "endPercentQ": [
+        5.884,
+        8.453,
+        13.873
+      ],
+      "peakMetresQ": [
+        1.177,
+        1.555,
+        2.553
+      ],
+      "peakPercentQ": [
+        6.395,
+        8.453,
+        13.873
+      ],
+      "backedOffFromPeakMetresQ": [
+        0,
+        0,
+        0
+      ],
+      "ever20OnActiveLane": 0,
+      "ever20OnFinalLaneAxis": 0,
+      "insufficientFreeTimeAtFirstEntry": 3,
+      "insufficientFreeTimeAtLastEntry": 4,
+      "neededFreeTimeSecondsQ": [
+        2.077,
+        2.248,
+        2.719
+      ],
+      "first5sNetMetresQ": [
+        -0.938,
+        -0.567,
+        1.65
+      ],
+      "first10sNetMetresQ": [
+        -1.056,
+        -0.089,
+        1.221
+      ],
+      "roadPathMetresQ": [
+        0.784,
+        1.82,
+        3.226
+      ],
+      "roadNetForwardMetresQ": [
+        0.401,
+        1.238,
+        2.09
+      ],
+      "roadAbsoluteLateralMetresQ": [
+        0.291,
+        0.66,
+        1.675
+      ],
+      "meanRoadForwardMpsQ": [
+        0.247,
+        0.301,
+        0.492
+      ],
+      "longestSlowRunSecondsQ": [
+        0,
+        0,
+        0.833
+      ],
+      "totalRoadPersonSeconds": 48.7,
+      "slowForwardPersonSeconds": 13.467,
+      "absoluteSlowPersonSeconds": 4.533,
+      "backwardPersonSeconds": 4.367,
+      "bandPersonSeconds": [
+        0,
+        18.3,
+        16.967,
+        13.433,
+        0
+      ],
+      "slowForwardBandPersonSeconds": [
+        0,
+        7,
+        3.6,
+        2.867,
+        0
+      ],
+      "entryLocation": {
+        "people": 13,
+        "distanceToAssignedMouthMetresQ": [
+          0.306,
+          0.446,
+          5.121
+        ],
+        "over3mFromMouth": 4
+      },
+      "entryStripeMasks": {
+        "0": 4,
+        "1": 9
+      },
+      "finalStripeMasks": {
+        "0": 1,
+        "1": 12
+      },
+      "stripePersonSeconds": [
+        45.233,
+        0,
+        0,
+        3.467
+      ],
+      "slowForwardStripePersonSeconds": [
+        10.233,
+        0,
+        0,
+        3.233
+      ],
+      "successfulEntryLocation": {
+        "people": 42,
+        "distanceToAssignedMouthMetresQ": [
+          0.256,
+          0.356,
+          0.457
+        ],
+        "over3mFromMouth": 5
+      },
+      "firstFiveByEntryTime": [
+        {
+          "from": 0,
+          "to": 10,
+          "under20Count": 1,
+          "crossedCount": 32,
+          "under20NetMetresQ": [
+            -0.938,
+            -0.938,
+            -0.938
+          ],
+          "crossedNetMetresQ": [
+            3.484,
+            5.118,
+            5.446
+          ]
+        },
+        {
+          "from": 10,
+          "to": 20,
+          "under20Count": 0,
+          "crossedCount": 10,
+          "under20NetMetresQ": null,
+          "crossedNetMetresQ": [
+            1.698,
+            4.124,
+            4.618
+          ]
+        },
+        {
+          "from": 20,
+          "to": 30,
+          "under20Count": 3,
+          "crossedCount": 0,
+          "under20NetMetresQ": [
+            -0.766,
+            -0.567,
+            0.541
+          ],
+          "crossedNetMetresQ": null
+        },
+        {
+          "from": 30,
+          "to": 37,
+          "under20Count": 1,
+          "crossedCount": 0,
+          "under20NetMetresQ": [
+            2.554,
+            2.554,
+            2.554
+          ],
+          "crossedNetMetresQ": null
+        }
+      ]
+    },
+    {
+      "route": 2,
+      "people": 84,
+      "entrySecondsQ": [
+        13.658,
+        26.95,
+        34.342
+      ],
+      "before10s": 18,
+      "firstHalfGreen": 29,
+      "final6s": 36,
+      "availableSecondsQ": [
+        2.658,
+        10.05,
+        23.342
+      ],
+      "roadSecondsQ": [
+        2.625,
+        9.817,
+        19.642
+      ],
+      "sidewalkGapSecondsQ": [
+        0,
+        0,
+        0.042
+      ],
+      "multipleEntries": 21,
+      "lastEntrySecondsQ": [
+        20.208,
+        29.65,
+        34.342
+      ],
+      "preferredMpsQ": [
+        1.182,
+        1.358,
+        1.496
+      ],
+      "thresholdMetresQ": [
+        6.08,
+        6.16,
+        6.34
+      ],
+      "entryMetresQ": [
+        -8.279,
+        -2.386,
+        0.16
+      ],
+      "endMetresQ": [
+        -9.274,
+        -1.222,
+        2.206
+      ],
+      "endPercentQ": [
+        -29.956,
+        -3.921,
+        7.085
+      ],
+      "peakMetresQ": [
+        -6.756,
+        -1.195,
+        2.206
+      ],
+      "peakPercentQ": [
+        -22.225,
+        -3.86,
+        7.085
+      ],
+      "backedOffFromPeakMetresQ": [
+        0,
+        0,
+        1.861
+      ],
+      "ever20OnActiveLane": 0,
+      "ever20OnFinalLaneAxis": 0,
+      "insufficientFreeTimeAtFirstEntry": 38,
+      "insufficientFreeTimeAtLastEntry": 48,
+      "neededFreeTimeSecondsQ": [
+        4.374,
+        6.61,
+        10.034
+      ],
+      "first5sNetMetresQ": [
+        -0.443,
+        0.465,
+        1.14
+      ],
+      "first10sNetMetresQ": [
+        -1.517,
+        0.237,
+        0.849
+      ],
+      "roadPathMetresQ": [
+        2.616,
+        5.31,
+        9.467
+      ],
+      "roadNetForwardMetresQ": [
+        0.012,
+        0.999,
+        2.596
+      ],
+      "roadAbsoluteLateralMetresQ": [
+        0.725,
+        2.353,
+        6.659
+      ],
+      "meanRoadForwardMpsQ": [
+        0.005,
+        0.109,
+        1.008
+      ],
+      "longestSlowRunSecondsQ": [
+        0,
+        1.917,
+        8.333
+      ],
+      "totalRoadPersonSeconds": 1036.867,
+      "slowForwardPersonSeconds": 739.4,
+      "absoluteSlowPersonSeconds": 217.733,
+      "backwardPersonSeconds": 483.9,
+      "bandPersonSeconds": [
+        913.2,
+        79.467,
+        28.5,
+        15.7,
+        0
+      ],
+      "slowForwardBandPersonSeconds": [
+        707.333,
+        30.533,
+        1.533,
+        0,
+        0
+      ],
+      "entryLocation": {
+        "people": 84,
+        "distanceToAssignedMouthMetresQ": [
+          0.324,
+          0.479,
+          10.146
+        ],
+        "over3mFromMouth": 35
+      },
+      "entryStripeMasks": {
+        "0": 7,
+        "1": 33,
+        "2": 44
+      },
+      "finalStripeMasks": {
+        "0": 14,
+        "1": 32,
+        "2": 38
+      },
+      "stripePersonSeconds": [
+        143.633,
+        0,
+        664.833,
+        228.4
+      ],
+      "slowForwardStripePersonSeconds": [
+        36.4,
+        0,
+        518.833,
+        184.167
+      ],
+      "successfulEntryLocation": {
+        "people": 239,
+        "distanceToAssignedMouthMetresQ": [
+          0.278,
+          0.371,
+          0.431
+        ],
+        "over3mFromMouth": 0
+      },
+      "firstFiveByEntryTime": [
+        {
+          "from": 0,
+          "to": 10,
+          "under20Count": 18,
+          "crossedCount": 107,
+          "under20NetMetresQ": [
+            0.209,
+            0.806,
+            1.119
+          ],
+          "crossedNetMetresQ": [
+            5.474,
+            5.874,
+            6.492
+          ]
+        },
+        {
+          "from": 10,
+          "to": 20,
+          "under20Count": 15,
+          "crossedCount": 73,
+          "under20NetMetresQ": [
+            -0.827,
+            0.113,
+            0.992
+          ],
+          "crossedNetMetresQ": [
+            5.188,
+            5.946,
+            6.414
+          ]
+        },
+        {
+          "from": 20,
+          "to": 30,
+          "under20Count": 14,
+          "crossedCount": 49,
+          "under20NetMetresQ": [
+            -1.779,
+            0.064,
+            1.478
+          ],
+          "crossedNetMetresQ": [
+            5.077,
+            5.707,
+            6.211
+          ]
+        },
+        {
+          "from": 30,
+          "to": 37,
+          "under20Count": 2,
+          "crossedCount": 9,
+          "under20NetMetresQ": [
+            0.303,
+            0.413,
+            0.523
+          ],
+          "crossedNetMetresQ": [
+            5.91,
+            5.994,
+            6.199
+          ]
+        }
+      ]
+    },
+    {
+      "route": -2,
+      "people": 194,
+      "entrySecondsQ": [
+        6.767,
+        16.35,
+        28.508
+      ],
+      "before10s": 74,
+      "firstHalfGreen": 101,
+      "final6s": 34,
+      "availableSecondsQ": [
+        8.492,
+        20.65,
+        30.233
+      ],
+      "roadSecondsQ": [
+        8.125,
+        18.017,
+        29.5
+      ],
+      "sidewalkGapSecondsQ": [
+        0,
+        0,
+        0
+      ],
+      "multipleEntries": 18,
+      "lastEntrySecondsQ": [
+        7.533,
+        21.133,
+        29.525
+      ],
+      "preferredMpsQ": [
+        1.205,
+        1.329,
+        1.464
+      ],
+      "thresholdMetresQ": [
+        6,
+        6.32,
+        6.48
+      ],
+      "entryMetresQ": [
+        -4.42,
+        -2.034,
+        -0.101
+      ],
+      "endMetresQ": [
+        -1.967,
+        0.954,
+        2.863
+      ],
+      "endPercentQ": [
+        -6.119,
+        2.944,
+        9.069
+      ],
+      "peakMetresQ": [
+        -0.39,
+        1.669,
+        3.767
+      ],
+      "peakPercentQ": [
+        -1.233,
+        5.283,
+        11.865
+      ],
+      "backedOffFromPeakMetresQ": [
+        0.001,
+        0.282,
+        2.037
+      ],
+      "ever20OnActiveLane": 14,
+      "ever20OnFinalLaneAxis": 14,
+      "insufficientFreeTimeAtFirstEntry": 29,
+      "insufficientFreeTimeAtLastEntry": 37,
+      "neededFreeTimeSecondsQ": [
+        4.941,
+        6.116,
+        8.091
+      ],
+      "first5sNetMetresQ": [
+        1.596,
+        2.191,
+        3.465
+      ],
+      "first10sNetMetresQ": [
+        2.422,
+        3.551,
+        4.815
+      ],
+      "roadPathMetresQ": [
+        4.751,
+        8.953,
+        14.328
+      ],
+      "roadNetForwardMetresQ": [
+        0.73,
+        2.392,
+        4.685
+      ],
+      "roadAbsoluteLateralMetresQ": [
+        2.243,
+        5.564,
+        8.184
+      ],
+      "meanRoadForwardMpsQ": [
+        0.069,
+        0.185,
+        0.306
+      ],
+      "longestSlowRunSecondsQ": [
+        1.233,
+        3.35,
+        7.467
+      ],
+      "totalRoadPersonSeconds": 3593.567,
+      "slowForwardPersonSeconds": 2116.033,
+      "absoluteSlowPersonSeconds": 530.533,
+      "backwardPersonSeconds": 1426.4,
+      "bandPersonSeconds": [
+        1714,
+        722.267,
+        602.9,
+        456.833,
+        97.567
+      ],
+      "slowForwardBandPersonSeconds": [
+        1075.767,
+        372.5,
+        361.5,
+        235.567,
+        70.7
+      ],
+      "entryLocation": {
+        "people": 194,
+        "distanceToAssignedMouthMetresQ": [
+          0.333,
+          1.096,
+          4.291
+        ],
+        "over3mFromMouth": 71
+      },
+      "entryStripeMasks": {
+        "0": 2,
+        "2": 68,
+        "4": 5,
+        "16": 100,
+        "18": 17,
+        "20": 2
+      },
+      "finalStripeMasks": {
+        "0": 12,
+        "2": 71,
+        "4": 10,
+        "16": 94,
+        "18": 7
+      },
+      "stripePersonSeconds": [
+        961.033,
+        135.567,
+        2303.267,
+        193.7
+      ],
+      "slowForwardStripePersonSeconds": [
+        426.9,
+        80.367,
+        1467.6,
+        141.167
+      ],
+      "successfulEntryLocation": {
+        "people": 133,
+        "distanceToAssignedMouthMetresQ": [
+          0.257,
+          0.317,
+          0.397
+        ],
+        "over3mFromMouth": 0
+      },
+      "firstFiveByEntryTime": [
+        {
+          "from": 0,
+          "to": 10,
+          "under20Count": 74,
+          "crossedCount": 66,
+          "under20NetMetresQ": [
+            1.773,
+            2.764,
+            4.012
+          ],
+          "crossedNetMetresQ": [
+            4.303,
+            5.14,
+            5.915
+          ]
+        },
+        {
+          "from": 10,
+          "to": 20,
+          "under20Count": 33,
+          "crossedCount": 57,
+          "under20NetMetresQ": [
+            1.449,
+            2.179,
+            2.947
+          ],
+          "crossedNetMetresQ": [
+            3.772,
+            4.583,
+            5.289
+          ]
+        },
+        {
+          "from": 20,
+          "to": 30,
+          "under20Count": 49,
+          "crossedCount": 10,
+          "under20NetMetresQ": [
+            1.684,
+            2.063,
+            3.029
+          ],
+          "crossedNetMetresQ": [
+            2.54,
+            3.237,
+            3.348
+          ]
+        },
+        {
+          "from": 30,
+          "to": 37,
+          "under20Count": 10,
+          "crossedCount": 0,
+          "under20NetMetresQ": [
+            1.398,
+            1.511,
+            2.313
+          ],
+          "crossedNetMetresQ": null
+        }
+      ]
+    },
+    {
+      "route": -3,
+      "people": 86,
+      "entrySecondsQ": [
+        6.325,
+        13.95,
+        19.958
+      ],
+      "before10s": 29,
+      "firstHalfGreen": 58,
+      "final6s": 4,
+      "availableSecondsQ": [
+        17.042,
+        23.05,
+        30.675
+      ],
+      "roadSecondsQ": [
+        16.083,
+        22.6,
+        30.642
+      ],
+      "sidewalkGapSecondsQ": [
+        0,
+        0,
+        0
+      ],
+      "multipleEntries": 11,
+      "lastEntrySecondsQ": [
+        7.417,
+        14.65,
+        23.842
+      ],
+      "preferredMpsQ": [
+        1.22,
+        1.368,
+        1.468
+      ],
+      "thresholdMetresQ": [
+        3.52,
+        3.6,
+        3.76
+      ],
+      "entryMetresQ": [
+        -5.031,
+        -2.599,
+        -1.388
+      ],
+      "endMetresQ": [
+        -2.145,
+        0.733,
+        1.609
+      ],
+      "endPercentQ": [
+        -11.818,
+        4.069,
+        8.944
+      ],
+      "peakMetresQ": [
+        -2.145,
+        1.197,
+        2.53
+      ],
+      "peakPercentQ": [
+        -11.818,
+        6.667,
+        13.654
+      ],
+      "backedOffFromPeakMetresQ": [
+        0.114,
+        0.452,
+        1.312
+      ],
+      "ever20OnActiveLane": 7,
+      "ever20OnFinalLaneAxis": 7,
+      "insufficientFreeTimeAtFirstEntry": 5,
+      "insufficientFreeTimeAtLastEntry": 8,
+      "neededFreeTimeSecondsQ": [
+        3.746,
+        4.763,
+        6.459
+      ],
+      "first5sNetMetresQ": [
+        -0.153,
+        1.147,
+        2.294
+      ],
+      "first10sNetMetresQ": [
+        0.065,
+        1.532,
+        3.969
+      ],
+      "roadPathMetresQ": [
+        8.449,
+        12.427,
+        15.97
+      ],
+      "roadNetForwardMetresQ": [
+        1.195,
+        2.502,
+        3.6
+      ],
+      "roadAbsoluteLateralMetresQ": [
+        5.604,
+        8.896,
+        11.368
+      ],
+      "meanRoadForwardMpsQ": [
+        0.052,
+        0.093,
+        0.177
+      ],
+      "longestSlowRunSecondsQ": [
+        3.142,
+        5.817,
+        7.525
+      ],
+      "totalRoadPersonSeconds": 1934.833,
+      "slowForwardPersonSeconds": 1230.133,
+      "absoluteSlowPersonSeconds": 249.767,
+      "backwardPersonSeconds": 770.367,
+      "bandPersonSeconds": [
+        915.767,
+        348.033,
+        327.3,
+        305,
+        38.733
+      ],
+      "slowForwardBandPersonSeconds": [
+        529.8,
+        215.6,
+        230.867,
+        229.233,
+        24.633
+      ],
+      "entryLocation": {
+        "people": 86,
+        "distanceToAssignedMouthMetresQ": [
+          4.751,
+          6.45,
+          9.195
+        ],
+        "over3mFromMouth": 83
+      },
+      "entryStripeMasks": {
+        "2": 12,
+        "16": 61,
+        "18": 13
+      },
+      "finalStripeMasks": {
+        "0": 5,
+        "2": 20,
+        "4": 11,
+        "16": 49,
+        "20": 1
+      },
+      "stripePersonSeconds": [
+        111.467,
+        2.133,
+        1769.833,
+        51.4
+      ],
+      "slowForwardStripePersonSeconds": [
+        73.2,
+        1.533,
+        1114.033,
+        41.367
+      ],
+      "successfulEntryLocation": {
+        "people": 27,
+        "distanceToAssignedMouthMetresQ": [
+          0.502,
+          2.106,
+          3.357
+        ],
+        "over3mFromMouth": 8
+      },
+      "firstFiveByEntryTime": [
+        {
+          "from": 0,
+          "to": 10,
+          "under20Count": 29,
+          "crossedCount": 23,
+          "under20NetMetresQ": [
+            1.178,
+            2.616,
+            3.829
+          ],
+          "crossedNetMetresQ": [
+            2.445,
+            3.116,
+            4.448
+          ]
+        },
+        {
+          "from": 10,
+          "to": 20,
+          "under20Count": 35,
+          "crossedCount": 4,
+          "under20NetMetresQ": [
+            -0.598,
+            0.314,
+            1.336
+          ],
+          "crossedNetMetresQ": [
+            0.67,
+            2.223,
+            4.159
+          ]
+        },
+        {
+          "from": 20,
+          "to": 30,
+          "under20Count": 18,
+          "crossedCount": 0,
+          "under20NetMetresQ": [
+            -0.284,
+            0.632,
+            2.355
+          ],
+          "crossedNetMetresQ": null
+        },
+        {
+          "from": 30,
+          "to": 37,
+          "under20Count": 1,
+          "crossedCount": 0,
+          "under20NetMetresQ": [
+            -0.497,
+            -0.497,
+            -0.497
+          ],
+          "crossedNetMetresQ": null
+        }
+      ]
+    },
+    {
+      "route": -5,
+      "people": 74,
+      "entrySecondsQ": [
+        4.642,
+        8.1,
+        16.292
+      ],
+      "before10s": 43,
+      "firstHalfGreen": 59,
+      "final6s": 5,
+      "availableSecondsQ": [
+        20.708,
+        28.9,
+        32.358
+      ],
+      "roadSecondsQ": [
+        20.675,
+        28.567,
+        32.158
+      ],
+      "sidewalkGapSecondsQ": [
+        0,
+        0,
+        0
+      ],
+      "multipleEntries": 3,
+      "lastEntrySecondsQ": [
+        4.808,
+        8.4,
+        17.158
+      ],
+      "preferredMpsQ": [
+        1.265,
+        1.392,
+        1.506
+      ],
+      "thresholdMetresQ": [
+        6.64,
+        6.88,
+        7.04
+      ],
+      "entryMetresQ": [
+        -3.15,
+        -2.048,
+        -1.183
+      ],
+      "endMetresQ": [
+        0.809,
+        2.223,
+        3.615
+      ],
+      "endPercentQ": [
+        2.452,
+        6.367,
+        10.581
+      ],
+      "peakMetresQ": [
+        2.27,
+        3.594,
+        4.784
+      ],
+      "peakPercentQ": [
+        6.687,
+        10.537,
+        13.947
+      ],
+      "backedOffFromPeakMetresQ": [
+        0.027,
+        0.638,
+        1.836
+      ],
+      "ever20OnActiveLane": 1,
+      "ever20OnFinalLaneAxis": 1,
+      "insufficientFreeTimeAtFirstEntry": 5,
+      "insufficientFreeTimeAtLastEntry": 6,
+      "neededFreeTimeSecondsQ": [
+        5.793,
+        6.526,
+        7.226
+      ],
+      "first5sNetMetresQ": [
+        2.115,
+        3.053,
+        3.683
+      ],
+      "first10sNetMetresQ": [
+        2.66,
+        4.403,
+        5.768
+      ],
+      "roadPathMetresQ": [
+        10.965,
+        16.773,
+        20.022
+      ],
+      "roadNetForwardMetresQ": [
+        2.76,
+        4.145,
+        5.943
+      ],
+      "roadAbsoluteLateralMetresQ": [
+        7.034,
+        10.733,
+        14.2
+      ],
+      "meanRoadForwardMpsQ": [
+        0.114,
+        0.163,
+        0.239
+      ],
+      "longestSlowRunSecondsQ": [
+        3.817,
+        6.033,
+        8.858
+      ],
+      "totalRoadPersonSeconds": 1872.4,
+      "slowForwardPersonSeconds": 1031.267,
+      "absoluteSlowPersonSeconds": 166.733,
+      "backwardPersonSeconds": 714.833,
+      "bandPersonSeconds": [
+        353.3,
+        556.5,
+        588.167,
+        363.967,
+        10.467
+      ],
+      "slowForwardBandPersonSeconds": [
+        124.6,
+        304.4,
+        361.167,
+        232.333,
+        8.767
+      ],
+      "entryLocation": {
+        "people": 74,
+        "distanceToAssignedMouthMetresQ": [
+          1.129,
+          2.386,
+          3.866
+        ],
+        "over3mFromMouth": 31
+      },
+      "entryStripeMasks": {
+        "0": 1,
+        "2": 58,
+        "16": 8,
+        "18": 7
+      },
+      "finalStripeMasks": {
+        "0": 5,
+        "2": 47,
+        "4": 1,
+        "16": 20,
+        "18": 1
+      },
+      "stripePersonSeconds": [
+        287.333,
+        55.733,
+        1359.167,
+        170.167
+      ],
+      "slowForwardStripePersonSeconds": [
+        142.733,
+        40.633,
+        727,
+        120.9
+      ],
+      "successfulEntryLocation": {
+        "people": 52,
+        "distanceToAssignedMouthMetresQ": [
+          0.317,
+          0.385,
+          0.433
+        ],
+        "over3mFromMouth": 0
+      },
+      "firstFiveByEntryTime": [
+        {
+          "from": 0,
+          "to": 10,
+          "under20Count": 43,
+          "crossedCount": 50,
+          "under20NetMetresQ": [
+            2.726,
+            3.294,
+            4.36
+          ],
+          "crossedNetMetresQ": [
+            4.217,
+            4.899,
+            5.773
+          ]
+        },
+        {
+          "from": 10,
+          "to": 20,
+          "under20Count": 17,
+          "crossedCount": 2,
+          "under20NetMetresQ": [
+            2.256,
+            2.568,
+            3.18
+          ],
+          "crossedNetMetresQ": [
+            -0.248,
+            -0.224,
+            -0.2
+          ]
+        },
+        {
+          "from": 20,
+          "to": 30,
+          "under20Count": 9,
+          "crossedCount": 0,
+          "under20NetMetresQ": [
+            1.299,
+            1.942,
+            2.61
+          ],
+          "crossedNetMetresQ": null
+        },
+        {
+          "from": 30,
+          "to": 37,
+          "under20Count": 0,
+          "crossedCount": 0,
+          "under20NetMetresQ": null,
+          "crossedNetMetresQ": null
+        }
+      ]
+    }
+  ]
+}

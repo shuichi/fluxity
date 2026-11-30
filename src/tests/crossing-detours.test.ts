@@ -106,6 +106,27 @@ it('uses the open space inside the stripe when only the central pocket is conges
   expect(results.some((result, id) => Math.abs(result.midOffset - baseline[id].midOffset) > 1)).toBe(true);
 });
 
+it('replans an existing in-stripe route after a dense queue pushes the walker onto the neighboring stripe', () => {
+  const flow = crossingFlow(diagonal, 'middle pocket', -1), quiet = crossingFlow(diagonal, 'empty');
+  const guide = (f: CrosswalkFlow, p: { x: number; z: number }, out: { x: number; z: number }) =>
+    f.guide(0, 0, p.x, p.z, 0, radius, out, -1, 0, -5, true);
+  const p = diagonal.point(0.8 * diagonal.length, 0), out = { x: 0, z: 0 }, ordinary = { x: 0, z: 0 };
+  expect(guide(flow, p, out) && guide(quiet, p, ordinary)).toBe(true);
+  p.x += 0.12 * out.x; p.z += 0.12 * out.z;
+  expect(guide(flow, p, out) && guide(quiet, p, ordinary)).toBe(true);
+  expect(Math.hypot(out.x - ordinary.x, out.z - ordinary.z)).toBeGreaterThan(0.1);
+  expect(flow.usesDetourSurface(0)).toBe(false);
+  const displaced = { x: 6.5, z: 17.5 }, queue = new AgentData(49);
+  for (let i = 0; i < queue.count; i++) {
+    queue.current.x[i] = displaced.x + 0.4 * (i % 7 - 3);
+    queue.current.z[i] = displaced.z + 0.4 * (Math.floor(i / 7) - 3);
+  }
+  for (let i = 0; i < 12; i++) flow.updateTraffic(queue, 0.25);
+  expect(guide(flow, displaced, out)).toBe(true);
+  expect(flow.usingForwardMerge(0)).toBe(true);
+  expect(flow.activeCrossing(0)).toBe(-5);
+});
+
 it.each(crossings)('reports the selected pair outside crossing $index in either travel direction', crossing => {
   const { mark, length, ux, uz } = crossing;
   for (const sign of [-1, 1]) {
@@ -192,13 +213,9 @@ it.each([-1, 1])('skirts a newly crowded exit on the road and finishes behind th
   expect(Math.hypot(end.x - x, end.z - z)).toBeLessThanOrEqual(0.51);
 });
 
-it('uses an onward shortcut with little green time remaining even when the intersection is empty', () => {
+it('keeps an empty crossing on the marked route even in the final seconds of green', () => {
   const ordinary = finishDiagonal(1, false, false), hurried = finishDiagonal(1, false, true);
-  expect(ordinary.points).toBeUndefined();
-  expect(ordinary.roadSteps).toBe(0);
-  expect(hurried.points).toHaveLength(4);
-  expect(hurried.roadSteps).toBeGreaterThan(8);
-  expect(Math.hypot(hurried.end.x - hurried.points![2], hurried.end.z - hurried.points![3])).toBeLessThanOrEqual(0.51);
-  const field = nav.fields[shibuya.portals!.findIndex(p => p.id === 'south-street-east')];
-  expect(field.costs[nav.cellAt(hurried.end.x, hurried.end.z)]).toBeLessThan(field.costs[nav.cellAt(ordinary.end.x, ordinary.end.z)]);
+  expect(hurried).toEqual(ordinary);
+  expect(hurried.points).toBeUndefined();
+  expect(hurried.roadSteps).toBe(0);
 });

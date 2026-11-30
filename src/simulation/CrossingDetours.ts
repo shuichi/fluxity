@@ -11,6 +11,8 @@ interface Route {
   end: number; track: number;
   // For a displaced exit the second waypoint is the actual same-bank sidewalk landing.
   landing?: Point2;
+  // The second waypoint of a forward merge is on the originally assigned track.
+  merge?: boolean;
   outside: boolean; returning: boolean;
 }
 
@@ -22,6 +24,10 @@ function interpolate(from: number, to: number, fraction: number): number {
  * while a displaced exit keeps this offset through the destination curb. */
 function offsetAt(route: Route, progress: number): number {
   if (progress <= route.start) return route.across;
+  if (route.merge) {
+    if (progress < route.first) return route.across + (route.via - route.across) * (progress - route.start) / (route.first - route.start);
+    return route.via + (route.track - route.via) * Math.min(1, (progress - route.first) / (route.end - route.first));
+  }
   if (progress < route.first) return interpolate(route.across, route.via, (progress - route.start) / (route.first - route.start));
   if (progress <= route.second || route.landing) return route.via;
   if (progress < route.end) return interpolate(route.via, route.track, (progress - route.second) / (route.end - route.second));
@@ -36,6 +42,9 @@ export class CrossingDetours {
   // Revisit changed traffic even when a stationary queue pins the walker in place.
   private readonly reviewRevision: Uint32Array;
   private readonly reviewedUrgent: Uint8Array;
+  private readonly lastProgress: Float32Array;
+  private readonly progressReview: Uint32Array;
+  private readonly mergeReview: Uint32Array;
   private readonly length: number;
   private readonly ux: number;
   private readonly uz: number;
@@ -52,6 +61,9 @@ export class CrossingDetours {
     this.reviewAt = new Float32Array(count);
     this.reviewRevision = new Uint32Array(count);
     this.reviewedUrgent = new Uint8Array(count);
+    this.lastProgress = new Float32Array(count);
+    this.progressReview = new Uint32Array(count);
+    this.mergeReview = new Uint32Array(count);
   }
 
   reset(id: number): void {
@@ -59,11 +71,12 @@ export class CrossingDetours {
     if (route?.outside) this.onOutsideRoute(id);
     this.routes[id] = undefined;
     this.reviewAt[id] = this.reviewRevision[id] = this.reviewedUrgent[id] = 0;
+    this.progressReview[id] = this.mergeReview[id] = 0;
   }
 
   private waypoints(route: Route, sign: number): Float32Array {
     const first = this.point(sign, route.first, route.via);
-    const second = route.landing ?? this.point(sign, route.second, route.via);
+    const second = route.landing ?? this.point(sign, route.second, route.merge ? route.track : route.via);
     return new Float32Array([first.x, first.z, second.x, second.z]);
   }
 
@@ -73,6 +86,7 @@ export class CrossingDetours {
   }
 
   usingOutsideRoute(id: number): boolean { return this.routes[id]?.outside ?? false; }
+  usingForwardMerge(id: number): boolean { return !!this.routes[id]?.merge && !this.routes[id]?.returning; }
 
   /** Mark the safe stopping point until clearance supplies the next route leg. */
   requestReturn(id: number, x: number, z: number): void {
@@ -150,6 +164,48 @@ export class CrossingDetours {
       z: this.from.z + along * this.uz - across * this.ux };
   }
 
+  /** Compare two straight, swept legs from the actual body to a point ahead
+   * on its signed lane. Both the crossing distance and the traffic sampled
+   * along each leg count, so a longer bend must save time in the crowd. */
+  private chooseMerge(id: number, sign: number, progress: number, across: number, track: number,
+    entry: number, curb: number, radius: number, displaced: boolean): Route | undefined {
+    const end = Math.min(curb - 0.6, Math.max(entry + 0.40 * (curb - entry),
+      progress + Math.max(11, 1.5 * Math.abs(across - track))));
+    if (end < progress + 3) return;
+    const start = this.point(sign, progress, across), finish = this.point(sign, end, track);
+    const first = (progress + end) / 2, straight = (across + track) / 2;
+    const half = this.width / 2, shoulder = half + 3.5, deep = half + 10;
+    let best = Infinity, bestVia = straight;
+    for (const via of [straight, -shoulder, shoulder, -deep, deep]) {
+      const bend = this.point(sign, first, via);
+      // A bend around a queue must stay in the junction, away from other banks.
+      if (!this.geometry.occupiesCrossing(bend.x, bend.z, radius)) continue;
+      const outward = this.mergeLegCost(id, start, bend, radius);
+      if (!Number.isFinite(outward)) continue;
+      const cost = outward + this.mergeLegCost(id, bend, finish, radius);
+      if (cost + (via === straight ? 0 : 1) < best) {
+        best = cost; bestVia = via;
+      }
+    }
+    if (!Number.isFinite(best) || (!displaced && bestVia === straight)) return;
+    return { start: progress, across, first, via: bestVia, second: end, end, track,
+      outside: true, returning: false, merge: true };
+  }
+
+  private mergeLegCost(id: number, start: Point2, end: Point2, radius: number): number {
+    if (!this.geometry.detourLine(start.x, start.z, end.x, end.z, radius)
+      || this.vehicles?.blocksWalker(id, start.x, start.z, end.x, end.z)) return Infinity;
+    const dx = end.x - start.x, dz = end.z - start.z, distance = Math.hypot(dx, dz);
+    const samples = Math.ceil(distance / 1.6);
+    let cost = distance;
+    for (let i = 0; i < samples; i++) {
+      const t = (i + 0.5) / samples, x = start.x + t * dx, z = start.z + t * dz;
+      if (this.geometry.isSidewalk(x, z, radius)) return Infinity;
+      cost += 2 * distance / samples * this.traffic.cost(x, z, dx / distance, dz / distance);
+    }
+    return cost;
+  }
+
   /** Follow the offset to its first safe foothold on the same bank. Continue up
    * to 2.4 m on that sidewalk so the waypoint can sit behind the queue. */
   private landing(sign: number, curb: number, across: number, anchor: Point2, radius: number) {
@@ -172,7 +228,7 @@ export class CrossingDetours {
     const exitCrowd = Math.max(this.traffic.cost(anchor.x - 1.2 * ux, anchor.z - 1.2 * uz, ux, uz),
       this.traffic.cost(anchor.x + 0.8 * ux, anchor.z + 0.8 * uz, ux, uz),
       this.traffic.cost(anchor.x + 2.8 * ux, anchor.z + 2.8 * uz, ux, uz));
-    if (!urgent && exitCrowd < 0.45) return;
+    if (exitCrowd < 0.45) return;
     const half = this.width / 2;
     const inner = half - radius - 0.15;
     // The seeded track also spreads departures laterally at an open curb.
@@ -203,9 +259,34 @@ export class CrossingDetours {
   }
 
   guide(id: number, generation: number, sign: number, along: number, across: number, track: number,
-    curb: number, target: number, x: number, z: number, radius: number, inGroup: boolean, urgent: boolean, direction: Point2): boolean {
+    entry: number, curb: number, target: number, x: number, z: number, radius: number, inGroup: boolean, urgent: boolean, direction: Point2): boolean {
     const progress = sign > 0 ? along : this.length - along;
     let route = this.routes[id];
+    const revision = this.traffic.revision;
+    let stalled = false;
+    if (revision >= this.progressReview[id]) {
+      stalled = this.progressReview[id] !== 0 && progress - this.lastProgress[id] < 0.55;
+      this.lastProgress[id] = progress;
+      this.progressReview[id] = revision + 6;
+    }
+    const displaced = Math.abs(across) + radius > this.width / 2;
+    // A within-stripe plan cannot give someone pushed into another zebra access
+    // to the intervening road. Keep a planned road bend while it is progressing.
+    if ((!route?.outside || (route.merge && !route.returning && stalled))
+      && (displaced || stalled) && revision >= this.mergeReview[id] && progress < curb - 3) {
+      this.mergeReview[id] = revision + 4;
+      const ahead = this.point(sign, progress + 2, across);
+      const density = Math.max(this.traffic.cost(x, z, 0, 0), this.traffic.cost(ahead.x, ahead.z, 0, 0));
+      if (density >= 0.55 && this.geometry.occupiesCrossing(x, z, radius)) {
+        const merge = this.chooseMerge(id, sign, progress, across, track, entry, curb, radius, displaced);
+        if (merge) {
+          this.routes[id] = route = merge;
+          this.progressReview[id] = revision + 6;
+          this.lastProgress[id] = progress;
+          this.onOutsideRoute(id, this.waypoints(route, sign));
+        }
+      }
+    }
     if (!route) {
       if (progress < this.length * 0.12 || progress > curb - 0.4 || Math.abs(across) + radius > this.width / 2
         || this.geometry.isSidewalk(x, z, radius)) return false;
@@ -222,7 +303,8 @@ export class CrossingDetours {
       this.routes[id] = route;
       if (route.outside) this.onOutsideRoute(id, this.waypoints(route, sign));
     }
-    if (progress >= route.end && !route.landing && this.geometry.isWalkable(x, z, radius)) {
+    if (progress >= route.end && !route.landing && (!route.merge || Math.abs(across - track) < 0.65)
+      && this.geometry.isWalkable(x, z, radius)) {
       this.reset(id);
       return false;
     }

@@ -47,6 +47,9 @@ export function createShibuyaScenario(shopLayout: 'five' | 'expanded', streetLay
   if (streetLayout === 'all') selected.push(...extraStreets);
   return {
     ...legacyShibuya,
+    // The northwest rectangle spans two sidewalks on opposite sides of a road.
+    spawnZones: layout.spawnZones.map((zone, i) => i === 0
+      ? { ...zone, sidewalkAnchor: { x: -42, z: -40 } } : zone),
     scramble: {
       ...legacyShibuya.scramble!,
       detourSurface: detours.polygons,

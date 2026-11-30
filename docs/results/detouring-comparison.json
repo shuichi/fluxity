@@ -1,0 +1,165 @@
+{
+  "settings": {
+    "count": 5000,
+    "seed": 42,
+    "scenario": "shibuya",
+    "crowdPreset": "mixed",
+    "crowdModel": "enhanced",
+    "densityGuidance": true,
+    "simulationSpeed": 1,
+    "walkingSpeed": 1.35,
+    "avoidanceStrength": 1,
+    "signalMode": "auto"
+  },
+  "sourceSha256": {
+    "before": {
+      "src/simulation/CrossingDetours.ts": "9a7daf9b984b10f8639c99e146fe8360cd1f2d615fcae947074ea52e00da251a",
+      "src/simulation/CrosswalkFlow.ts": "43aa7d840dd6257371e69981f1ba886159ed9fa4a83204b5200adec5d41cc3a2",
+      "src/simulation/Simulation.ts": "79743610505dac19c86dd6da9ed8ce13e7ca02891ab79d145be992fe611cf2a8",
+      "src/simulation/DoorwayClearance.ts": "3f645a8b81452019687eba664be7417ce59c107462d02d12e1a3496b03ef11e4"
+    },
+    "after": {
+      "src/simulation/CrossingDetours.ts": "5d5cbbff2e277afa9b3d88f05502c5cb9e2b232c05712bfe26722c5d1000d97d",
+      "src/simulation/CrosswalkFlow.ts": "21a3c35c16de03775fdc41505b7130fb98b4ea45da4db7362c66c2c6f3079e23",
+      "src/simulation/Simulation.ts": "43c30edd5bdc6f75e7f439de1eb2bc72b36bdb10cfb0c6cd3274f940ad880f52",
+      "src/simulation/DoorwayClearance.ts": "391319d60f05e1a1cd6272d91ee1b6ad5db8d844e542ce34585ef73527bcbb40"
+    }
+  },
+  "before": {
+    "secondGreenSeconds": 363.933,
+    "flashingSeconds": 400.933,
+    "observedDirectionsClearSeconds": 446.267,
+    "intersectionClearSeconds": 491.6,
+    "beforeThirdGreenSeconds": 592.3,
+    "directions": [
+      {
+        "route": -2,
+        "queued": 695,
+        "enteredDuringGreen": 358,
+        "onRoadAtFlash": 320,
+        "onRoadWithoutOriginalTrackAtFlash": 1,
+        "originalTrackUnder20AtFlash": 194,
+        "under20StillInSameQueue": 194,
+        "reachedDesignatedBankByFlash": 8,
+        "reachedDesignatedBank": 133,
+        "forwardMergeUsers": 0,
+        "forwardMergeUsersWhoReachedDesignatedBank": 0,
+        "forwardMergeUsersOver3mFromAllStripes": 0,
+        "greenRoadRouteUsers": 182,
+        "greenRoadRouteUsersOver3mFromAllStripes": 35,
+        "maxMetresOutsideAllStripesOnGreenRoadRoute": 6.09,
+        "newEntrantsFromSidewalkDuringFlashingOrRed": 0
+      },
+      {
+        "route": -5,
+        "queued": 170,
+        "enteredDuringGreen": 129,
+        "onRoadAtFlash": 98,
+        "onRoadWithoutOriginalTrackAtFlash": 0,
+        "originalTrackUnder20AtFlash": 75,
+        "under20StillInSameQueue": 74,
+        "reachedDesignatedBankByFlash": 29,
+        "reachedDesignatedBank": 52,
+        "forwardMergeUsers": 0,
+        "forwardMergeUsersWhoReachedDesignatedBank": 0,
+        "forwardMergeUsersOver3mFromAllStripes": 0,
+        "greenRoadRouteUsers": 11,
+        "greenRoadRouteUsersOver3mFromAllStripes": 4,
+        "maxMetresOutsideAllStripesOnGreenRoadRoute": 5.37,
+        "newEntrantsFromSidewalkDuringFlashingOrRed": 0
+      }
+    ]
+  },
+  "after": {
+    "secondGreenSeconds": 304.3,
+    "flashingSeconds": 341.3,
+    "observedDirectionsClearSeconds": 443.367,
+    "intersectionClearSeconds": null,
+    "beforeThirdGreenSeconds": null,
+    "observationEndSeconds": 900,
+    "roadOccupantsAtObservationEnd": 2,
+    "directions": [
+      {
+        "route": -2,
+        "queued": 715,
+        "enteredDuringGreen": 430,
+        "onRoadAtFlash": 421,
+        "onRoadWithoutOriginalTrackAtFlash": 1,
+        "originalTrackUnder20AtFlash": 139,
+        "under20StillInSameQueue": null,
+        "reachedDesignatedBankByFlash": 5,
+        "reachedDesignatedBank": 286,
+        "forwardMergeUsers": 247,
+        "forwardMergeUsersWhoReachedDesignatedBank": 141,
+        "forwardMergeUsersOver3mFromAllStripes": 61,
+        "greenRoadRouteUsers": 362,
+        "greenRoadRouteUsersOver3mFromAllStripes": 148,
+        "maxMetresOutsideAllStripesOnGreenRoadRoute": 8.79,
+        "newEntrantsFromSidewalkDuringFlashingOrRed": 0
+      },
+      {
+        "route": -5,
+        "queued": 186,
+        "enteredDuringGreen": 146,
+        "onRoadAtFlash": 115,
+        "onRoadWithoutOriginalTrackAtFlash": 0,
+        "originalTrackUnder20AtFlash": 19,
+        "under20StillInSameQueue": null,
+        "reachedDesignatedBankByFlash": 31,
+        "reachedDesignatedBank": 127,
+        "forwardMergeUsers": 107,
+        "forwardMergeUsersWhoReachedDesignatedBank": 95,
+        "forwardMergeUsersOver3mFromAllStripes": 50,
+        "greenRoadRouteUsers": 120,
+        "greenRoadRouteUsersOver3mFromAllStripes": 62,
+        "maxMetresOutsideAllStripesOnGreenRoadRoute": 9.6,
+        "newEntrantsFromSidewalkDuringFlashingOrRed": 0
+      }
+    ]
+  },
+  "afterFromSameQueue": {
+    "secondGreenSeconds": 363.933,
+    "flashingSeconds": 400.933,
+    "observedDirectionsClearSeconds": 479.4,
+    "intersectionClearSeconds": 578.667,
+    "beforeThirdGreenSeconds": 679.367,
+    "directions": [
+      {
+        "route": -2,
+        "queued": 695,
+        "enteredDuringGreen": 452,
+        "onRoadAtFlash": 443,
+        "onRoadWithoutOriginalTrackAtFlash": 1,
+        "originalTrackUnder20AtFlash": 129,
+        "under20StillInSameQueue": 128,
+        "reachedDesignatedBankByFlash": 7,
+        "reachedDesignatedBank": 320,
+        "forwardMergeUsers": 221,
+        "forwardMergeUsersWhoReachedDesignatedBank": 145,
+        "forwardMergeUsersOver3mFromAllStripes": 69,
+        "greenRoadRouteUsers": 375,
+        "greenRoadRouteUsersOver3mFromAllStripes": 134,
+        "maxMetresOutsideAllStripesOnGreenRoadRoute": 8.44,
+        "newEntrantsFromSidewalkDuringFlashingOrRed": 0
+      },
+      {
+        "route": -5,
+        "queued": 170,
+        "enteredDuringGreen": 144,
+        "onRoadAtFlash": 103,
+        "onRoadWithoutOriginalTrackAtFlash": 1,
+        "originalTrackUnder20AtFlash": 20,
+        "under20StillInSameQueue": 19,
+        "reachedDesignatedBankByFlash": 42,
+        "reachedDesignatedBank": 124,
+        "forwardMergeUsers": 108,
+        "forwardMergeUsersWhoReachedDesignatedBank": 91,
+        "forwardMergeUsersOver3mFromAllStripes": 48,
+        "greenRoadRouteUsers": 113,
+        "greenRoadRouteUsersOver3mFromAllStripes": 53,
+        "maxMetresOutsideAllStripesOnGreenRoadRoute": 8.62,
+        "newEntrantsFromSidewalkDuringFlashingOrRed": 0
+      }
+    ]
+  }
+}

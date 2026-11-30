@@ -77,7 +77,8 @@ export interface Scenario {
   description: string;
   bounds: Bounds;
   obstacles: Obstacle[];
-  spawnZones: Zone[];
+  /** An optional point on the assigned sidewalk keeps the whole starting cohort on that bank. */
+  spawnZones: (Zone & { sidewalkAnchor?: Point2 })[];
   targets: Point2[];
   /** When present, targets are the corresponding portal approaches, in the same order. */
   portals?: PedestrianPortal[];

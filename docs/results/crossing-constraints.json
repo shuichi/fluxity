@@ -1,0 +1,1031 @@
+{
+  "config": {
+    "count": 5000,
+    "seed": 42,
+    "scenario": "shibuya",
+    "crowdPreset": "mixed",
+    "crowdModel": "enhanced",
+    "densityGuidance": true,
+    "simulationSpeed": 1,
+    "walkingSpeed": 1.35,
+    "avoidanceStrength": 1,
+    "signalMode": "auto"
+  },
+  "cohort": 451,
+  "greenSteps": 1110,
+  "sampleStrideSteps": 6,
+  "slowForwardMps": 0.2,
+  "oneTickImprovementMps": 0.025,
+  "maxFullControlErrorMps": 0,
+  "maxAcceptedStageErrorMps": 0,
+  "maxGreenEndPositionErrorM": 0,
+  "samplesWithoutSteering": 0,
+  "all": {
+    "ticks": 42246,
+    "reciprocal": 35864,
+    "ordinary": 6382,
+    "noSteering": 0,
+    "slow": 25516,
+    "slowReciprocal": 21021,
+    "slowNearDoor": 0,
+    "slowIntentBelowThreshold": 11163,
+    "slowWithTrackGuide": 21021,
+    "slowWithTrackGuideAndLowIntent": 7392,
+    "slowWhileDetouring": 2716,
+    "slowWhileClearing": 175,
+    "slowStationaryActivity": 0,
+    "slowGuide": {
+      "activeTrackAimTested": 21444,
+      "rejectedForwardAim": 18506,
+      "usedEntryCurb": 14292,
+      "entryCurbAimBackward": 5070,
+      "guideDeclined": 4214,
+      "declinedBeforeCurbTest": 2323,
+      "rejectedFromOrdinaryWalkableSurface": 17134,
+      "alternateRoadGeometryPassed": 18505,
+      "alternateRoadAndVehicleTestPassed": 18505
+    },
+    "geometryReduced": 31,
+    "doorwayReduced": 0,
+    "vehicleBlocked": 180,
+    "slowVehicleVeto": 180,
+    "slowFailedAimWalkers": 288,
+    "meanSlowForwardMps": {
+      "intent": 0.34475,
+      "previous": -0.14065,
+      "steeringWithoutNeighbors": -0.10976,
+      "actualSteering": -0.14254,
+      "beforeTerrain": -0.14254,
+      "afterTerrain": -0.14174,
+      "afterDoors": -0.14174,
+      "final": -0.14245
+    },
+    "oneStepRemoval": {
+      "0": {
+        "gains": 253,
+        "losses": 251,
+        "meanSignedGainMps": -0.00001,
+        "steeringReachesSlowThreshold": 40
+      },
+      "1": {
+        "gains": 417,
+        "losses": 173,
+        "meanSignedGainMps": 0.00086,
+        "steeringReachesSlowThreshold": 76
+      },
+      "2": {
+        "gains": 3166,
+        "losses": 670,
+        "meanSignedGainMps": 0.00882,
+        "steeringReachesSlowThreshold": 244
+      },
+      "3": {
+        "gains": 192,
+        "losses": 38,
+        "meanSignedGainMps": 0.00047,
+        "steeringReachesSlowThreshold": 8
+      },
+      "4": {
+        "gains": 0,
+        "losses": 0,
+        "meanSignedGainMps": 0,
+        "steeringReachesSlowThreshold": 0
+      },
+      "5": {
+        "gains": 635,
+        "losses": 205,
+        "meanSignedGainMps": 0.00132,
+        "steeringReachesSlowThreshold": 26
+      },
+      "all": {
+        "gains": 13655,
+        "losses": 5712,
+        "meanSignedGainMps": 0.03278,
+        "steeringReachesSlowThreshold": 1484
+      },
+      "-5": {
+        "gains": 3474,
+        "losses": 2834,
+        "meanSignedGainMps": 0.00342,
+        "steeringReachesSlowThreshold": 417
+      },
+      "-4": {
+        "gains": 0,
+        "losses": 0,
+        "meanSignedGainMps": 0,
+        "steeringReachesSlowThreshold": 0
+      },
+      "-3": {
+        "gains": 3748,
+        "losses": 3364,
+        "meanSignedGainMps": 0.00196,
+        "steeringReachesSlowThreshold": 440
+      },
+      "-2": {
+        "gains": 6866,
+        "losses": 5423,
+        "meanSignedGainMps": 0.0058,
+        "steeringReachesSlowThreshold": 861
+      },
+      "-1": {
+        "gains": 414,
+        "losses": 211,
+        "meanSignedGainMps": 0.00062,
+        "steeringReachesSlowThreshold": 28
+      }
+    }
+  },
+  "byPaint": [
+    {
+      "routeAndStripe": "-2/both",
+      "ticks": 672,
+      "slow": 404,
+      "slowIntentBelowThreshold": 0,
+      "slowGuide": {
+        "activeTrackAimTested": 76,
+        "rejectedForwardAim": 0,
+        "usedEntryCurb": 0,
+        "entryCurbAimBackward": 0,
+        "guideDeclined": 0,
+        "declinedBeforeCurbTest": 0,
+        "rejectedFromOrdinaryWalkableSurface": 0,
+        "alternateRoadGeometryPassed": 0,
+        "alternateRoadAndVehicleTestPassed": 0
+      },
+      "slowFailedAimWalkers": 0,
+      "meanSlowForwardMps": {
+        "intent": 1.15813,
+        "previous": -0.2078,
+        "steeringWithoutNeighbors": -0.10021,
+        "actualSteering": -0.20966,
+        "beforeTerrain": -0.20966,
+        "afterTerrain": -0.20966,
+        "afterDoors": -0.20966,
+        "final": -0.20966
+      },
+      "gainingStepsByOmittedRoute": {
+        "0": 20,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "all": 345,
+        "-2": 160,
+        "-5": 99,
+        "-3": 36
+      }
+    },
+    {
+      "routeAndStripe": "-2/diagonal",
+      "ticks": 10717,
+      "slow": 6677,
+      "slowIntentBelowThreshold": 3583,
+      "slowGuide": {
+        "activeTrackAimTested": 6360,
+        "rejectedForwardAim": 5877,
+        "usedEntryCurb": 5012,
+        "entryCurbAimBackward": 1491,
+        "guideDeclined": 865,
+        "declinedBeforeCurbTest": 386,
+        "rejectedFromOrdinaryWalkableSurface": 5772,
+        "alternateRoadGeometryPassed": 5877,
+        "alternateRoadAndVehicleTestPassed": 5877
+      },
+      "slowFailedAimWalkers": 98,
+      "meanSlowForwardMps": {
+        "intent": 0.16751,
+        "previous": -0.12226,
+        "steeringWithoutNeighbors": -0.10157,
+        "actualSteering": -0.12464,
+        "beforeTerrain": -0.12464,
+        "afterTerrain": -0.12464,
+        "afterDoors": -0.12464,
+        "final": -0.12464
+      },
+      "gainingStepsByOmittedRoute": {
+        "0": 36,
+        "2": 78,
+        "3": 0,
+        "5": 243,
+        "all": 3166,
+        "-2": 2131,
+        "-5": 626,
+        "-3": 1613
+      }
+    },
+    {
+      "routeAndStripe": "-2/neither",
+      "ticks": 1713,
+      "slow": 1313,
+      "slowIntentBelowThreshold": 99,
+      "slowGuide": {
+        "activeTrackAimTested": 998,
+        "rejectedForwardAim": 557,
+        "usedEntryCurb": 322,
+        "entryCurbAimBackward": 1,
+        "guideDeclined": 235,
+        "declinedBeforeCurbTest": 19,
+        "rejectedFromOrdinaryWalkableSurface": 316,
+        "alternateRoadGeometryPassed": 557,
+        "alternateRoadAndVehicleTestPassed": 557
+      },
+      "slowFailedAimWalkers": 15,
+      "meanSlowForwardMps": {
+        "intent": 0.72103,
+        "previous": -0.18911,
+        "steeringWithoutNeighbors": -0.14452,
+        "actualSteering": -0.19111,
+        "beforeTerrain": -0.19111,
+        "afterTerrain": -0.18915,
+        "afterDoors": -0.18915,
+        "final": -0.18915
+      },
+      "gainingStepsByOmittedRoute": {
+        "0": 12,
+        "2": 41,
+        "3": 29,
+        "5": 214,
+        "all": 873,
+        "-2": 555,
+        "-5": 115,
+        "-3": 225
+      }
+    },
+    {
+      "routeAndStripe": "-2/south",
+      "ticks": 4787,
+      "slow": 2124,
+      "slowIntentBelowThreshold": 1,
+      "slowGuide": {
+        "activeTrackAimTested": 157,
+        "rejectedForwardAim": 1,
+        "usedEntryCurb": 1,
+        "entryCurbAimBackward": 1,
+        "guideDeclined": 0,
+        "declinedBeforeCurbTest": 0,
+        "rejectedFromOrdinaryWalkableSurface": 1,
+        "alternateRoadGeometryPassed": 1,
+        "alternateRoadAndVehicleTestPassed": 1
+      },
+      "slowFailedAimWalkers": 1,
+      "meanSlowForwardMps": {
+        "intent": 1.01786,
+        "previous": -0.19675,
+        "steeringWithoutNeighbors": -0.1011,
+        "actualSteering": -0.20078,
+        "beforeTerrain": -0.20078,
+        "afterTerrain": -0.20078,
+        "afterDoors": -0.20078,
+        "final": -0.20078
+      },
+      "gainingStepsByOmittedRoute": {
+        "0": 20,
+        "2": 168,
+        "3": 0,
+        "5": 14,
+        "all": 1890,
+        "-2": 738,
+        "-5": 762,
+        "-3": 161
+      }
+    },
+    {
+      "routeAndStripe": "-5/both",
+      "ticks": 276,
+      "slow": 194,
+      "slowIntentBelowThreshold": 6,
+      "slowGuide": {
+        "activeTrackAimTested": 157,
+        "rejectedForwardAim": 10,
+        "usedEntryCurb": 6,
+        "entryCurbAimBackward": 6,
+        "guideDeclined": 4,
+        "declinedBeforeCurbTest": 4,
+        "rejectedFromOrdinaryWalkableSurface": 10,
+        "alternateRoadGeometryPassed": 10,
+        "alternateRoadAndVehicleTestPassed": 10
+      },
+      "slowFailedAimWalkers": 5,
+      "meanSlowForwardMps": {
+        "intent": 1.17172,
+        "previous": -0.27049,
+        "steeringWithoutNeighbors": -0.16934,
+        "actualSteering": -0.26586,
+        "beforeTerrain": -0.26586,
+        "afterTerrain": -0.26586,
+        "afterDoors": -0.26586,
+        "final": -0.26586
+      },
+      "gainingStepsByOmittedRoute": {
+        "0": 15,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "all": 165,
+        "-2": 62,
+        "-5": 63,
+        "-3": 4
+      }
+    },
+    {
+      "routeAndStripe": "-5/diagonal",
+      "ticks": 1432,
+      "slow": 717,
+      "slowIntentBelowThreshold": 0,
+      "slowGuide": {
+        "activeTrackAimTested": 252,
+        "rejectedForwardAim": 0,
+        "usedEntryCurb": 0,
+        "entryCurbAimBackward": 0,
+        "guideDeclined": 0,
+        "declinedBeforeCurbTest": 0,
+        "rejectedFromOrdinaryWalkableSurface": 0,
+        "alternateRoadGeometryPassed": 0,
+        "alternateRoadAndVehicleTestPassed": 0
+      },
+      "slowFailedAimWalkers": 0,
+      "meanSlowForwardMps": {
+        "intent": 1.27468,
+        "previous": -0.13138,
+        "steeringWithoutNeighbors": -0.02384,
+        "actualSteering": -0.13361,
+        "beforeTerrain": -0.13361,
+        "afterTerrain": -0.13361,
+        "afterDoors": -0.13361,
+        "final": -0.13361
+      },
+      "gainingStepsByOmittedRoute": {
+        "0": 41,
+        "2": 17,
+        "3": 0,
+        "5": 8,
+        "all": 676,
+        "-2": 352,
+        "-5": 116,
+        "-3": 142
+      }
+    },
+    {
+      "routeAndStripe": "-5/neither",
+      "ticks": 853,
+      "slow": 609,
+      "slowIntentBelowThreshold": 385,
+      "slowGuide": {
+        "activeTrackAimTested": 589,
+        "rejectedForwardAim": 454,
+        "usedEntryCurb": 297,
+        "entryCurbAimBackward": 170,
+        "guideDeclined": 157,
+        "declinedBeforeCurbTest": 157,
+        "rejectedFromOrdinaryWalkableSurface": 0,
+        "alternateRoadGeometryPassed": 454,
+        "alternateRoadAndVehicleTestPassed": 454
+      },
+      "slowFailedAimWalkers": 21,
+      "meanSlowForwardMps": {
+        "intent": 0.08195,
+        "previous": -0.1698,
+        "steeringWithoutNeighbors": -0.14976,
+        "actualSteering": -0.18623,
+        "beforeTerrain": -0.18623,
+        "afterTerrain": -0.17229,
+        "afterDoors": -0.17229,
+        "final": -0.17229
+      },
+      "gainingStepsByOmittedRoute": {
+        "0": 12,
+        "2": 42,
+        "3": 0,
+        "5": 0,
+        "all": 366,
+        "-2": 214,
+        "-5": 150,
+        "-3": 15
+      }
+    },
+    {
+      "routeAndStripe": "-5/south",
+      "ticks": 6767,
+      "slow": 3615,
+      "slowIntentBelowThreshold": 3118,
+      "slowGuide": {
+        "activeTrackAimTested": 3565,
+        "rejectedForwardAim": 3332,
+        "usedEntryCurb": 1878,
+        "entryCurbAimBackward": 1491,
+        "guideDeclined": 1454,
+        "declinedBeforeCurbTest": 1369,
+        "rejectedFromOrdinaryWalkableSurface": 3189,
+        "alternateRoadGeometryPassed": 3332,
+        "alternateRoadAndVehicleTestPassed": 3332
+      },
+      "slowFailedAimWalkers": 64,
+      "meanSlowForwardMps": {
+        "intent": -0.26073,
+        "previous": -0.15878,
+        "steeringWithoutNeighbors": -0.17647,
+        "actualSteering": -0.16042,
+        "beforeTerrain": -0.16042,
+        "afterTerrain": -0.16042,
+        "afterDoors": -0.16042,
+        "final": -0.16042
+      },
+      "gainingStepsByOmittedRoute": {
+        "0": 44,
+        "2": 454,
+        "3": 0,
+        "5": 0,
+        "all": 901,
+        "-2": 792,
+        "-5": 1082,
+        "-3": 144
+      }
+    }
+  ],
+  "byRoute": [
+    {
+      "route": -5,
+      "people": 74,
+      "ticks": 9328,
+      "reciprocal": 7006,
+      "ordinary": 2322,
+      "noSteering": 0,
+      "slow": 5135,
+      "slowReciprocal": 3520,
+      "slowNearDoor": 0,
+      "slowIntentBelowThreshold": 3509,
+      "slowWithTrackGuide": 3520,
+      "slowWithTrackGuideAndLowIntent": 1998,
+      "slowWhileDetouring": 85,
+      "slowWhileClearing": 0,
+      "slowStationaryActivity": 0,
+      "slowGuide": {
+        "activeTrackAimTested": 4563,
+        "rejectedForwardAim": 3796,
+        "usedEntryCurb": 2181,
+        "entryCurbAimBackward": 1667,
+        "guideDeclined": 1615,
+        "declinedBeforeCurbTest": 1530,
+        "rejectedFromOrdinaryWalkableSurface": 3199,
+        "alternateRoadGeometryPassed": 3796,
+        "alternateRoadAndVehicleTestPassed": 3796
+      },
+      "geometryReduced": 12,
+      "doorwayReduced": 0,
+      "vehicleBlocked": 0,
+      "slowVehicleVeto": 0,
+      "slowFailedAimWalkers": 65,
+      "meanSlowForwardMps": {
+        "intent": 0.04842,
+        "previous": -0.16048,
+        "steeringWithoutNeighbors": -0.15172,
+        "actualSteering": -0.16372,
+        "beforeTerrain": -0.16372,
+        "afterTerrain": -0.16207,
+        "afterDoors": -0.16207,
+        "final": -0.16207
+      },
+      "oneStepRemoval": {
+        "0": {
+          "gains": 112,
+          "losses": 75,
+          "meanSignedGainMps": 0.00067,
+          "steeringReachesSlowThreshold": 12
+        },
+        "1": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "2": {
+          "gains": 513,
+          "losses": 43,
+          "meanSignedGainMps": 0.00731,
+          "steeringReachesSlowThreshold": 37
+        },
+        "3": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "4": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "5": {
+          "gains": 8,
+          "losses": 1,
+          "meanSignedGainMps": 0.00013,
+          "steeringReachesSlowThreshold": 0
+        },
+        "all": {
+          "gains": 2108,
+          "losses": 1884,
+          "meanSignedGainMps": 0.012,
+          "steeringReachesSlowThreshold": 289
+        },
+        "-5": {
+          "gains": 1411,
+          "losses": 1417,
+          "meanSignedGainMps": 0.00114,
+          "steeringReachesSlowThreshold": 161
+        },
+        "-4": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "-3": {
+          "gains": 305,
+          "losses": 364,
+          "meanSignedGainMps": -0.00087,
+          "steeringReachesSlowThreshold": 51
+        },
+        "-2": {
+          "gains": 1420,
+          "losses": 1539,
+          "meanSignedGainMps": 0.00103,
+          "steeringReachesSlowThreshold": 187
+        },
+        "-1": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        }
+      }
+    },
+    {
+      "route": -3,
+      "people": 86,
+      "ticks": 9642,
+      "reciprocal": 8099,
+      "ordinary": 1543,
+      "noSteering": 0,
+      "slow": 6113,
+      "slowReciprocal": 4889,
+      "slowNearDoor": 0,
+      "slowIntentBelowThreshold": 3795,
+      "slowWithTrackGuide": 4889,
+      "slowWithTrackGuideAndLowIntent": 2649,
+      "slowWhileDetouring": 247,
+      "slowWhileClearing": 0,
+      "slowStationaryActivity": 0,
+      "slowGuide": {
+        "activeTrackAimTested": 5756,
+        "rejectedForwardAim": 5676,
+        "usedEntryCurb": 4452,
+        "entryCurbAimBackward": 1894,
+        "guideDeclined": 1224,
+        "declinedBeforeCurbTest": 388,
+        "rejectedFromOrdinaryWalkableSurface": 5465,
+        "alternateRoadGeometryPassed": 5676,
+        "alternateRoadAndVehicleTestPassed": 5676
+      },
+      "geometryReduced": 0,
+      "doorwayReduced": 0,
+      "vehicleBlocked": 0,
+      "slowVehicleVeto": 0,
+      "slowFailedAimWalkers": 86,
+      "meanSlowForwardMps": {
+        "intent": 0.0668,
+        "previous": -0.10991,
+        "steeringWithoutNeighbors": -0.10368,
+        "actualSteering": -0.11243,
+        "beforeTerrain": -0.11243,
+        "afterTerrain": -0.11167,
+        "afterDoors": -0.11167,
+        "final": -0.11167
+      },
+      "oneStepRemoval": {
+        "0": {
+          "gains": 13,
+          "losses": 36,
+          "meanSignedGainMps": -0.00031,
+          "steeringReachesSlowThreshold": 3
+        },
+        "1": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "2": {
+          "gains": 53,
+          "losses": 39,
+          "meanSignedGainMps": 0.0002,
+          "steeringReachesSlowThreshold": 9
+        },
+        "3": {
+          "gains": 163,
+          "losses": 6,
+          "meanSignedGainMps": 0.00204,
+          "steeringReachesSlowThreshold": 4
+        },
+        "4": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "5": {
+          "gains": 156,
+          "losses": 34,
+          "meanSignedGainMps": 0.00152,
+          "steeringReachesSlowThreshold": 7
+        },
+        "all": {
+          "gains": 2265,
+          "losses": 1924,
+          "meanSignedGainMps": 0.00875,
+          "steeringReachesSlowThreshold": 162
+        },
+        "-5": {
+          "gains": 461,
+          "losses": 482,
+          "meanSignedGainMps": 0.00085,
+          "steeringReachesSlowThreshold": 55
+        },
+        "-4": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "-3": {
+          "gains": 1408,
+          "losses": 1684,
+          "meanSignedGainMps": -0.00208,
+          "steeringReachesSlowThreshold": 177
+        },
+        "-2": {
+          "gains": 1853,
+          "losses": 1351,
+          "meanSignedGainMps": 0.00711,
+          "steeringReachesSlowThreshold": 206
+        },
+        "-1": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        }
+      }
+    },
+    {
+      "route": -2,
+      "people": 194,
+      "ticks": 17889,
+      "reciprocal": 16180,
+      "ordinary": 1709,
+      "noSteering": 0,
+      "slow": 10518,
+      "slowReciprocal": 9287,
+      "slowNearDoor": 0,
+      "slowIntentBelowThreshold": 3683,
+      "slowWithTrackGuide": 9287,
+      "slowWithTrackGuideAndLowIntent": 2729,
+      "slowWhileDetouring": 2344,
+      "slowWhileClearing": 25,
+      "slowStationaryActivity": 0,
+      "slowGuide": {
+        "activeTrackAimTested": 7591,
+        "rejectedForwardAim": 6435,
+        "usedEntryCurb": 5335,
+        "entryCurbAimBackward": 1493,
+        "guideDeclined": 1100,
+        "declinedBeforeCurbTest": 405,
+        "rejectedFromOrdinaryWalkableSurface": 6089,
+        "alternateRoadGeometryPassed": 6435,
+        "alternateRoadAndVehicleTestPassed": 6435
+      },
+      "geometryReduced": 0,
+      "doorwayReduced": 0,
+      "vehicleBlocked": 0,
+      "slowVehicleVeto": 0,
+      "slowFailedAimWalkers": 100,
+      "meanSlowForwardMps": {
+        "intent": 0.44638,
+        "previous": -0.14893,
+        "steeringWithoutNeighbors": -0.10679,
+        "actualSteering": -0.15158,
+        "beforeTerrain": -0.15158,
+        "afterTerrain": -0.15134,
+        "afterDoors": -0.15134,
+        "final": -0.15134
+      },
+      "oneStepRemoval": {
+        "0": {
+          "gains": 88,
+          "losses": 122,
+          "meanSignedGainMps": -0.00038,
+          "steeringReachesSlowThreshold": 16
+        },
+        "1": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "2": {
+          "gains": 287,
+          "losses": 48,
+          "meanSignedGainMps": 0.0019,
+          "steeringReachesSlowThreshold": 14
+        },
+        "3": {
+          "gains": 29,
+          "losses": 32,
+          "meanSignedGainMps": -0.00005,
+          "steeringReachesSlowThreshold": 4
+        },
+        "4": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "5": {
+          "gains": 471,
+          "losses": 170,
+          "meanSignedGainMps": 0.00224,
+          "steeringReachesSlowThreshold": 19
+        },
+        "all": {
+          "gains": 6274,
+          "losses": 1529,
+          "meanSignedGainMps": 0.04479,
+          "steeringReachesSlowThreshold": 723
+        },
+        "-5": {
+          "gains": 1602,
+          "losses": 935,
+          "meanSignedGainMps": 0.00724,
+          "steeringReachesSlowThreshold": 201
+        },
+        "-4": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "-3": {
+          "gains": 2035,
+          "losses": 1316,
+          "meanSignedGainMps": 0.00639,
+          "steeringReachesSlowThreshold": 212
+        },
+        "-2": {
+          "gains": 3584,
+          "losses": 2530,
+          "meanSignedGainMps": 0.00937,
+          "steeringReachesSlowThreshold": 467
+        },
+        "-1": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        }
+      }
+    },
+    {
+      "route": -1,
+      "people": 13,
+      "ticks": 237,
+      "reciprocal": 237,
+      "ordinary": 0,
+      "noSteering": 0,
+      "slow": 66,
+      "slowReciprocal": 66,
+      "slowNearDoor": 0,
+      "slowIntentBelowThreshold": 16,
+      "slowWithTrackGuide": 66,
+      "slowWithTrackGuideAndLowIntent": 16,
+      "slowWhileDetouring": 20,
+      "slowWhileClearing": 0,
+      "slowStationaryActivity": 0,
+      "slowGuide": {
+        "activeTrackAimTested": 20,
+        "rejectedForwardAim": 16,
+        "usedEntryCurb": 16,
+        "entryCurbAimBackward": 16,
+        "guideDeclined": 0,
+        "declinedBeforeCurbTest": 0,
+        "rejectedFromOrdinaryWalkableSurface": 8,
+        "alternateRoadGeometryPassed": 15,
+        "alternateRoadAndVehicleTestPassed": 15
+      },
+      "geometryReduced": 12,
+      "doorwayReduced": 0,
+      "vehicleBlocked": 0,
+      "slowVehicleVeto": 0,
+      "slowFailedAimWalkers": 2,
+      "meanSlowForwardMps": {
+        "intent": 0.71099,
+        "previous": 0.05617,
+        "steeringWithoutNeighbors": 0.08948,
+        "actualSteering": 0.06777,
+        "beforeTerrain": 0.06777,
+        "afterTerrain": 0.04883,
+        "afterDoors": 0.04883,
+        "final": 0.04883
+      },
+      "oneStepRemoval": {
+        "0": {
+          "gains": 0,
+          "losses": 1,
+          "meanSignedGainMps": -0.0027,
+          "steeringReachesSlowThreshold": 0
+        },
+        "1": {
+          "gains": 17,
+          "losses": 3,
+          "meanSignedGainMps": 0.01824,
+          "steeringReachesSlowThreshold": 5
+        },
+        "2": {
+          "gains": 31,
+          "losses": 2,
+          "meanSignedGainMps": 0.04118,
+          "steeringReachesSlowThreshold": 13
+        },
+        "3": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "4": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "5": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "all": {
+          "gains": 49,
+          "losses": 17,
+          "meanSignedGainMps": 0.0217,
+          "steeringReachesSlowThreshold": 28
+        },
+        "-5": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "-4": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "-3": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "-2": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "-1": {
+          "gains": 8,
+          "losses": 20,
+          "meanSignedGainMps": -0.03608,
+          "steeringReachesSlowThreshold": 5
+        }
+      }
+    },
+    {
+      "route": 2,
+      "people": 84,
+      "ticks": 5150,
+      "reciprocal": 4342,
+      "ordinary": 808,
+      "noSteering": 0,
+      "slow": 3684,
+      "slowReciprocal": 3259,
+      "slowNearDoor": 0,
+      "slowIntentBelowThreshold": 160,
+      "slowWithTrackGuide": 3259,
+      "slowWithTrackGuideAndLowIntent": 0,
+      "slowWhileDetouring": 20,
+      "slowWhileClearing": 150,
+      "slowStationaryActivity": 0,
+      "slowGuide": {
+        "activeTrackAimTested": 3514,
+        "rejectedForwardAim": 2583,
+        "usedEntryCurb": 2308,
+        "entryCurbAimBackward": 0,
+        "guideDeclined": 275,
+        "declinedBeforeCurbTest": 0,
+        "rejectedFromOrdinaryWalkableSurface": 2373,
+        "alternateRoadGeometryPassed": 2583,
+        "alternateRoadAndVehicleTestPassed": 2583
+      },
+      "geometryReduced": 7,
+      "doorwayReduced": 0,
+      "vehicleBlocked": 180,
+      "slowVehicleVeto": 180,
+      "slowFailedAimWalkers": 35,
+      "meanSlowForwardMps": {
+        "intent": 0.92232,
+        "previous": -0.14386,
+        "steeringWithoutNeighbors": -0.07341,
+        "actualSteering": -0.14094,
+        "beforeTerrain": -0.14094,
+        "afterTerrain": -0.13932,
+        "afterDoors": -0.13932,
+        "final": -0.14428
+      },
+      "oneStepRemoval": {
+        "0": {
+          "gains": 40,
+          "losses": 17,
+          "meanSignedGainMps": 0.00064,
+          "steeringReachesSlowThreshold": 9
+        },
+        "1": {
+          "gains": 400,
+          "losses": 170,
+          "meanSignedGainMps": 0.00566,
+          "steeringReachesSlowThreshold": 71
+        },
+        "2": {
+          "gains": 2282,
+          "losses": 538,
+          "meanSignedGainMps": 0.04442,
+          "steeringReachesSlowThreshold": 171
+        },
+        "3": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "4": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "5": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "all": {
+          "gains": 2959,
+          "losses": 358,
+          "meanSignedGainMps": 0.06754,
+          "steeringReachesSlowThreshold": 282
+        },
+        "-5": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "-4": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "-3": {
+          "gains": 0,
+          "losses": 0,
+          "meanSignedGainMps": 0,
+          "steeringReachesSlowThreshold": 0
+        },
+        "-2": {
+          "gains": 9,
+          "losses": 3,
+          "meanSignedGainMps": 0.00015,
+          "steeringReachesSlowThreshold": 1
+        },
+        "-1": {
+          "gains": 406,
+          "losses": 191,
+          "meanSignedGainMps": 0.00497,
+          "steeringReachesSlowThreshold": 23
+        }
+      }
+    }
+  ]
+}

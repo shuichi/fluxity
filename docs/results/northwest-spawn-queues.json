@@ -1,0 +1,93 @@
+{
+  "baselineCommit": "f260f16ca729f7804f5a08d6e05429ee807a6d87",
+  "afterSourceSha256": {
+    "src/scenarios/shibuya.ts": "502d9bcbb2090f198433f2b9ecd6196959fd64c53a29db6f812d921613203e01",
+    "src/simulation/SidewalkSpawn.ts": "4d2300f0c167f46f737953234e023b52cec8e921ce7c202ee4b4360d3b71e91e",
+    "src/simulation/Simulation.ts": "79743610505dac19c86dd6da9ed8ce13e7ca02891ab79d145be992fe611cf2a8",
+    "src/types.ts": "f9546cf933beafab41799e59473a622a4a2517e6f7e78e20c1bc2e56def2d3ec"
+  },
+  "config": {
+    "count": 5000,
+    "seed": 42,
+    "scenario": "shibuya",
+    "crowdPreset": "mixed",
+    "crowdModel": "enhanced",
+    "densityGuidance": true,
+    "simulationSpeed": 1,
+    "walkingSpeed": 1.35,
+    "avoidanceStrength": 1,
+    "signalMode": "auto"
+  },
+  "before": {
+    "initial": {
+      "south": 2572,
+      "assignedNorthwest": 1000,
+      "onNorthwestSidewalk": 182,
+      "assignedNorthwestButSouth": 572
+    },
+    "greenStarts": [
+      0,
+      176.47,
+      392.97
+    ],
+    "atObservation": {
+      "seconds": 378,
+      "south": 3223,
+      "southQueue": 2605,
+      "northQueue": 778,
+      "previousGreenSouthQueue": 2243,
+      "sameSouthQueueWithoutCrossing": 1587,
+      "previousGreenCohortWithoutCrossing": 1693,
+      "completedTrips": 1537,
+      "pedestrian": "red",
+      "eastWest": "red",
+      "northSouth": "green"
+    },
+    "beforeThirdGreen": {
+      "seconds": 392.93,
+      "south": 3216,
+      "southQueue": 2633,
+      "northQueue": 793,
+      "previousGreenSouthQueue": 2243,
+      "sameSouthQueueWithoutCrossing": 1590,
+      "previousGreenCohortWithoutCrossing": 1693
+    },
+    "observedThroughSeconds": 392.97
+  },
+  "after": {
+    "initial": {
+      "south": 2000,
+      "assignedNorthwest": 1000,
+      "onNorthwestSidewalk": 1000,
+      "assignedNorthwestButSouth": 0
+    },
+    "greenStarts": [
+      0,
+      363.93,
+      592.33
+    ],
+    "atObservation": {
+      "seconds": 378,
+      "south": 2584,
+      "southQueue": 0,
+      "northQueue": 0,
+      "previousGreenSouthQueue": 2051,
+      "sameSouthQueueWithoutCrossing": 0,
+      "previousGreenCohortWithoutCrossing": 2051,
+      "completedTrips": 855,
+      "pedestrian": "green",
+      "eastWest": "red",
+      "northSouth": "red"
+    },
+    "beforeThirdGreen": {
+      "seconds": 592.3,
+      "south": 2970,
+      "southQueue": 2474,
+      "northQueue": 1129,
+      "previousGreenSouthQueue": 2051,
+      "sameSouthQueueWithoutCrossing": 1497,
+      "previousGreenCohortWithoutCrossing": 1558
+    },
+    "observedThroughSeconds": 592.33
+  }
+}

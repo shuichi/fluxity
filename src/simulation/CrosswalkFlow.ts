@@ -206,6 +206,11 @@ export class CrosswalkFlow {
 
   usingRoadDetour(id: number): boolean { return this.usesDetourSurface(id) && !this.needsRoadReturn(id); }
 
+  usingForwardMerge(id: number): boolean {
+    const route = this.active[id];
+    return !!route && !!this.crossings[Math.abs(route) - 1].detours?.usingForwardMerge(id);
+  }
+
   returnFromBlockedDetour(id: number, x: number, z: number): void {
     const route = this.active[id];
     if (route) this.crossings[Math.abs(route) - 1].detours?.requestReturn(id, x, z);
@@ -361,7 +366,7 @@ export class CrosswalkFlow {
   guide(id: number, generation: number, x: number, z: number, target: number, radius: number, out: Direction,
     groupKey = -1, groupOffset = 0, queuedRoute = 0, allowDetour = false, urgent = false): boolean {
     const activeCrossing = this.active[id];
-    const signedCrossing = queuedRoute || this.plannedRoute(id, x, z, target);
+    const signedCrossing = activeCrossing || queuedRoute || this.plannedRoute(id, x, z, target);
     if (!signedCrossing) return false;
     const crossing = this.crossings[Math.abs(signedCrossing) - 1], sign = Math.sign(signedCrossing);
     if (!allowDetour && crossing.detours) {
@@ -404,6 +409,7 @@ export class CrosswalkFlow {
       if (!this.canApproach(crossing, track, sign, x, z, radius)) return false;
     }
     if (allowDetour && activeCrossing && crossing.detours?.guide(id, generation, sign, along, positionAcross, track.offset,
+      sign > 0 ? track.start : crossing.length - track.end,
       sign > 0 ? track.end : crossing.length - track.start, target, x, z, radius, groupKey >= 0, urgent, out)) return true;
     const trackX = crossing.from.x + crossing.uz * track.offset, trackZ = crossing.from.z - crossing.ux * track.offset;
     // Merge gradually when arriving on a different track, maintaining forward progress.

@@ -28,6 +28,7 @@ import { ForecourtQueue } from './ForecourtQueue';
 import { SignalQueue } from './SignalQueue';
 import { ShibuyaActivities } from './ShibuyaActivities';
 import { VehicleTraffic } from './VehicleTraffic';
+import { sidewalkSpawnPlaces } from './SidewalkSpawn';
 
 const TAU = Math.PI * 2;
 const VEHICLES_STOPPED = { eastWest: 'red', northSouth: 'red' } as const;
@@ -227,6 +228,10 @@ export class Simulation {
       return !doorways.cells[this.grid.cellAt(x, z)];
     }) : this.navigation.spawnCells;
     const fallbackCells = openCells.length ? openCells : this.navigation.spawnCells;
+    const shoulderSpacing = 2 * doorwayRadius(MAX_SCALE) + 0.02;
+    const sidewalkPlaces = this.scenario.spawnZones.map((zone, index) => zone.sidewalkAnchor
+      ? sidewalkSpawnPlaces(this.navigation, zone, zone.sidewalkAnchor,
+        Math.ceil((a.count - index) / this.scenario.spawnZones.length), shoulderSpacing) : undefined);
     const cellsByZone = this.scenario.spawnZones.map(zone => fallbackCells.filter(cell => {
       const x = b.minX + (cell % this.navigation.columns + 0.5) * this.navigation.cellSize;
       const z = b.minZ + (Math.floor(cell / this.navigation.columns) + 0.5) * this.navigation.cellSize;
@@ -236,8 +241,21 @@ export class Simulation {
       a.id[i] = i; this.newPerson(i);
       const zoneIndex = i % this.scenario.spawnZones.length, zone = this.scenario.spawnZones[zoneIndex];
       let x = 0, z = 0, cell = 0, placed = false;
+      const places = sidewalkPlaces[zoneIndex];
+      if (places) {
+        const index = this.random.int(places.length), center = places[index];
+        places[index] = places[places.length - 1];
+        places.pop();
+        // Even at a doorway, two neighbors can use their full offset without touching.
+        const angle = this.random.range(0, TAU);
+        const offset = Math.sqrt(this.random.next()) * (shoulderSpacing / 2 - doorwayRadius(a.scale[i]) - 0.001);
+        x = center.x + Math.cos(angle) * offset; z = center.z + Math.sin(angle) * offset;
+        if (!this.navigation.isSpawnable(x, z)) { x = center.x; z = center.z; }
+        cell = this.grid.cellAt(x, z);
+        placed = true;
+      }
       // Deterministic rejection reduces initial overlap; fallback is bounded in dense scenarios.
-      for (let attempt = 0; attempt < 100; attempt++) {
+      for (let attempt = 0; !placed && attempt < 100; attempt++) {
         x = this.random.range(zone.x - zone.width * 0.5, zone.x + zone.width * 0.5);
         z = this.random.range(zone.z - zone.depth * 0.5, zone.z + zone.depth * 0.5);
         x = Math.max(b.minX + 1, Math.min(b.maxX - 1, x)); z = Math.max(b.minZ + 1, Math.min(b.maxZ - 1, z));
@@ -411,7 +429,9 @@ export class Simulation {
       const wasReturning = this.crossings?.returningOnGreen(i);
       if (wasReturning && crossingClosed) this.crossings!.reset(i);
       const roadDetour = this.crosswalkFlow?.usesDetourSurface(i);
-      if (!crossingClosed && roadDetour && a.stalledTime[i] >= 2 && !wasReturning) {
+      // A forward merge measures progress from the point where it was selected.
+      // Time spent stalled in the previous lane must not cancel the first step.
+      if (!crossingClosed && roadDetour && a.stalledTime[i] >= 2 && !wasReturning && !this.crosswalkFlow!.usingForwardMerge(i)) {
         this.crosswalkFlow!.returnFromBlockedDetour(i, read.x[i], read.z[i]);
       }
       const greenReturn = !crossingClosed && !!this.navigation.urban && (wasReturning || this.crosswalkFlow?.needsRoadReturn(i)
@@ -584,7 +604,7 @@ export class Simulation {
         // Let ordinary walkers beside an active retreat take their own collision-checked steps.
         const nearDispersal = stallRecovery?.dispersalNeighborhood[this.grid.cells[i]] && !a.portalStage[i]
           && (sidewalkOnly || this.navigation.urban!.isSidewalk(read.x[i], read.z[i], radius));
-        this.doorways.limit(i, x, z, dt, this.projected, stayOnSidewalk, !!dispersing || !!nearDispersal);
+        this.doorways.limit(i, x, z, dt, this.projected, stayOnSidewalk, !!dispersing || !!nearDispersal, roadAccess);
         x = this.projected.x; z = this.projected.z;
       }
       const stepX = Math.fround(x), stepZ = Math.fround(z);

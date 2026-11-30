@@ -42,7 +42,7 @@ export class DoorwayClearance {
    * alongside a neighbor, provided the adjusted step still clears walls and curbs.
    */
   limit(id: number, x: number, z: number, dt: number, result: Point2, sidewalkOnly?: boolean,
-    nearDispersal = false): boolean {
+    nearDispersal = false, roadAccess = false): boolean {
     const grid = this.grid, a = this.agents, read = a.current;
     result.x = x; result.z = z;
     if (!this.cells[grid.cells[id]] && !this.cells[grid.cellAt(x, z)]) return true;
@@ -108,17 +108,17 @@ export class DoorwayClearance {
       mx = bx + tx * slide; mz = bz + tz * slide;
     }
     const px = Math.fround(sx + mx), pz = Math.fround(sz + mz);
-    if (canSlide && this.permitsStep(sx, sz, px, pz, clearance, sidewalkOnly)) {
+    if (canSlide && this.permitsStep(sx, sz, px, pz, clearance, sidewalkOnly, roadAccess)) {
       result.x = px; result.z = pz; return false;
     }
     // At a facade, a shortened straight step may round outside the polygon
     // even when the requested step and the unrounded endpoint are both valid.
     // Shortening on the same segment preserves every neighbor reservation.
-    if (this.permitsStep(sx, sz, Math.fround(result.x), Math.fround(result.z), clearance, sidewalkOnly)) return false;
+    if (this.permitsStep(sx, sz, Math.fround(result.x), Math.fround(result.z), clearance, sidewalkOnly, roadAccess)) return false;
     for (let attempt = 0; attempt < 3; attempt++) {
       fraction *= 0.5;
       const fx = Math.fround(sx + fraction * vx), fz = Math.fround(sz + fraction * vz);
-      if (this.permitsStep(sx, sz, fx, fz, clearance, sidewalkOnly)) {
+      if (this.permitsStep(sx, sz, fx, fz, clearance, sidewalkOnly, roadAccess)) {
         result.x = fx; result.z = fz; return false;
       }
     }
@@ -126,8 +126,10 @@ export class DoorwayClearance {
     return false;
   }
 
-  private permitsStep(sx: number, sz: number, x: number, z: number, clearance: number, sidewalkOnly: boolean): boolean {
+  private permitsStep(sx: number, sz: number, x: number, z: number, clearance: number, sidewalkOnly: boolean, roadAccess: boolean): boolean {
     const nav = this.navigation;
+    // An adjusted step must stay on the same authorized surface as the original proposal.
+    if (roadAccess && !sidewalkOnly && nav.urban) return nav.urban.detourLine(sx, sz, x, z, clearance);
     return (!sidewalkOnly || (!!nav.scramble?.isSidewalk(x, z, clearance)
       && (!nav.urban || nav.urban.sidewalks.lineInside(sx, sz, x, z, clearance))))
       && nav.isFree(x, z, clearance) && nav.lineOfSight(sx, sz, x, z, clearance);

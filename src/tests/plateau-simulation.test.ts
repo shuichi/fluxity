@@ -6,6 +6,7 @@ import { Simulation } from '../simulation/Simulation';
 import { Steering } from '../simulation/Steering';
 import { doorwayRadius } from '../simulation/DoorwayClearance';
 import { ActivityRole } from '../simulation/ShibuyaActivities';
+import { PolygonRegion } from '../simulation/UrbanGeometry';
 
 function invalidPositions(simulation: Simulation): number {
   const a = simulation.agents;
@@ -97,6 +98,34 @@ describe('PLATEAU Shibuya pedestrian map', () => {
     expect(a.count).toBe(300);
     expect(a.generation.reduce((sum, life) => sum + life, 0)).toBe(sim.arrivals);
   }, 30000);
+
+  it('starts all 1,000 northwest walkers on their own sidewalk, including overflow beyond the start rectangle', () => {
+    const config = { ...DEFAULT_CONFIG, count: 5000, seed: 42 };
+    const { agents } = new Simulation(config), { x, z } = agents.current;
+    const shop = shibuya.portals!.find(portal => portal.id === 'northwest-shop')!.approach;
+    const sidewalk = shibuya.urbanMap!.sidewalks.map(polygon => new PolygonRegion([polygon]))
+      .find(region => region.contains(shop.x, shop.z))!;
+    const [zone] = shibuya.spawnZones;
+    let assigned = 0, onSidewalk = 0, inRectangle = 0, smallestGap = Infinity;
+    for (let i = 0; i < agents.count; i += shibuya.spawnZones.length) {
+      assigned++;
+      if (sidewalk.contains(x[i], z[i], agents.radius[i] + 0.015)) onSidewalk++;
+      if (Math.abs(x[i] - zone.x) <= zone.width / 2 && Math.abs(z[i] - zone.z) <= zone.depth / 2) inRectangle++;
+      for (let other = 0; other < i; other += shibuya.spawnZones.length) {
+        const gap = Math.hypot(x[i] - x[other], z[i] - z[other])
+          - doorwayRadius(agents.scale[i]) - doorwayRadius(agents.scale[other]);
+        smallestGap = Math.min(smallestGap, gap);
+      }
+    }
+    expect(assigned).toBe(1000);
+    expect(onSidewalk).toBe(assigned);
+    expect(inRectangle).toBeGreaterThan(0);
+    expect(inRectangle).toBeLessThan(assigned);
+    expect(smallestGap).toBeGreaterThanOrEqual(-0.0001);
+    const replay = new Simulation(config);
+    expect(replay.agents.current.x).toEqual(x);
+    expect(replay.agents.current.z).toEqual(z);
+  });
 
   it('caps the population at 5,000 with valid initial positions and bounded local work', () => {
     const simulation = new Simulation({ ...DEFAULT_CONFIG, count: 5001, signalMode: 'allRed' });
