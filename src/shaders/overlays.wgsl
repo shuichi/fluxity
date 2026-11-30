@@ -32,8 +32,9 @@ fn distanceToSegment(p: vec2f, a: vec2f, b: vec2f) -> f32 {
 @fragment fn fragmentMain(input: Glyph) -> @location(0) vec4f {
   let uv = input.uv;
   let pixel = max(fwidth(uv), vec2f(0.00001));
-  let aqua = vec3f(0.05, 1.0, 0.86);
-  let ink = vec3f(0.025, 0.21, 0.24);
+  let crossing = input.values.x > 0.5;
+  let color = select(vec3f(0.05, 1.0, 0.86), vec3f(1.0, 0.55, 0.08), crossing);
+  let ink = select(vec3f(0.025, 0.21, 0.24), vec3f(0.28, 0.10, 0.015), crossing);
   switch input.kind {
     case 0u, 1u: {
       // The grid is anchored to the worker's minimum bounds, including partial last cells.
@@ -72,13 +73,19 @@ fn distanceToSegment(p: vec2f, a: vec2f, b: vec2f) -> f32 {
     case 3u: {
       let edge = abs(uv.y - 0.5);
       let core = 1.0 - smoothstep(0.23, 0.23 + pixel.y * 0.6, edge);
-      return vec4f(mix(ink, aqua, core), 0.92);
+      return vec4f(mix(ink, color, core), 0.92);
+    }
+    case 5u: {
+      // The local x axis follows the committed trip. Outline the arrow over white paint.
+      let edge = min(uv.x, 0.5 * (1.0 - uv.x) - abs(uv.y - 0.5));
+      let aa = max(pixel.x, pixel.y) * 0.5;
+      return vec4f(mix(ink, color, smoothstep(0.07 - aa, 0.07 + aa, edge)), smoothstep(-aa, aa, edge));
     }
     default: {
       let radius = 2.0 * length(uv - 0.5);
       let aa = max(pixel.x, pixel.y);
       let core = 1.0 - smoothstep(0.68 - aa, 0.68 + aa, radius);
-      return vec4f(mix(ink, aqua, core), 1.0 - smoothstep(0.96 - aa, 0.96 + aa, radius));
+      return vec4f(mix(ink, color, core), 1.0 - smoothstep(0.96 - aa, 0.96 + aa, radius));
     }
   }
 }

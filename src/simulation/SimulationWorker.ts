@@ -18,28 +18,36 @@ let expectedBytes = 0;
 let pendingPublish = false;
 let overlays: OverlayOptions | undefined;
 let influenceRevision = 0;
+let previousCrossingWaypoints: Float32Array | undefined;
 
 function publishOverlays(includeStatic: boolean): void {
   if (!simulation || !overlays) return;
   const forecourt = simulation.forecourt;
   const traffic = overlays.influence ? simulation.influence : undefined;
-  if (!includeStatic && (!traffic || traffic.revision === influenceRevision)) return;
+  const crossings = overlays.waypoints && simulation.scenario.id === 'shibuya' ? simulation.crossingWaypoints() : undefined;
+  const newCrossings = crossings && (includeStatic || crossings !== previousCrossingWaypoints);
+  const newTraffic = traffic && (includeStatic || traffic.revision !== influenceRevision);
+  if (!includeStatic && !newCrossings && !newTraffic) return;
   const data: OverlayData = {};
   if (includeStatic && overlays.grid) {
     const { bounds, cellSize, columns, rows } = simulation.grid;
     data.grid = { bounds, cellSize, columns, rows };
   }
   if (includeStatic && overlays.waypoints && forecourt) data.waypoints = forecourt.waypointNetwork();
-  if (traffic) {
+  if (newCrossings) {
+    data.crossingWaypoints = crossings;
+    previousCrossingWaypoints = crossings;
+  }
+  if (newTraffic && traffic) {
     data.influence = traffic.influenceMap();
     influenceRevision = traffic.revision;
   }
-  if (data.grid || data.waypoints || data.influence) {
+  if (data.grid || data.waypoints || data.crossingWaypoints || data.influence) {
     scope.postMessage({ type: 'overlays', generation, step: simulation.stepCount, data });
   }
 }
 
-function publish(): void {
+function publish(includeStatic = false): void {
   if (!simulation) return;
   if (buffers.length === 0) { pendingPublish = true; return; }
   pendingPublish = false;
@@ -53,7 +61,7 @@ function publish(): void {
     meanSpeed: simulation.stats.meanSpeed, congestion: simulation.stats.congestion,
     signal: simulation.signal, subjectId: simulation.activities?.subjectId,
   }, [buffer]);
-  publishOverlays(false);
+  publishOverlays(includeStatic);
 }
 
 scope.onmessage = (event: MessageEvent<WorkerInput>): void => {
@@ -65,11 +73,12 @@ scope.onmessage = (event: MessageEvent<WorkerInput>): void => {
         simulation = new Simulation(message.config);
         overlays = message.overlays;
         influenceRevision = 0;
+        previousCrossingWaypoints = undefined;
         paused = message.paused; accumulator = 0; lastStepMs = 0; pendingPublish = false;
         expectedBytes = (simulation.agents.count * SNAPSHOT_STRIDE
           + simulation.vehicleCapacity * VEHICLE_SNAPSHOT_STRIDE) * Float32Array.BYTES_PER_ELEMENT;
         buffers = Array.from({ length: 4 }, () => new ArrayBuffer(expectedBytes));
-        lastTime = performance.now(); publish(); publishOverlays(true);
+        lastTime = performance.now(); publish(true);
         break;
       case 'overlays':
         if (message.generation !== generation) break;

@@ -88,11 +88,11 @@ function observeTraffic(sim: Simulation) {
 }
 
 // The west end of the north zebra, with the east shop as destination.
-function waitAtNorthZebra(sim: Simulation): void {
+function waitAtNorthZebra(sim: Simulation, along = 5): void {
   const a = sim.agents, mark = shibuya.scramble!.crosswalks[3];
   const dx = mark.to.x - mark.from.x, dz = mark.to.z - mark.from.z, length = Math.hypot(dx, dz);
-  a.current.x[0] = mark.from.x + 5 * dx / length;
-  a.current.z[0] = mark.from.z + 5 * dz / length;
+  a.current.x[0] = mark.from.x + along * dx / length;
+  a.current.z[0] = mark.from.z + along * dz / length;
   a.current.vx[0] = a.current.vz[0] = 0;
   const target = shibuya.portals!.findIndex(p => p.id === 'east-shop');
   a.targetId[0] = target;
@@ -104,9 +104,52 @@ function onSidewalk(sim: Simulation): boolean {
   return sim.navigation.urban!.isSidewalk(a.current.x[0], a.current.z[0], a.radius[0] + 0.015);
 }
 
-it.each([-1, 1])('holds cars until a pedestrian clears side %i of the diagonal detour', side => {
+it('reaches the far curb when cars queue before or after the north crossing detour is selected', () => {
+  const mark = shibuya.scramble!.crosswalks[3];
+  const dx = mark.to.x - mark.from.x, dz = mark.to.z - mark.from.z, length = Math.hypot(dx, dz);
+  const ux = dx / length, uz = dz / length;
+  // Reuse the same observed counterflow toward the west, leaving the side with the car quiet.
+  const crowd = new AgentData(128);
+  for (let id = 0; id < crowd.count; id++) {
+    const along = 0.36 + 0.28 * (id % 16) / 15;
+    const across = -mark.width / 2 - 3 + (mark.width + 3) * Math.floor(id / 16) / 7;
+    crowd.current.x[id] = mark.from.x + along * dx + across * uz;
+    crowd.current.z[id] = mark.from.z + along * dz - across * ux;
+    crowd.current.vx[id] = -ux * 1.35; crowd.current.vz[id] = -uz * 1.35;
+  }
+  for (const traffic of ['empty', 'queued', 'arriving'] as const) {
+    const config = { ...DEFAULT_CONFIG, seed: 42, count: 1, signalMode: 'pedestrian' as const,
+      crowdPreset: 'none' as const, densityGuidance: false };
+    const sim = new Simulation(config, undefined, traffic === 'empty' ? { ...shibuya, vehicleLanes: undefined } : shibuya);
+    const flow = sim['crosswalkFlow']!, cars = sim['vehicles'], a = sim.agents;
+    if (traffic === 'queued') for (let tick = 0; tick < 900; tick++) cars!.step(FIXED_DT, { eastWest: 'red', northSouth: 'red' });
+    if (traffic === 'arriving') for (const lane of cars!['lanes']) lane['spawnIn'] = 6;
+    waitAtNorthZebra(sim, 0.01 * length);
+    a.current.vx[0] = ux; a.current.vz[0] = uz;
+    expect(onSidewalk(sim)).toBe(true);
+    for (let sample = 0; sample < 12; sample++) flow.updateTraffic(crowd, 0.25);
+    const step = observeTraffic(sim);
+    let maxOutside = 0, selected = false, lostPlanOutside = false, landed = false;
+    for (let tick = 0; tick < 900 && !landed; tick++) {
+      if (tick % 8 === 0) flow.updateTraffic(crowd, 0.25);
+      step();
+      const x = a.current.x[0] - mark.from.x, z = a.current.z[0] - mark.from.z;
+      const outside = x * uz - z * ux - mark.width / 2;
+      if (!onSidewalk(sim)) maxOutside = Math.max(maxOutside, outside);
+      if (sim.crossingWaypoints().length) selected = true;
+      else if (selected && outside > 0.5) lostPlanOutside = true;
+      landed = x * ux + z * uz > length / 2 && onSidewalk(sim);
+    }
+    if (traffic === 'empty') expect(maxOutside).toBeGreaterThan(1);
+    if (traffic === 'queued') expect(selected).toBe(false);
+    if (traffic === 'arriving') expect(lostPlanOutside).toBe(true);
+    expect(landed).toBe(true);
+  }
+});
+
+const shoulders = shibuya.scramble!.crosswalks.flatMap((mark, index) => [-1, 1].map(side => ({ index, mark, side })));
+it.each(shoulders)('holds cars until a pedestrian clears side $side of crossing $index', ({ mark, side }) => {
   const sim = new Simulation({ ...DEFAULT_CONFIG, count: 1, crowdPreset: 'none', signalMode: 'pedestrian', walkingSpeed: 0 });
-  const mark = shibuya.scramble!.crosswalks.find(c => c.centralDetourWidth)!;
   const dx = mark.to.x - mark.from.x, dz = mark.to.z - mark.from.z;
   const offset = side * (mark.width / 2 + 2) / Math.hypot(dx, dz);
   const a = sim.agents;

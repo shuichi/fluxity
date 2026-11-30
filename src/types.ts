@@ -104,7 +104,7 @@ export interface Scenario {
   /** Shared geometry for navigation, stop lines, zebra markings and signal fixtures. */
   scramble?: {
     roadHalfWidth: number;
-    /** Optional extra width on each side of the middle of the marked diagonal, in metres. */
+    /** Optional extra width on each side of the middle of a marked crossing, in metres. */
     crosswalks: { from: Point2; to: Point2; width: number; centralDetourWidth?: number }[];
     signalPositions: (Point2 & { direction?: Point2 })[];
   };
@@ -177,6 +177,8 @@ export interface InfluenceMap extends GridLayout {
 }
 export interface OverlayData {
   waypoints?: WaypointNetwork;
+  /** First and second waypoints (x1, z1, x2, z2) of each active outside crossing route. */
+  crossingWaypoints?: Float32Array;
   influence?: InfluenceMap;
   grid?: GridLayout;
 }

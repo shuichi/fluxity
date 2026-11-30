@@ -117,4 +117,46 @@ describe('worker transfer ownership and clock', () => {
     expect(layers[5]).toMatchObject({ generation: 3, step: 0 });
     expect(Object.keys(layers[5].data)).toEqual(['grid']);
   });
+
+  it('publishes live crossing waypoints only on route changes and refreshes them when enabled while paused', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] });
+    const { Simulation } = await import('../simulation/Simulation');
+    const active = new Float32Array([2, 3, 8, 9]);
+    const empty = new Float32Array(0);
+    const observe = vi.spyOn(Simulation.prototype, 'crossingWaypoints').mockReturnValue(active);
+    const layers: Extract<WorkerOutput, { type: 'overlays' }>[] = [];
+    vi.stubGlobal('postMessage', (message: WorkerOutput, transfer: Transferable[] = []) => {
+      const copy = structuredClone(message, { transfer });
+      if (copy.type === 'overlays') layers.push(copy);
+      if (copy.type === 'error') throw new Error(copy.message);
+    });
+    await import('../simulation/SimulationWorker');
+    const scope = globalThis as unknown as { onmessage(event: { data: WorkerInput }): void };
+    const send = (data: WorkerInput): void => scope.onmessage({ data });
+    const options = { grid: false, influence: false, waypoints: true };
+    const config = { ...DEFAULT_CONFIG, count: 4 };
+    send({ type: 'init', config, generation: 1, paused: true });
+    expect(observe).not.toHaveBeenCalled();
+    send({ type: 'overlays', generation: 1, options });
+    expect(layers).toHaveLength(1);
+    expect(layers[0].data.crossingWaypoints).toEqual(active);
+    expect(layers[0].data.waypoints).toBeDefined();
+    send({ type: 'pause', paused: false });
+    vi.advanceTimersByTime(48);
+    expect(layers).toHaveLength(1);
+    observe.mockReturnValue(empty);
+    vi.advanceTimersByTime(40);
+    expect(layers[1].data).toEqual({ crossingWaypoints: empty });
+    send({ type: 'pause', paused: true });
+    send({ type: 'overlays', generation: 1, options: { ...options, waypoints: false } });
+    observe.mockReturnValue(active);
+    send({ type: 'overlays', generation: 1, options });
+    expect(layers[2].data.crossingWaypoints).toEqual(active);
+    expect(layers[2].step).toBe(layers[1].step);
+    observe.mockReturnValue(empty);
+    send({ type: 'init', config, generation: 2, paused: true, overlays: options });
+    expect(layers).toHaveLength(4);
+    expect(layers[3]).toMatchObject({ generation: 2, step: 0, data: { crossingWaypoints: empty } });
+    observe.mockRestore();
+  });
 });

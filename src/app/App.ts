@@ -95,7 +95,10 @@ export class App {
       onDebug: enabled => { this.debug = enabled; },
       onOverlay: (layer, enabled) => {
         this.overlayOptions[layer] = enabled;
-        if (!enabled) this.overlayData = { ...this.overlayData, [layer]: undefined };
+        if (!enabled) {
+          this.overlayData = { ...this.overlayData, [layer]: undefined };
+          if (layer === 'waypoints') this.overlayData.crossingWaypoints = undefined;
+        }
         if (this.sceneReady) this.send({ type: 'overlays', generation: this.generation, options: this.activeOverlays() });
       },
       onAppearance: enabled => {
@@ -273,6 +276,7 @@ export class App {
       const enabled = this.activeOverlays();
       this.overlayData = {
         waypoints: enabled.waypoints ? message.data.waypoints ?? this.overlayData.waypoints : undefined,
+        crossingWaypoints: enabled.waypoints ? message.data.crossingWaypoints ?? this.overlayData.crossingWaypoints : undefined,
         grid: enabled.grid ? message.data.grid ?? this.overlayData.grid : undefined,
         influence: enabled.influence ? message.data.influence ?? this.overlayData.influence : undefined,
       };

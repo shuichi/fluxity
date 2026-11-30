@@ -7,6 +7,8 @@ const PROGRESS_INTERVAL = 2;
 /** A temporary destination for one crossing. The person's underlying trip is kept intact. */
 export class CrossingClearance {
   readonly clearing: Uint8Array;
+  /** Selected crossing's asphalt, released once ordinary passing room is enough. */
+  readonly detourMark: Int16Array;
   readonly blocked: Uint8Array;
   readonly landingX: Float32Array;
   readonly landingZ: Float32Array;
@@ -22,6 +24,7 @@ export class CrossingClearance {
   constructor(private readonly navigation: Navigation, grid: SpatialGrid, count: number) {
     this.exits = new CrossingExits(navigation, grid);
     this.clearing = new Uint8Array(count);
+    this.detourMark = new Int16Array(count).fill(-1);
     this.blocked = new Uint8Array(count);
     this.landingX = new Float32Array(count).fill(NaN);
     this.landingZ = new Float32Array(count).fill(NaN);
@@ -33,7 +36,7 @@ export class CrossingClearance {
   }
 
   reset(id: number): void {
-    this.clearing[id] = 0;
+    this.clearing[id] = 0; this.detourMark[id] = -1;
     this.blocked[id] = this.fromMargin[id] = 0;
     this.landingX[id] = this.landingZ[id] = NaN;
     this.waypointX[id] = this.waypointZ[id] = NaN;
@@ -44,7 +47,9 @@ export class CrossingClearance {
   }
 
   /** Choose a side when the crossing first closes, then review progress toward it. */
-  guide(id: number, x: number, z: number, radius: number, dt: number, pace: number, direction: Direction): number {
+  guide(id: number, x: number, z: number, radius: number, dt: number, pace: number, direction: Direction, selectedMark?: number): number {
+    const mark = this.detourMark[id] = this.navigation.urban?.clearanceDetour(x, z, radius,
+      this.clearing[id] ? this.detourMark[id] : selectedMark) ?? -1;
     if (!this.clearing[id]) {
       this.clearing[id] = 1;
       this.reviewIn[id] = 0;
@@ -61,14 +66,14 @@ export class CrossingClearance {
       const stalled = hasLanding && !atBend && !rejoined && pace > 0 && (!Number.isFinite(distance)
         || this.previousDistance[id] - distance < Math.min(0.4, pace * PROGRESS_INTERVAL * 0.25));
       this.blocked[id] = Number(stalled);
-      if ((!hasLanding && this.exits.choose(x, z, radius, this.candidate, this.approach))
-        || (stalled && this.exits.reselect(x, z, radius, this.landingX[id], this.landingZ[id], this.candidate))) {
+      if ((!hasLanding && this.exits.choose(x, z, radius, this.candidate, this.approach, undefined, mark))
+        || (stalled && this.exits.reselect(x, z, radius, this.landingX[id], this.landingZ[id], this.candidate, mark))) {
         this.landingX[id] = this.candidate.x;
         this.landingZ[id] = this.candidate.z;
         this.waypointX[id] = hasLanding ? this.candidate.x : this.approach.x;
         this.waypointZ[id] = hasLanding ? this.candidate.z : this.approach.z;
       } else if (atBend || stalled || rejoined) {
-        const found = this.exits.recoverLanding(x, z, radius, this.landingX[id], this.landingZ[id], this.candidate, this.approach);
+        const found = this.exits.recoverLanding(x, z, radius, this.landingX[id], this.landingZ[id], this.candidate, this.approach, mark);
         if (found) {
           this.landingX[id] = this.candidate.x;
           this.landingZ[id] = this.candidate.z;

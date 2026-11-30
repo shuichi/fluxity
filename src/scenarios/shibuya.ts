@@ -48,8 +48,7 @@ export function createShibuyaScenario(shopLayout: 'five' | 'expanded', streetLay
     ...legacyShibuya,
     scramble: {
       ...legacyShibuya.scramble!,
-      // The fifth marking runs diagonally across the middle of the intersection.
-      crosswalks: layout.crosswalks.map((mark, index) => index === 4 ? { ...mark, centralDetourWidth: 3 } : mark),
+      crosswalks: layout.crosswalks.map(mark => ({ ...mark, centralDetourWidth: 3 })),
     },
     roadMarkings: 'shibuya',
     forecourtRouting: true,

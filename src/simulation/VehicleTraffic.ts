@@ -194,6 +194,10 @@ export class VehicleTraffic {
     return this.lanes.some(lane => lane.queue.some(car => car.entered && car.distance - HALF_LENGTH < lane.lane.clear));
   }
 
+  blocksWalker(id: number, x: number, z: number, tx: number, tz: number): boolean {
+    return this.blocksPedestrian(x, z, tx, tz, this.agents.scale[id]);
+  }
+
   blocksPedestrian(x: number, z: number, tx: number, tz: number, personScale: number): boolean {
     for (const lane of this.lanes) if (lane.blocksPedestrian(x, z, tx, tz, personScale)) return true;
     return false;

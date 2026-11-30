@@ -81,7 +81,7 @@ export class CrossingExits {
 
   /** Compare reachable distances from the signal-change position. The original
    * trip, entry side and queue density do not affect which sidewalk is nearest. */
-  choose(x: number, z: number, radius: number, out: Point2, firstWaypoint: Point2, requiredSide?: number): boolean {
+  choose(x: number, z: number, radius: number, out: Point2, firstWaypoint: Point2, requiredSide?: number, detourMark?: number): boolean {
     const inset = radius + 0.01; // Keep the chosen landing inside after Float32 integration.
     let count = 0, nearest = 0;
     const add = (px: number, pz: number) => {
@@ -111,7 +111,7 @@ export class CrossingExits {
     const closest = this.candidates[nearest];
     if (closest && (requiredSide === undefined || this.sidewalkAt(closest.x, closest.z) === requiredSide)
       && this.nav.scramble!.isSidewalk(closest.x, closest.z, radius)
-      && this.nav.lineOfSight(x, z, closest.x, closest.z, radius, true)) {
+      && this.nav.lineOfSight(x, z, closest.x, closest.z, radius, true, detourMark)) {
       out.x = firstWaypoint.x = closest.x;
       out.z = firstWaypoint.z = closest.z;
       return true;
@@ -123,12 +123,12 @@ export class CrossingExits {
       if (requiredSide !== undefined && this.sidewalkAt(c.x, c.z) !== requiredSide) continue;
       if (!this.nav.scramble!.isSidewalk(c.x, c.z, radius)) continue;
       let distance = c.distance;
-      if (this.nav.lineOfSight(x, z, c.x, c.z, radius, true)) {
+      if (this.nav.lineOfSight(x, z, c.x, c.z, radius, true, detourMark)) {
         this.intermediate.x = c.x; this.intermediate.z = c.z;
       } else {
-        if (!searched) { hasTree = this.exploreCrossing(x, z, radius); searched = true; }
+        if (!searched) { hasTree = this.exploreCrossing(x, z, radius, detourMark); searched = true; }
         if (!hasTree) continue;
-        distance = this.routeToLanding(x, z, radius, c.x, c.z, this.intermediate);
+        distance = this.routeToLanding(x, z, radius, c.x, c.z, this.intermediate, detourMark);
       }
       if (distance < best) {
         best = distance; out.x = c.x; out.z = c.z;
@@ -140,7 +140,7 @@ export class CrossingExits {
 
   /** In a packed approach, look farther along the same bank. A clear landing
    * behind a solid queue is less useful than a gap visible all the way in. */
-  private crowdedLanding(x: number, z: number, radius: number, side: number, landingX: number, landingZ: number, out: Point2): boolean {
+  private crowdedLanding(x: number, z: number, radius: number, side: number, landingX: number, landingZ: number, out: Point2, detourMark?: number): boolean {
     const occupiedCell = this.grid.cellAt(x, z);
     if (this.grid.counts[occupiedCell] < 6) return false;
     let best = Infinity, chosen: Landing | undefined;
@@ -149,7 +149,7 @@ export class CrossingExits {
       const shift = Math.hypot(landing.x - landingX, landing.z - landingZ);
       if (shift <= 0.2 || shift > 12) continue;
       const dx = landing.x - x, dz = landing.z - z, distance = Math.hypot(dx, dz);
-      if (!distance || !this.nav.lineOfSight(x, z, landing.x, landing.z, radius, true)) continue;
+      if (!distance || !this.nav.lineOfSight(x, z, landing.x, landing.z, radius, true, detourMark)) continue;
       let samples = 0, occupants = 0, peak = 0;
       // Include the first stride on the sidewalk as well as the way to the curb.
       for (let d = 0.65; d <= distance + 1.2; d += 0.75) {
@@ -168,9 +168,9 @@ export class CrossingExits {
   }
 
   /** Look across the same exit mouth for a less obstructed path inland. */
-  reselect(x: number, z: number, radius: number, landingX: number, landingZ: number, out: Point2): boolean {
+  reselect(x: number, z: number, radius: number, landingX: number, landingZ: number, out: Point2, detourMark?: number): boolean {
     const side = this.sidewalkAt(landingX, landingZ);
-    if (this.crowdedLanding(x, z, radius, side, landingX, landingZ, out)) return true;
+    if (this.crowdedLanding(x, z, radius, side, landingX, landingZ, out, detourMark)) return true;
     // At the chosen curb, try a short step inland before seeking a landing farther along it.
     const polygon = this.sidewalks?.[side];
     if (polygon?.nearest(x, z, 1.2, this.curb)) {
@@ -179,7 +179,7 @@ export class CrossingExits {
       const px = x + this.curb.x * travel, pz = z + this.curb.z * travel;
       // A failed attempt at this same patch of sidewalk should reopen the other landing choices.
       if (Math.hypot(px - landingX, pz - landingZ) > 0.05 && polygon.contains(px, pz, radius)
-        && this.nav.lineOfSight(x, z, px, pz, radius, true)) {
+        && this.nav.lineOfSight(x, z, px, pz, radius, true, detourMark)) {
         out.x = px; out.z = pz;
         return true;
       }
@@ -193,7 +193,7 @@ export class CrossingExits {
       const approach = Math.min(distance, 1.6) / Math.max(distance, 0.001);
       const ahead = this.grid.cellAt(x + dx * approach, z + dz * approach);
       const score = distance + shift * 0.15 + this.grid.counts[landing.cell] * 0.75 + this.grid.counts[ahead] * 0.4;
-      if (score < best && this.nav.lineOfSight(x, z, landing.x, landing.z, radius, true)
+      if (score < best && this.nav.lineOfSight(x, z, landing.x, landing.z, radius, true, detourMark)
         && (!this.nav.urban || this.nav.urban.sidewalks.lineInside(landingX, landingZ, landing.x, landing.z, radius))) {
         best = score; chosen = landing;
       }
@@ -205,29 +205,29 @@ export class CrossingExits {
 
   /** Avoidance may push someone around a corner of the painted surface. Find a
    * visible point on the route around that corner, retaining their chosen exit. */
-  waypoint(x: number, z: number, radius: number, landingX: number, landingZ: number, out: Point2): boolean {
-    if (this.nav.lineOfSight(x, z, landingX, landingZ, radius, true)) {
+  waypoint(x: number, z: number, radius: number, landingX: number, landingZ: number, out: Point2, detourMark?: number): boolean {
+    if (this.nav.lineOfSight(x, z, landingX, landingZ, radius, true, detourMark)) {
       out.x = landingX; out.z = landingZ; return true;
     }
-    return this.exploreCrossing(x, z, radius) && Number.isFinite(this.routeToLanding(x, z, radius, landingX, landingZ, out));
+    return this.exploreCrossing(x, z, radius, detourMark) && Number.isFinite(this.routeToLanding(x, z, radius, landingX, landingZ, out, detourMark));
   }
 
   /** After passing someone the old route may no longer be legal. Keep the
    * destination bank, but allow a different approach and landing on that bank. */
-  recoverLanding(x: number, z: number, radius: number, oldX: number, oldZ: number, landing: Point2, waypoint: Point2): boolean {
+  recoverLanding(x: number, z: number, radius: number, oldX: number, oldZ: number, landing: Point2, waypoint: Point2, detourMark?: number): boolean {
     landing.x = oldX; landing.z = oldZ;
-    if (this.waypoint(x, z, radius, oldX, oldZ, waypoint)) return true;
-    if (this.reselect(x, z, radius, oldX, oldZ, landing)) {
+    if (this.waypoint(x, z, radius, oldX, oldZ, waypoint, detourMark)) return true;
+    if (this.reselect(x, z, radius, oldX, oldZ, landing, detourMark)) {
       waypoint.x = landing.x; waypoint.z = landing.z;
       return true;
     }
     const bank = this.sidewalkAt(oldX, oldZ);
-    return bank >= 0 && this.choose(x, z, radius, landing, waypoint, bank);
+    return bank >= 0 && this.choose(x, z, radius, landing, waypoint, bank, detourMark);
   }
 
   /** Build one road-only search tree, shared by every landing considered in this decision. */
-  private exploreCrossing(x: number, z: number, radius: number): boolean {
-    const nav = this.nav, start = nav.nearestVisibleCell(x, z, radius);
+  private exploreCrossing(x: number, z: number, radius: number, detourMark?: number): boolean {
+    const nav = this.nav, start = nav.nearestVisibleCell(x, z, radius, detourMark);
     if (start < 0) return false;
     const size = nav.walkable.length;
     this.search ??= { parent: new Int32Array(size), depth: new Uint32Array(size), queue: new Int32Array(size) };
@@ -251,7 +251,7 @@ export class CrossingExits {
     return true;
   }
 
-  private routeToLanding(x: number, z: number, radius: number, landingX: number, landingZ: number, out: Point2): number {
+  private routeToLanding(x: number, z: number, radius: number, landingX: number, landingZ: number, out: Point2, detourMark?: number): number {
     const nav = this.nav, { parent, depth } = this.search!;
     const { minX, minZ } = nav.scenario.bounds;
     const goal = nav.cellAt(landingX, landingZ), cx = goal % nav.columns, cz = Math.floor(goal / nav.columns);
@@ -263,7 +263,7 @@ export class CrossingExits {
         if (parent[cell] < 0) continue;
         const px = minX + (nx + 0.5) * nav.cellSize, pz = minZ + (nz + 0.5) * nav.cellSize;
         const cost = depth[cell] * nav.cellSize + Math.hypot(landingX - px, landingZ - pz);
-        if (cost < best && nav.lineOfSight(px, pz, landingX, landingZ, radius, true)) {
+        if (cost < best && nav.lineOfSight(px, pz, landingX, landingZ, radius, true, detourMark)) {
           best = cost; approach = cell;
         }
       }
@@ -272,7 +272,7 @@ export class CrossingExits {
     for (let cell = approach; ; cell = parent[cell]) {
       const px = minX + (cell % nav.columns + 0.5) * nav.cellSize;
       const pz = minZ + (Math.floor(cell / nav.columns) + 0.5) * nav.cellSize;
-      if (nav.lineOfSight(x, z, px, pz, radius, true)) {
+      if (nav.lineOfSight(x, z, px, pz, radius, true, detourMark)) {
         out.x = px; out.z = pz;
         return Math.hypot(px - x, pz - z) + best - depth[cell] * nav.cellSize;
       }

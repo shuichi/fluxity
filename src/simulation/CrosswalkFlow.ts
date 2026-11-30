@@ -1,9 +1,11 @@
 import { Random } from '../math/random';
+import { crossingLength, CROSSING_BODY_CLEARANCE } from './ScrambleGeometry';
 import type { Point2, Scenario } from '../types';
 import type { AgentData } from './AgentData';
 import { CrossingTraffic } from './CrossingTraffic';
-import { DiagonalDetours } from './DiagonalDetours';
+import { CrossingDetours } from './CrossingDetours';
 import type { Direction, Navigation } from './Navigation';
+import type { VehicleTraffic } from './VehicleTraffic';
 
 type Marking = NonNullable<Scenario['scramble']>['crosswalks'][number];
 interface Track {
@@ -14,12 +16,11 @@ interface GroupTrack { center: number; members: number }
 interface Crossing {
   markIndex: number; from: Point2; ux: number; uz: number; length: number; width: number; tracks: Track[];
   forward: number; reverse: number;
-  detours?: DiagonalDetours;
+  detours?: CrossingDetours;
   forwardGroups: Map<number, GroupTrack>; reverseGroups: Map<number, GroupTrack>;
 }
 const APPROACH = 12; // Begin spreading across the mouth while still on the sidewalk.
 export const FRONT_ROW_DEPTH = 1.6;
-const BODY_CLEARANCE = 0.34;
 const NO_CROSSING = -32768;
 const ENTRY_SAMPLES = [-1.5, 1.5, 4.5, 7.5] as const;
 
@@ -44,11 +45,19 @@ export class CrosswalkFlow {
   private readonly selected: Track[];
   private readonly groups: Int32Array;
   private readonly traffic?: CrossingTraffic;
+  private readonly outsidePlans = new Map<number, Float32Array>();
+  private waypointSnapshot?: Float32Array;
+
+  private readonly setOutsidePlan = (id: number, pair?: Float32Array): void => {
+    if (pair) this.outsidePlans.set(id, pair);
+    else this.outsidePlans.delete(id);
+    this.waypointSnapshot = undefined;
+  };
   /** Counts committed entries whose track changed because of measured traffic. */
   densityDiversions = 0;
 
   constructor(private readonly nav: Navigation, count: number, private readonly seed: number,
-    private readonly densityGuidance = false, centralDetours = false) {
+    private readonly densityGuidance = false, centralDetours = false, vehicles?: VehicleTraffic) {
     this.midlines = new Int16Array(nav.walkable.length);
     this.nearby = new Uint8Array(nav.walkable.length);
     this.crossings = nav.scenario.scramble!.crosswalks.map((mark, i) => this.buildCrossing(mark, i)).filter(c => c !== undefined);
@@ -66,8 +75,8 @@ export class CrosswalkFlow {
       });
       if (centralDetours && nav.urban) for (const crossing of this.crossings) {
         const mark = nav.scenario.scramble!.crosswalks[crossing.markIndex];
-        if (mark.centralDetourWidth) crossing.detours = new DiagonalDetours(nav.urban, this.traffic,
-          mark.from, mark.to, mark.width, mark.centralDetourWidth, seed, count);
+        if (mark.centralDetourWidth) crossing.detours = new CrossingDetours(nav.urban, this.traffic,
+          mark.from, mark.to, mark.width, mark.centralDetourWidth, seed, count, crossing.markIndex, this.setOutsidePlan, vehicles);
       }
     }
     const { minX, minZ } = nav.scenario.bounds;
@@ -86,11 +95,11 @@ export class CrosswalkFlow {
     }
   }
 
-  private buildCrossing({ from, to, width }: Marking, markIndex: number): Crossing | undefined {
-    const length = Math.hypot(to.x - from.x, to.z - from.z);
-    if (!(length > 0 && width >= 2 * BODY_CLEARANCE && Number.isFinite(length + width))) return;
+  private buildCrossing(mark: Marking, markIndex: number): Crossing | undefined {
+    const { from, to, width } = mark, length = crossingLength(mark);
+    if (!length) return;
     const ux = (to.x - from.x) / length, uz = (to.z - from.z) / length;
-    const tracks: Track[] = [], span = Math.max(0, width - 2 * (BODY_CLEARANCE + 0.12));
+    const tracks: Track[] = [], span = Math.max(0, width - 2 * (CROSSING_BODY_CLEARANCE + 0.12));
     const count = Math.max(1, Math.ceil(span / 0.55) + 1);
     for (let k = 0; k < count; k++) {
       const offset = count === 1 ? 0 : span * (k / (count - 1) - 0.5);
@@ -99,12 +108,12 @@ export class CrosswalkFlow {
       const landing = (sign: number): number => {
         for (let a = length / 2; a >= 0 && a <= length; a += sign * 0.4) {
           const px = x + a * ux, pz = z + a * uz;
-          if (this.nav.scramble!.isSidewalk(px, pz, BODY_CLEARANCE)) return a;
+          if (this.nav.scramble!.isSidewalk(px, pz, CROSSING_BODY_CLEARANCE)) return a;
         }
         return NaN;
       };
       const start = landing(-1), end = landing(1);
-      if (start < end && this.nav.lineOfSight(x + start * ux, z + start * uz, x + end * ux, z + end * uz, BODY_CLEARANCE)) {
+      if (start < end && this.nav.lineOfSight(x + start * ux, z + start * uz, x + end * ux, z + end * uz, CROSSING_BODY_CLEARANCE)) {
         tracks.push({ offset, start, end,
           startPoint: { x: x + start * ux, z: z + start * uz }, endPoint: { x: x + end * ux, z: z + end * uz },
           forwardCost: 0, reverseCost: 0 });
@@ -144,9 +153,32 @@ export class CrosswalkFlow {
   /** Metres along the marking's fixed lateral axis, independent of the trip direction. */
   trackOffset(id: number): number | undefined { return this.active[id] ? this.selected[id].offset : undefined; }
 
-  usingCentralDetour(id: number): boolean {
+  outsideDetourMark(id: number): number {
     const route = this.active[id];
-    return !!route && !!this.crossings[Math.abs(route) - 1].detours?.usingOutsideRoute(id);
+    if (!route) return -1;
+    const crossing = this.crossings[Math.abs(route) - 1];
+    return crossing.detours?.usingOutsideRoute(id) ? crossing.markIndex : -1;
+  }
+
+  usingCentralDetour(id: number): boolean { return this.outsidePlans.has(id); }
+
+  returnFromBlockedDetour(id: number): void {
+    const route = this.active[id];
+    if (route) this.crossings[Math.abs(route) - 1].detours?.returnToPaint(id);
+  }
+
+  /** Pairs of world-space waypoints in trip order, sorted by pedestrian slot.
+   * The worker can reuse this snapshot until an outside path is selected or cleared. */
+  crossingWaypoints(): Float32Array {
+    if (!this.waypointSnapshot) {
+      const data = new Float32Array(this.outsidePlans.size * 4);
+      let offset = 0;
+      for (const id of [...this.outsidePlans.keys()].sort((a, b) => a - b)) {
+        data.set(this.outsidePlans.get(id)!, offset); offset += 4;
+      }
+      this.waypointSnapshot = data;
+    }
+    return this.waypointSnapshot;
   }
 
   /** The intended crossing before a walker joins the queue, including its travel direction. */

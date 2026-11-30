@@ -411,7 +411,7 @@ export class WebGPURenderer {
       pass.drawIndexed(this.environment.indexCount);
       drawCalls++; triangles += this.environment.indexCount / 3;
     }
-    if (options.overlays?.influence || options.overlays?.grid || options.overlays?.waypoints) {
+    if (options.overlays?.influence || options.overlays?.grid || options.overlays?.waypoints || options.overlays?.crossingWaypoints?.length) {
       pass.setPipeline(this.overlayPipeline);
       const drawn = this.overlays.draw(pass, options.overlays);
       drawCalls += drawn.drawCalls; triangles += drawn.triangles;

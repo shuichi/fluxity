@@ -2,13 +2,16 @@ import { Random } from '../math/random';
 import type { Point2 } from '../types';
 import type { CrossingTraffic } from './CrossingTraffic';
 import type { UrbanGeometry } from './UrbanGeometry';
+import type { VehicleTraffic } from './VehicleTraffic';
 
 interface Route {
   start: number; across: number;
   first: number; second: number; via: number;
   end: number; track: number;
-  outside: boolean;
+  outside: boolean; returning: boolean;
 }
+
+const RETURN_STEPS = [[0.8, 0.45], [0.8, 0], [0.8, -0.45], [0.2, 0.8], [0.2, -0.8], [0, 0.8], [0, -0.8]] as const;
 
 function interpolate(from: number, to: number, fraction: number): number {
   return from + (to - from) * fraction * fraction * (3 - 2 * fraction);
@@ -24,8 +27,8 @@ function offsetAt(route: Route, progress: number): number {
   return route.track;
 }
 
-/** Local routing inside an authored diagonal crossing. Progress is in metres from the trip's entry end. */
-export class DiagonalDetours {
+/** Local routing inside a marked crossing. Progress is in metres from the trip's entry end. */
+export class CrossingDetours {
   private readonly routes: (Route | undefined)[];
   private readonly reviewAt: Float32Array;
   private readonly length: number;
@@ -34,18 +37,70 @@ export class DiagonalDetours {
 
   constructor(private readonly geometry: UrbanGeometry, private readonly traffic: CrossingTraffic,
     private readonly from: Point2, to: Point2, private readonly width: number, private readonly extra: number,
-    private readonly seed: number, count: number) {
+    private readonly seed: number, count: number, private readonly markIndex: number,
+    private readonly onOutsideRoute: (id: number, waypoints?: Float32Array) => void,
+    private readonly vehicles?: VehicleTraffic) {
     this.length = Math.hypot(to.x - from.x, to.z - from.z);
     this.ux = (to.x - from.x) / this.length; this.uz = (to.z - from.z) / this.length;
     this.routes = new Array(count);
     this.reviewAt = new Float32Array(count);
   }
 
-  reset(id: number): void { this.routes[id] = undefined; this.reviewAt[id] = 0; }
+  reset(id: number): void {
+    const route = this.routes[id];
+    if (route?.outside && !route.returning) this.onOutsideRoute(id);
+    this.routes[id] = undefined; this.reviewAt[id] = 0;
+  }
+
+  private waypoints(route: Route, sign: number, radius: number): Float32Array {
+    const pair = new Float32Array(4);
+    for (const [i, progress] of [route.first, route.second].entries()) {
+      const along = sign > 0 ? progress : this.length - progress;
+      const across = this.lateral(route, progress, radius);
+      pair[2 * i] = this.from.x + along * this.ux + across * this.uz;
+      pair[2 * i + 1] = this.from.z + along * this.uz - across * this.ux;
+    }
+    return pair;
+  }
 
   usingOutsideRoute(id: number): boolean { return this.routes[id]?.outside ?? false; }
 
-  private cost(route: Route, sign: number, radius: number) {
+  /** Remove the abandoned pair from the overlay but retain the assigned
+   * crossing's surface until the whole body is back inside the paint. */
+  returnToPaint(id: number): void {
+    const route = this.routes[id];
+    if (!route?.outside || route.returning) return;
+    route.returning = true;
+    this.onOutsideRoute(id);
+  }
+
+  private guideReturn(id: number, route: Route, sign: number, across: number, x: number, z: number,
+    radius: number, direction: Point2): boolean {
+    if (this.geometry.isWalkable(x, z, radius)) {
+      this.reset(id); this.reviewAt[id] = Infinity; return false;
+    }
+    const inward = Math.sign(route.track - across);
+    // Step back toward the stripe, skirting a stopped bumper if it blocks the direct return.
+    for (const [side, ahead] of RETURN_STEPS) {
+      const dx = inward * side * this.uz + sign * ahead * this.ux;
+      const dz = -inward * side * this.ux + sign * ahead * this.uz;
+      if (!this.geometry.detourLine(this.markIndex, x, z, x + dx, z + dz, radius)
+        || this.vehicles?.blocksWalker(id, x, z, x + dx, z + dz)) continue;
+      const length = Math.hypot(dx, dz);
+      if (length > 0) { direction.x = dx / length; direction.z = dz / length; return true; }
+    }
+    direction.x = direction.z = 0;
+    return true;
+  }
+
+  private lateral(route: Route, progress: number, radius: number): number {
+    const offset = offsetAt(route, progress);
+    if (Math.abs(route.via) <= this.width / 2) return offset;
+    const limit = this.geometry.detourOffsetLimit(this.markIndex, progress / this.length, radius);
+    return Math.min(limit, Math.max(-limit, offset));
+  }
+
+  private cost(id: number, route: Route, sign: number, radius: number) {
     const samples = Math.ceil((route.end - route.start) / 1.6);
     const stride = (route.end - route.start) / samples;
     let cost = 0, crowdDistance = 0, previousAcross = route.across;
@@ -53,11 +108,14 @@ export class DiagonalDetours {
     let x = this.from.x + along * this.ux + previousAcross * this.uz;
     let z = this.from.z + along * this.uz - previousAcross * this.ux;
     for (let i = 1; i <= samples; i++) {
-      const across = offsetAt(route, route.start + i * stride);
+      const across = this.lateral(route, route.start + i * stride, radius);
       along += sign * stride;
       const nx = this.from.x + along * this.ux + across * this.uz;
       const nz = this.from.z + along * this.uz - across * this.ux;
-      if (!this.geometry.detourLine(x, z, nx, nz, radius)) return { cost: Infinity, crowdDistance: 0 };
+      if (!this.geometry.detourLine(this.markIndex, x, z, nx, nz, radius) ||
+        (Math.abs(route.via) > this.width / 2 && this.vehicles?.blocksWalker(id, x, z, nx, nz))) {
+        return { cost: Infinity, crowdDistance: 0 };
+      }
       const length = Math.hypot(nx - x, nz - z);
       const crowd = this.traffic.cost((x + nx) / 2, (z + nz) / 2, (nx - x) / length, (nz - z) / length);
       const outside = Math.abs((previousAcross + across) / 2) > this.width / 2;
@@ -74,8 +132,8 @@ export class DiagonalDetours {
     if (random.next() >= 0.2) { this.reviewAt[id] = Infinity; return; }
     this.reviewAt[id] = progress + 2.4;
     const route: Route = { start: progress, across, first: this.length * random.range(0.41, 0.45),
-      second: this.length * random.range(0.55, 0.59), end: this.length * 0.80, track, via: track, outside: false };
-    const normal = this.cost(route, sign, radius);
+      second: this.length * random.range(0.55, 0.59), end: this.length * 0.80, track, via: track, outside: false, returning: false };
+    const normal = this.cost(id, route, sign, radius);
     if (!Number.isFinite(normal.cost) || normal.crowdDistance < 0.10 * (route.end - route.start)) return;
     const inner = this.width / 2 - radius - 0.15;
     const outer = this.width / 2 + Math.max(0, this.extra - radius - 0.20) * random.range(0.55, 0.90);
@@ -85,7 +143,7 @@ export class DiagonalDetours {
       // Keep companions within a few strides of their original position in the party.
       if (inGroup && Math.abs(offset - track) > 3) continue;
       route.via = offset;
-      const { cost } = this.cost(route, sign, radius);
+      const { cost } = this.cost(id, route, sign, radius);
       if (Math.abs(offset) > this.width / 2) {
         if (cost < bestOuter) { bestOuter = cost; outerOffset = offset; }
       } else if (cost < bestInner) { bestInner = cost; innerOffset = offset; }
@@ -107,19 +165,25 @@ export class DiagonalDetours {
         Math.abs(across) + radius > this.width / 2 || this.geometry.isSidewalk(x, z, radius)) return false;
       this.routes[id] = route = this.choose(id, generation, sign, progress, across, track, radius, inGroup);
       if (!route) return false;
+      if (route.outside) this.onOutsideRoute(id, this.waypoints(route, sign, radius));
     }
     if (progress >= route.end && this.geometry.isWalkable(x, z, radius)) {
-      this.routes[id] = undefined;
+      this.reset(id);
       return false;
     }
     const lookahead = 1.8;
-    const aimAcross = offsetAt(route, progress + lookahead), aimAlong = along + sign * lookahead;
+    const aimAcross = this.lateral(route, progress + lookahead, radius), aimAlong = along + sign * lookahead;
     let aimX = this.from.x + aimAlong * this.ux + aimAcross * this.uz;
     let aimZ = this.from.z + aimAlong * this.uz - aimAcross * this.ux;
-    if (!this.geometry.detourLine(x, z, aimX, aimZ, radius)) {
-      // A neighbor may push the walker to the tapered edge. Turn inward before advancing.
+    if (route.outside && !route.returning && this.vehicles?.blocksWalker(id, x, z, aimX, aimZ)) this.returnToPaint(id);
+    if (route.returning) return this.guideReturn(id, route, sign, across, x, z, radius, direction);
+    if (!this.geometry.detourLine(this.markIndex, x, z, aimX, aimZ, radius)) {
+      // A neighbor can displace someone beside the taper. Finish the detour
+      // when already safely back on the paint; otherwise turn inward to reach it.
       const inward = Math.sign(route.track - across);
-      if (!inward) return false;
+      if (!inward || this.geometry.isWalkable(x, z, radius)) {
+        this.reset(id); this.reviewAt[id] = Infinity; return false;
+      }
       aimX = x + inward * this.uz; aimZ = z - inward * this.ux;
     }
     const distance = Math.hypot(aimX - x, aimZ - z);

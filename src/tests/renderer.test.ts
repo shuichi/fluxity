@@ -157,4 +157,29 @@ describe('world-space navigation overlays', () => {
     overlays.clear();
     expect(destroy).toHaveBeenCalledTimes(3);
   });
+
+  it('draws the two selected points and an arrow in travel order, clearing the dynamic layer when the last detour ends', () => {
+    vi.stubGlobal('GPUBufferUsage', { VERTEX: 32, COPY_DST: 8 });
+    const writeBuffer = vi.fn((_buffer: GPUBuffer, _offset: number, _data: Float32Array) => {});
+    const overlays = new NavigationOverlays({ createBuffer: ({ size }: GPUBufferDescriptor) => ({ size, destroy() {} }),
+      queue: { writeBuffer } } as unknown as GPUDevice);
+    const pass = { draw: vi.fn(), setVertexBuffer: vi.fn() } as unknown as GPURenderPassEncoder;
+    const crossingWaypoints = new Float32Array([1, 2, 7, 2, -3, -4, -3, -10]);
+    const waypoints = { nodes: [{ x: 0, z: 0 }], edges: [] };
+    expect(overlays.draw(pass, { waypoints, crossingWaypoints })).toEqual({ drawCalls: 2, triangles: 18 });
+    const [staticGlyph, activeGlyphs] = writeBuffer.mock.calls.map(call => call[2]);
+    expect(staticGlyph[7]).toBe(0);
+    for (let i = 0; i < activeGlyphs.length; i += 10) expect(activeGlyphs[i + 7]).toBe(1);
+    // The first arrow points east. The second points north (-z).
+    expect([...activeGlyphs.slice(12, 14)]).toEqual([1.5, 0]);
+    expect([...activeGlyphs.slice(52, 54)]).toEqual([0, -1.5]);
+    for (const [index, x, z] of [[20, 1, 2], [30, 7, 2], [60, -3, -4], [70, -3, -10]]) {
+      expect(activeGlyphs[index] + activeGlyphs[index + 2] / 2).toBeCloseTo(x);
+      expect(activeGlyphs[index + 1] + activeGlyphs[index + 5] / 2).toBeCloseTo(z);
+    }
+    overlays.draw(pass, { waypoints, crossingWaypoints });
+    expect(writeBuffer).toHaveBeenCalledTimes(2);
+    expect(overlays.draw(pass, { waypoints, crossingWaypoints: new Float32Array(0) })).toEqual({ drawCalls: 1, triangles: 2 });
+    expect(writeBuffer).toHaveBeenCalledTimes(2);
+  });
 });

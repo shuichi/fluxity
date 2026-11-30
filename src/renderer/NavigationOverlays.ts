@@ -14,7 +14,7 @@ export const OVERLAY_VERTEX_LAYOUT: GPUVertexBufferLayout = {
   ],
 };
 // These glyph identifiers are also used by overlays.wgsl.
-const GRID = 0, FIELD_BORDER = 1, DENSITY = 2, EDGE = 3, NODE = 4;
+const GRID = 0, FIELD_BORDER = 1, DENSITY = 2, EDGE = 3, NODE = 4, ARROW = 5;
 
 function gridQuad(grid: GridLayout, glyph: number): number[] {
   const { minX, maxX, minZ, maxZ } = grid.bounds;
@@ -39,18 +39,41 @@ function influenceMap(field: InfluenceMap): Float32Array<ArrayBuffer> {
   return Float32Array.from(quads);
 }
 
+function link(quads: number[], x: number, z: number, tx: number, tz: number, crossing: boolean): void {
+  const dx = tx - x, dz = tz - z, length = Math.hypot(dx, dz);
+  if (!length) return;
+  const ux = dx / length, uz = dz / length, width = crossing ? 0.18 : 0.13;
+  const nx = -uz * width, nz = ux * width;
+  quads.push(x - nx, z - nz, dx, dz, 2 * nx, 2 * nz, EDGE, Number(crossing), 0, 0);
+  if (crossing) {
+    // Point from the first waypoint to the second, regardless of the trip direction.
+    const cx = (x + tx) / 2, cz = (z + tz) / 2;
+    quads.push(cx - 0.75 * ux + 0.58 * uz, cz - 0.75 * uz - 0.58 * ux,
+      1.5 * ux, 1.5 * uz, -1.16 * uz, 1.16 * ux, ARROW, 1, 0, 0);
+  }
+}
+
+function node(quads: number[], x: number, z: number, crossing: boolean): void {
+  const radius = crossing ? 0.54 : 0.46;
+  quads.push(x - radius, z - radius, 2 * radius, 0, 0, 2 * radius, NODE, Number(crossing), 0, 0);
+}
+
 function waypointGraph(graph: WaypointNetwork): Float32Array<ArrayBuffer> {
   const quads: number[] = [];
   for (const [from, to] of graph.edges) {
     const a = graph.nodes[from], b = graph.nodes[to];
-    const dx = b.x - a.x, dz = b.z - a.z;
-    const length = Math.hypot(dx, dz);
-    if (!length) continue;
-    const nx = -dz / length * 0.13, nz = dx / length * 0.13;
-    quads.push(a.x - nx, a.z - nz, dx, dz, 2 * nx, 2 * nz, EDGE, 0, 0, 0);
+    link(quads, a.x, a.z, b.x, b.z, false);
   }
-  for (const { x, z } of graph.nodes) {
-    quads.push(x - 0.46, z - 0.46, 0.92, 0, 0, 0.92, NODE, 0, 0, 0);
+  for (const { x, z } of graph.nodes) node(quads, x, z, false);
+  return Float32Array.from(quads);
+}
+
+function crossingWaypoints(points: Float32Array): Float32Array<ArrayBuffer> {
+  const quads: number[] = [];
+  for (let i = 0; i < points.length; i += 4) {
+    const x = points[i], z = points[i + 1], tx = points[i + 2], tz = points[i + 3];
+    link(quads, x, z, tx, tz, true);
+    node(quads, x, z, true); node(quads, tx, tz, true);
   }
   return Float32Array.from(quads);
 }
@@ -96,22 +119,25 @@ export class NavigationOverlays {
   private readonly grid: Layer<GridLayout>;
   private readonly field: Layer<InfluenceMap>;
   private readonly graph: Layer<WaypointNetwork>;
+  private readonly crossing: Layer<Float32Array>;
 
   constructor(device: GPUDevice) {
     this.grid = new Layer(device, 'Uniform grid boundaries', uniformGrid);
     this.field = new Layer(device, 'Influence density and flow', influenceMap);
     this.graph = new Layer(device, 'Waypoint network', waypointGraph);
+    this.crossing = new Layer(device, 'Active crossing waypoints', crossingWaypoints);
   }
 
   draw(pass: GPURenderPassEncoder, data: OverlayData) {
     const field = this.field.draw(pass, data.influence);
     const grid = this.grid.draw(pass, data.grid);
     const graph = this.graph.draw(pass, data.waypoints);
-    return { drawCalls: Number(field > 0) + Number(grid > 0) + Number(graph > 0),
-      triangles: 2 * (field + grid + graph) };
+    const crossing = this.crossing.draw(pass, data.crossingWaypoints);
+    return { drawCalls: Number(field > 0) + Number(grid > 0) + Number(graph > 0) + Number(crossing > 0),
+      triangles: 2 * (field + grid + graph + crossing) };
   }
 
   clear(): void {
-    this.field.clear(); this.grid.clear(); this.graph.clear();
+    this.field.clear(); this.grid.clear(); this.graph.clear(); this.crossing.clear();
   }
 }

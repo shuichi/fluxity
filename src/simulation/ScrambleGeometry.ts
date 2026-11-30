@@ -3,6 +3,14 @@ import type { Direction } from './Navigation';
 
 interface Corridor { x: number; z: number; ux: number; uz: number; length: number; halfWidth: number }
 
+export const CROSSING_BODY_CLEARANCE = 0.34;
+
+/** Segment length of a marking wide enough for a pedestrian track. */
+export function crossingLength(mark: NonNullable<Scenario['scramble']>['crosswalks'][number]): number {
+  const length = Math.hypot(mark.to.x - mark.from.x, mark.to.z - mark.from.z);
+  return length > 0 && mark.width >= 2 * CROSSING_BODY_CLEARANCE && Number.isFinite(length + mark.width) ? length : 0;
+}
+
 /** Shared sidewalk/crosswalk boundary; steering and pathfinding use the same painted corridors. */
 export class ScrambleGeometry {
   readonly halfWidth: number;

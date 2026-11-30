@@ -216,9 +216,9 @@ export class Navigation {
     return this.walkable[next] && this.connected(cell, dx, dz) ? next : -1;
   }
   /** Slab test prevents steering straight through obstacles, including diagonally through corners. */
-  lineOfSight(x: number, z: number, tx: number, tz: number, radius = this.clearance, crossingManeuver = false): boolean {
+  lineOfSight(x: number, z: number, tx: number, tz: number, radius = this.clearance, crossingManeuver = false, detourMark?: number): boolean {
     if (this.urban && crossingManeuver && !this.urban.isWalkable(x, z, radius)) {
-      if (!this.urban.crossingLine(x, z, tx, tz, radius)) return false;
+      if (!this.urban.crossingLine(x, z, tx, tz, radius, detourMark)) return false;
     } else if (this.scramble && !this.scramble.lineWalkable(x, z, tx, tz, radius)) return false;
     const dx = tx - x, dz = tz - z;
     for (const obstacle of this.scenario.obstacles) {
@@ -277,7 +277,7 @@ export class Navigation {
     result.z = length > 1e-5 ? dz / length : 0;
   }
   /** Nearest ordinary routing cell visible from the road, including a bounded crossing maneuver. */
-  nearestVisibleCell(x: number, z: number, radius: number): number {
+  nearestVisibleCell(x: number, z: number, radius: number, detourMark?: number): number {
     const cell = this.cellAt(x, z);
     const cx = cell % this.columns, cz = Math.floor(cell / this.columns);
     let best = Infinity, chosen = -1;
@@ -291,7 +291,7 @@ export class Navigation {
       const px = this.scenario.bounds.minX + (nx + 0.5) * this.cellSize;
       const pz = this.scenario.bounds.minZ + (nz + 0.5) * this.cellSize;
       const distance = (px - x) ** 2 + (pz - z) ** 2;
-      if (distance < best && this.isFree(px, pz, radius) && this.lineOfSight(x, z, px, pz, radius, true)) {
+      if (distance < best && this.isFree(px, pz, radius) && this.lineOfSight(x, z, px, pz, radius, true, detourMark)) {
         best = distance; chosen = next;
       }
     };
