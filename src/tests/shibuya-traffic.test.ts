@@ -148,13 +148,14 @@ it('reaches the far curb when cars queue before or after the north crossing deto
 });
 
 const shoulders = shibuya.scramble!.crosswalks.flatMap((mark, index) => [-1, 1].map(side => ({ index, mark, side })));
-it.each(shoulders)('holds cars until a pedestrian clears side $side of crossing $index', ({ mark, side }) => {
+it.each(shoulders)('holds cars until a pedestrian clears side $side of crossing $index', ({ mark, index, side }) => {
   const sim = new Simulation({ ...DEFAULT_CONFIG, count: 1, crowdPreset: 'none', signalMode: 'pedestrian', walkingSpeed: 0 });
   const dx = mark.to.x - mark.from.x, dz = mark.to.z - mark.from.z;
   const offset = side * (mark.width / 2 + 2) / Math.hypot(dx, dz);
   const a = sim.agents;
-  a.current.x[0] = mark.from.x + dx / 2 + offset * dz;
-  a.current.z[0] = mark.from.z + dz / 2 - offset * dx;
+  const fraction = index === 1 && side < 0 ? 0.7 : 0.5; // Beyond the terminal island on the south shoulder.
+  a.current.x[0] = mark.from.x + dx * fraction + offset * dz;
+  a.current.z[0] = mark.from.z + dz * fraction - offset * dx;
   a.current.vx[0] = a.current.vz[0] = 0;
   const urban = sim.navigation.urban!, radius = a.radius[0] + 0.015;
   expect(urban.needsDetourClearance(a.current.x[0], a.current.z[0], radius)).toBe(true);

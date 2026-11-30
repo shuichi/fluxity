@@ -1,17 +1,29 @@
 import { describe, expect, it } from 'vitest';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import detourMap from '../scenarios/data/scramble-detours.json';
 import { DEFAULT_CONFIG, type Point2, type Polygon2, type Scenario, type UrbanMap } from '../types';
 import { Navigation } from '../simulation/Navigation';
 import { PolygonRegion, UrbanGeometry } from '../simulation/UrbanGeometry';
 import { Simulation } from '../simulation/Simulation';
 import { shibuya } from '../scenarios/shibuya';
 
-it('rejects a central detour containing a traffic island even if its perimeter is on the road', () => {
-  const map = shibuya.urbanMap!, middle = { x: 4.5, z: 0.5 };
-  const roadIndex = map.roads.findIndex(p => new PolygonRegion([p]).contains(middle.x, middle.z));
-  expect(roadIndex).toBeGreaterThanOrEqual(0);
-  const island = [{ x: 4, z: 0 }, { x: 5, z: 0 }, { x: 5, z: 1 }, { x: 4, z: 1 }];
-  const roads = map.roads.map((p, i) => i === roadIndex ? { rings: [...p.rings, island] } : p);
-  expect(() => new UrbanGeometry({ ...shibuya, urbanMap: { ...map, roads } })).toThrow('mapped carriageway');
+it('uses the bounded intersection for road detours and preserves the mapped traffic island', () => {
+  const urban = new UrbanGeometry(shibuya), radius = 0.3;
+  for (const [file, hash] of Object.entries(detourMap.sources)) {
+    expect(createHash('sha256').update(readFileSync(new URL('../../' + file, import.meta.url))).digest('hex')).toBe(hash);
+  }
+  // From the west marking into the open middle, well past its ordinary passing margin.
+  expect(urban.lineWalkable(-27, 0, -12, 0, radius)).toBe(false);
+  expect(urban.detourLine(-27, 0, -12, 0, radius)).toBe(true);
+  expect(urban.occupiesCrossing(-12, 0, radius)).toBe(true);
+  const result = { x: 0, z: 0 };
+  urban.constrain(-27, 0, -12, 0, radius, false, result);
+  expect(result.x).toBeLessThan(-23);
+  urban.constrain(-27, 0, -12, 0, radius, false, result, false, true);
+  expect(result).toEqual({ x: -12, z: 0 });
+  expect(urban.detourLine(-10, 21, -10, 25, radius)).toBe(false);
+  expect(urban.detourLine(-12, 0, -50, 0, radius)).toBe(false);
 });
 
 it('rejoins the trip field after avoidance carries part or all of a walker beyond a painted edge', () => {
@@ -36,8 +48,8 @@ it('rejoins the trip field after avoidance carries part or all of a walker beyon
     expect(urban.isWalkable(position.x, position.z, radius)).toBe(true);
   }
   const outside = { x: 1, z: 1 }, goal = nav.goals[54];
-  expect(urban.canPassOnCrossing(-33, -11, 0.26)).toBe(false);
-  nav.direction(-33, -11, 54, goal.x, goal.z, outside, 0.26);
+  expect(urban.canPassOnCrossing(-40, 0, 0.26)).toBe(false);
+  nav.direction(-40, 0, 54, goal.x, goal.z, outside, 0.26);
   expect(outside).toEqual({ x: 0, z: 0 });
 });
 

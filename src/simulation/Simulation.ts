@@ -1,5 +1,5 @@
 import { DEFAULT_CONFIG, FIXED_DT, MAX_AGENTS, SNAPSHOT_STRIDE } from '../types';
-import type { Scenario, SignalState, SimulationConfig, SimulationSettings } from '../types';
+import type { Point2, Scenario, SignalState, SimulationConfig, SimulationSettings } from '../types';
 import { Random } from '../math/random';
 import { getScenario } from '../scenarios';
 import { AgentData } from './AgentData';
@@ -57,7 +57,7 @@ export class Simulation {
   readonly activities?: ShibuyaActivities;
   private readonly enhancedCrossing: boolean;
   private readonly encounterContext = {
-    reciprocal: false, detourMark: -1, speedLimit: 0, dt: FIXED_DT, stationary: undefined as Uint8Array | undefined,
+    reciprocal: false, roadAccess: false, speedLimit: 0, dt: FIXED_DT, stationary: undefined as Uint8Array | undefined,
   };
   private readonly traffic: TrafficSignal | undefined;
   private readonly vehicles?: VehicleTraffic;
@@ -363,6 +363,15 @@ export class Simulation {
 
   private readonly eligibleForDispersal = (id: number): boolean => !this.intentionalWait[id];
 
+  private needsRoadToFinish(id: number, radius: number, landing: Point2): boolean {
+    const x = this.agents.current.x[id], z = this.agents.current.z[id];
+    // A runner displaced onto a neighboring stripe can otherwise be routed back
+    // to the shared entry curb to reach their stripe. Check the direct road leg.
+    return this.enhancedCrossing && !this.navigation.lineOfSight(x, z, landing.x, landing.z, radius, true, false)
+      && !!this.navigation.urban?.detourLine(x, z, landing.x, landing.z, radius)
+      && !this.vehicles?.blocksWalker(id, x, z, landing.x, landing.z);
+  }
+
   step(dt = FIXED_DT): void {
     if (!Number.isFinite(dt) || dt <= 0 || dt > 0.1) throw new RangeError('Simulation step must be between 0 and 0.1 seconds.');
     const a = this.agents, read = a.current;
@@ -370,6 +379,8 @@ export class Simulation {
     const scramble = this.navigation.scramble;
     const pedestrian = this.signal?.pedestrian;
     const crossingClosed = pedestrian === 'red' || pedestrian === 'flashingGreen';
+    const greenRemaining = this.signal?.remaining;
+    const greenEnding = pedestrian === 'green' && greenRemaining != null && greenRemaining <= 6;
     this.signalQueue?.beginStep();
     this.grid.rebuild(read.x, read.z, a.count);
     const activities = this.activities;
@@ -436,12 +447,16 @@ export class Simulation {
       if (!onOrdinaryTrip) queue?.reset(i);
       const staging = !heldRoute && sidewalkOnly && onOrdinaryTrip && queue?.guide(i, this.stepCount, this.direction);
       const queuedRoute = !crossingClosed && queue ? queue.route[i] : 0;
-      const priorMark = clearance && !clearance.clearing[i] ? this.crosswalkFlow?.outsideDetourMark(i) ?? -1 : -1;
+      const startingClearance = clearance && !clearance.clearing[i];
+      const runningLanding = startingClearance && pedestrian === 'flashingGreen'
+        ? this.crosswalkFlow?.runningLanding(i, read.x[i], read.z[i], a.targetId[i]) : undefined;
+      const clearanceRoadRoute = startingClearance && (this.crosswalkFlow?.usesDetourSurface(i)
+        || (runningLanding && this.needsRoadToFinish(i, radius, runningLanding)));
       if (clearance || dispersing) this.crosswalkFlow?.reset(i);
       const followingTrack = !dispersing && !heldRoute && !staging && !clearance && this.crosswalkFlow?.guide(i, a.generation[i],
         read.x[i], read.z[i], a.targetId[i], radius, this.direction,
         this.enhancedCrossing ? activities?.groupTrackKey[i] : undefined, activities?.groupSlot[i], queuedRoute || previousRoute,
-        pedestrian === 'green' && onOrdinaryTrip);
+        pedestrian === 'green' && onOrdinaryTrip, greenEnding);
       if (queuedRoute && followingTrack) queue!.reset(i);
       const returningToCrossing = queuedRoute && !followingTrack && queue!.approach(i, this.direction);
       if (heldRoute) {
@@ -452,7 +467,8 @@ export class Simulation {
         if (onOrdinaryTrip) this.forecourt?.guide(i, this.direction);
       } else this.forecourt?.reset(i);
       const crossingPace = clearance
-        ? clearance.guide(i, read.x[i], read.z[i], radius, dt, a.preferredSpeed[i], this.direction, priorMark >= 0 ? priorMark : undefined) : 1;
+        ? clearance.guide(i, read.x[i], read.z[i], radius, dt, a.preferredSpeed[i], this.direction,
+          clearanceRoadRoute || undefined, runningLanding) : 1;
       if (this.sidewalkPassing) {
         if (socialAvoidance && onOrdinaryTrip && !followingTrack && !staging && !heldRoute) {
           this.sidewalkPassing.guide(i, this.stepCount, this.direction);
@@ -506,11 +522,11 @@ export class Simulation {
       const speedLimit = Math.max(maxSpeed, Math.hypot(read.vx[i], read.vz[i]) - PEDESTRIAN_ACCELERATION * dt);
       this.encounterContext.speedLimit = speedLimit;
       const reciprocal = this.enhancedCrossing && followingTrack && !crossingClosed && freeToAct && !takingPhoto;
-      const detourMark = clearance ? clearance.detourMark[i] : followingTrack ? this.crosswalkFlow!.outsideDetourMark(i) : -1;
+      const roadAccess = clearance ? !!clearance.roadAccess[i] : !!followingTrack && this.crosswalkFlow!.usesDetourSurface(i);
       this.encounterContext.reciprocal = !!reciprocal;
-      this.encounterContext.detourMark = detourMark;
+      this.encounterContext.roadAccess = roadAccess;
       this.avoidance.compute(i, a, this.grid, this.direction, this.settings, this.velocity, speedScale, stayOnSidewalk,
-        holdingAtSignal ? this.holdingContext : (reciprocal || detourMark >= 0) ? this.encounterContext : undefined);
+        holdingAtSignal ? this.holdingContext : (reciprocal || roadAccess) ? this.encounterContext : undefined);
       if (takingPhoto || (order === 'wait' && !this.avoidance.yieldingAtCurb)) {
         this.velocity.x = 0; this.velocity.z = 0;
       } else if (!holdingAtSignal && !this.avoidance.resolvedNextVelocity && !dispersing && !order && !clearRoad && !yielding && !steppingAside && !this.avoidance.yieldingAtCurb) {
@@ -548,7 +564,7 @@ export class Simulation {
       }
       if (scramble) {
         scramble.constrain(read.x[i], read.z[i], x, z, radius, stayOnSidewalk, this.projected,
-          this.avoidance.allowCrossingMargin, detourMark);
+          this.avoidance.allowCrossingMargin, roadAccess);
         x = this.projected.x; z = this.projected.z;
       }
       if (this.doorways) {

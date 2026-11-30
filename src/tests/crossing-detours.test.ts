@@ -49,14 +49,14 @@ function traverse(crossing: Crossing, flow: CrosswalkFlow, id: number, sign = 1,
     const across = (p.x - mark.from.x) * uz - (p.z - mark.from.z) * ux;
     const progress = sign > 0 ? along : length - along;
     // Some angled curbs reach the marked centerline before the end of the painted strip.
-    if (progress >= 0.82 * length || (progress > length / 2 && nav.urban!.isSidewalk(p.x, p.z, radius))) {
+    if (progress >= 0.85 * length || (progress > length / 2 && nav.urban!.isSidewalk(p.x, p.z, radius))) {
       const rejoinError = Math.abs(across - flow.trackOffset(id)!);
       flow.reset(id);
       return { selected, maxOutside, outsideDistance, midOffset, rejoinError, waypoints };
     }
     const guided = flow.guide(id, life, p.x, p.z, 0, radius, direction, -1, 0, sign * (index + 1), green);
     if (!guided) throw new Error('Lost the committed crossing before returning to the far approach.');
-    if (!selected && flow.usingCentralDetour(id)) {
+    if (!selected && flow.usingRoadDetour(id)) {
       selected = true;
       waypoints = flow.crossingWaypoints();
     }
@@ -65,7 +65,7 @@ function traverse(crossing: Crossing, flow: CrosswalkFlow, id: number, sign = 1,
     if (outside > 0.5) outsideDistance += 0.12;
     if (progress < 0.5 * length) midOffset = across;
     const nx = p.x + 0.12 * direction.x, nz = p.z + 0.12 * direction.z;
-    if (!nav.urban!.detourLine(index, p.x, p.z, nx, nz, radius)) throw new Error('A chosen path clips the mapped boundary.');
+    if (!nav.urban!.detourLine(p.x, p.z, nx, nz, radius)) throw new Error('A chosen path clips the mapped boundary.');
     p.x = nx; p.z = nz;
   }
   throw new Error(`Walker ${id} stalled on crossing ${index}, direction ${sign}, at (${p.x}, ${p.z}).`);
@@ -79,7 +79,7 @@ it('keeps a seeded minority outside the stripe for several metres under counterf
   // At seed 42 the per-life eligibility draw admits 32 of these 150 people.
   expect(outer.length).toBeLessThanOrEqual(32);
   expect(outer.every(result => result.outsideDistance > 4 && result.rejoinError < 0.35)).toBe(true);
-  expect(outer.every(result => result.maxOutside + radius < diagonal.mark.centralDetourWidth!)).toBe(true);
+  expect(outer.some(result => result.maxOutside > 5)).toBe(true); // Cross the open interior beyond the near shoulder.
   expect(new Set(outer.map(result => Math.sign(result.midOffset))).size).toBe(2);
   expect(outer.filter(result => result.midOffset > 0).length).toBeGreaterThan(1);
   expect(new Set(outer.map(result => Math.round(10 * Math.abs(result.midOffset)))).size).toBeGreaterThan(3);
@@ -115,14 +115,86 @@ it.each(crossings)('reports the selected pair outside crossing $index in either 
     expect(chosen, `crossing ${crossing.index} in direction ${sign}`).toBeDefined();
     const waypoints = chosen!.waypoints!;
     expect(waypoints).toHaveLength(4);
+    const displacedExit = nav.urban!.isSidewalk(waypoints[2], waypoints[3], radius);
+    let previous = 0;
     for (const i of [0, 2]) {
       const dx = waypoints[i] - mark.from.x, dz = waypoints[i + 1] - mark.from.z;
       const fraction = (dx * ux + dz * uz) / length;
       const progress = sign > 0 ? fraction : 1 - fraction;
-      expect(progress).toBeGreaterThan(i === 0 ? 0.40 : 0.54);
-      expect(progress).toBeLessThan(i === 0 ? 0.46 : 0.60);
+      expect(progress).toBeGreaterThan(previous);
+      previous = progress;
+      if (!displacedExit) {
+        expect(progress).toBeGreaterThan(i === 0 ? 0.40 : 0.54);
+        expect(progress).toBeLessThan(i === 0 ? 0.46 : 0.60);
+      }
       expect(Math.abs(dx * uz - dz * ux)).toBeGreaterThan(mark.width / 2);
     }
     expect(flow.crossingWaypoints()).toHaveLength(0);
   }
+});
+
+function finishDiagonal(sign: number, lateCrowd: boolean, urgent: boolean) {
+  const { mark, index, length, ux, uz, point } = diagonal;
+  const flow = crossingFlow(diagonal, 'empty'), urban = nav.urban!;
+  const position = (p: number, offset: number) => point(sign > 0 ? p : length - p, offset);
+  const base = position(0.3 * length, 0), direction = { x: 0, z: 0 };
+  const target = shibuya.portals!.findIndex(p => p.id === (sign > 0 ? 'south-street-east' : 'north-shop'));
+  let curb = length / 2;
+  while (curb < length) {
+    const p = position(curb, 0);
+    if (urban.isSidewalk(p.x, p.z, radius + 0.05)) break;
+    curb += 0.2;
+  }
+  let points: Float32Array | undefined, crowded = false, roadSteps = 0;
+  for (let step = 0; step < 450; step++) {
+    const along = (base.x - mark.from.x) * ux + (base.z - mark.from.z) * uz;
+    const progress = sign > 0 ? along : length - along;
+    if (lateCrowd && progress > length * 0.51 && !crowded) {
+      // This queue appears after the middle detour decision. It spans the paint
+      // through the curb and the first three metres of the destination sidewalk.
+      expect(flow.crossingWaypoints()).toHaveLength(0);
+      const agents = new AgentData(196);
+      for (let i = 0; i < agents.count; i++) {
+        const p = position(curb - 2 + 5 * (i % 14) / 13, (Math.floor(i / 14) / 13 * 2 - 1) * (mark.width / 2 + 1));
+        agents.current.x[i] = p.x; agents.current.z[i] = p.z;
+      }
+      for (let sample = 0; sample < 12; sample++) flow.updateTraffic(agents, 0.25);
+      crowded = true;
+    }
+    if (!flow.guide(0, 0, base.x, base.z, target, radius, direction, -1, 0, sign * (index + 1), true, urgent)) {
+      expect(progress).toBeGreaterThan(length / 2);
+      expect(urban.isSidewalk(base.x, base.z, radius)).toBe(true);
+      expect(flow.crossingWaypoints()).toHaveLength(0);
+      return { end: base, points, roadSteps, curb: position(curb, 0) };
+    }
+    if (flow.usingRoadDetour(0)) points = flow.crossingWaypoints();
+    const x = base.x + 0.12 * direction.x, z = base.z + 0.12 * direction.z;
+    expect(urban.detourLine(base.x, base.z, x, z, radius)).toBe(true);
+    if (!urban.isWalkable(x, z, radius) && !urban.canPassOnCrossing(x, z, radius)) roadSteps++;
+    base.x = x; base.z = z;
+  }
+  throw new Error('Failed to reach the destination sidewalk.');
+}
+
+it.each([-1, 1])('skirts a newly crowded exit on the road and finishes behind the queue (direction %s)', sign => {
+  const { end, points, roadSteps, curb } = finishDiagonal(sign, true, false);
+  expect(points).toHaveLength(4);
+  const x = points![2], z = points![3];
+  expect(roadSteps).toBeGreaterThan(8);
+  expect(nav.urban!.sidewalks.lineInside(curb.x, curb.z, x, z, radius)).toBe(true);
+  // End beyond the occupied width, and deep enough to stand freely behind the curb.
+  expect(Math.abs((x - diagonal.mark.from.x) * diagonal.uz - (z - diagonal.mark.from.z) * diagonal.ux)).toBeGreaterThan(diagonal.mark.width / 2 + 1);
+  expect(nav.urban!.sidewalks.lineInside(x, z, x - sign * diagonal.ux, z - sign * diagonal.uz, radius)).toBe(true);
+  expect(Math.hypot(end.x - x, end.z - z)).toBeLessThanOrEqual(0.51);
+});
+
+it('uses an onward shortcut with little green time remaining even when the intersection is empty', () => {
+  const ordinary = finishDiagonal(1, false, false), hurried = finishDiagonal(1, false, true);
+  expect(ordinary.points).toBeUndefined();
+  expect(ordinary.roadSteps).toBe(0);
+  expect(hurried.points).toHaveLength(4);
+  expect(hurried.roadSteps).toBeGreaterThan(8);
+  expect(Math.hypot(hurried.end.x - hurried.points![2], hurried.end.z - hurried.points![3])).toBeLessThanOrEqual(0.51);
+  const field = nav.fields[shibuya.portals!.findIndex(p => p.id === 'south-street-east')];
+  expect(field.costs[nav.cellAt(hurried.end.x, hurried.end.z)]).toBeLessThan(field.costs[nav.cellAt(ordinary.end.x, ordinary.end.z)]);
 });

@@ -12,7 +12,7 @@ function polygon(vertices: [number, number][]): Polygon2 {
 }
 
 const crossings = shibuya.scramble!.crosswalks.map((mark, index) => ({ mark, index }));
-it.each(crossings)('bounds both shoulders of crossing $index and provides a reachable curb', ({ mark, index }) => {
+it.each(crossings)('provides a reachable curb from the road beside crossing $index', ({ mark, index }) => {
   const nav = new Navigation(shibuya), urban = nav.urban!, exits = new CrossingExits(nav, new SpatialGrid(shibuya.bounds, 1));
   const dx = mark.to.x - mark.from.x, dz = mark.to.z - mark.from.z, length = Math.hypot(dx, dz);
   const point = (fraction: number, offset: number) => ({
@@ -21,21 +21,12 @@ it.each(crossings)('bounds both shoulders of crossing $index and provides a reac
   });
   const radius = 0.3, landing = { x: 0, z: 0 }, next = { x: 0, z: 0 };
   for (const sign of [-1, 1]) {
-    const half = mark.width / 2, limit = half + mark.centralDetourWidth!;
-    const painted = point(0.5, sign * (half - 1)), shoulder = point(0.5, sign * (limit - 0.7));
-    const edge = point(0.5, sign * (limit - 0.1));
-    expect(urban.detourLine(index, painted.x, painted.z, shoulder.x, shoulder.z, radius)).toBe(true);
-    const other = (index + 1) % shibuya.scramble!.crosswalks.length;
-    expect(urban.detourLine(other, painted.x, painted.z, shoulder.x, shoulder.z, radius)).toBe(false);
+    const half = mark.width / 2;
+    // The south crossing's outer shoulder clears the terminal island east of its midpoint.
+    const fraction = index === 1 && sign < 0 ? 0.7 : 0.5;
+    const painted = point(fraction, sign * (half - 1)), shoulder = point(fraction, sign * (half + 1.4));
+    expect(urban.detourLine(painted.x, painted.z, shoulder.x, shoulder.z, radius)).toBe(true);
     expect(urban.crossingLine(painted.x, painted.z, shoulder.x, shoulder.z, radius)).toBe(false);
-    expect(urban.detourLine(index, shoulder.x, shoulder.z, edge.x, edge.z, 0)).toBe(true);
-    expect(urban.detourLine(index, shoulder.x, shoulder.z, edge.x, edge.z, radius)).toBe(false);
-    if (index === 4) {
-      const approach = point(0.24, sign * (limit - 0.7));
-      expect(urban.detourLine(index, shoulder.x, shoulder.z, approach.x, approach.z, radius)).toBe(false);
-    }
-    urban.constrain(shoulder.x, shoulder.z, edge.x, edge.z, radius, false, next, false, index);
-    expect(Math.hypot(next.x - edge.x, next.z - edge.z)).toBeCloseTo(0.2, 2);
     expect(urban.needsDetourClearance(shoulder.x, shoulder.z, radius)).toBe(true);
     expect(urban.occupiesCrossing(shoulder.x, shoulder.z, radius)).toBe(true);
     expect(exits.choose(shoulder.x, shoulder.z, radius, landing, next)).toBe(true);

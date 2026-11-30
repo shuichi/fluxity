@@ -1,5 +1,6 @@
 import type { PedestrianPortal, Scenario } from '../types';
 import map from './data/shibuya-map.json';
+import detours from './data/scramble-detours.json';
 import layout from '../../data/shibuya/layout.json';
 import expanded from '../../data/shibuya/expanded-portals.json';
 import { SHIBUYA_VEHICLE_LANES } from '../simulation/VehicleLanes';
@@ -48,7 +49,7 @@ export function createShibuyaScenario(shopLayout: 'five' | 'expanded', streetLay
     ...legacyShibuya,
     scramble: {
       ...legacyShibuya.scramble!,
-      crosswalks: layout.crosswalks.map(mark => ({ ...mark, centralDetourWidth: 3 })),
+      detourSurface: detours.polygons,
     },
     roadMarkings: 'shibuya',
     forecourtRouting: true,

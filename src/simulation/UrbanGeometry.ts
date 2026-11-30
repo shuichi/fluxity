@@ -1,6 +1,5 @@
 import type { Point2, Polygon2, Scenario } from '../types';
 import type { Direction } from './Navigation';
-import { crossingLength } from './ScrambleGeometry';
 
 interface Edge { ax: number; az: number; bx: number; bz: number; dx: number; dz: number; length2: number; nx: number; nz: number }
 export interface Boundary extends Direction { distance: number }
@@ -247,83 +246,13 @@ export class PolygonRegion {
   }
 }
 
-/** Local asphalt around the middle of a crossing, with ordinary-width
- * overlap at each end for the body's sweep where it rejoins the painted crossing. */
-class CentralCrossingDetour {
-  readonly surface: PolygonRegion;
-  private readonly start: number;
-  private readonly fullWidthAt: number;
-  private readonly ux: number;
-  private readonly uz: number;
-  private readonly length: number;
-  constructor(private readonly from: Point2, to: Point2, private readonly width: number, private readonly extra: number, road: PolygonRegion, roads: Polygon2[]) {
-    this.length = Math.hypot(to.x - from.x, to.z - from.z);
-    this.ux = (to.x - from.x) / this.length; this.uz = (to.z - from.z) / this.length;
-    // At skewed curb landings (including the east and north approaches), the
-    // full-length envelope would extend onto the sidewalk. Keep the longer
-    // transition when it lies wholly on asphalt, otherwise use the central third.
-    for (const [cap, start, fullWidth] of [[0.2, 0.25, 0.35], [0.31, 0.33, 0.41]]) {
-      const stations = [cap, start, fullWidth, 1 - fullWidth, 1 - start, 1 - cap];
-      const side = (sign: number) => stations.map((fraction, i) => {
-        const offset = sign * (width / 2 + (i === 2 || i === 3 ? extra : 0));
-        return { x: from.x + fraction * (to.x - from.x) + offset * this.uz,
-          z: from.z + fraction * (to.z - from.z) - offset * this.ux };
-      });
-      const ring = [...side(1), ...side(-1).reverse()];
-      const surface = new PolygonRegion([{ rings: [ring] }]);
-      // The boundary can cross the outline or enclose a hole such as a traffic island.
-      if (!ring.every((p, i) => {
-        const next = ring[(i + 1) % ring.length];
-        return road.lineInside(p.x, p.z, next.x, next.z);
-      }) || roads.some(p => p.rings.some(r => r.some(v => surface.contains(v.x, v.z))))) continue;
-      this.start = start; this.fullWidthAt = fullWidth; this.surface = surface;
-      return;
-    }
-    throw new Error('The central crossing detour must lie on mapped carriageway.');
-  }
-
-  /** Keep a whole body inside the taper as the planned curve peels away from the paint. */
-  offsetLimit(fraction: number, radius: number): number {
-    const ramp = this.fullWidthAt - this.start;
-    const opening = Math.max(0, Math.min(1, (Math.min(fraction, 1 - fraction) - this.start) / ramp));
-    const slope = this.extra / (ramp * this.length);
-    return this.width / 2 + this.extra * opening - radius * Math.hypot(1, slope) - 0.08;
-  }
-
-  private fraction(x: number, z: number): number {
-    return ((x - this.from.x) * this.ux + (z - this.from.z) * this.uz) / this.length;
-  }
-
-  inMiddle(x: number, z: number): boolean {
-    const fraction = this.fraction(x, z);
-    return fraction >= this.start && fraction <= 1 - this.start && this.surface.contains(x, z);
-  }
-
-  /** Check the segments before, inside, and beyond the widened part separately.
-   * The cap beyond each split stays inside the original paint and supplies radius clearance. */
-  lineInside(x: number, z: number, tx: number, tz: number, radius: number, ordinary: PolygonRegion): boolean {
-    const start = this.fraction(x, z), end = this.fraction(tx, tz);
-    if (Math.max(start, end) < this.start || Math.min(start, end) > 1 - this.start) return false;
-    let enter = 0, leave = 1;
-    if (start !== end) {
-      const a = (this.start - start) / (end - start), b = (1 - this.start - start) / (end - start);
-      enter = Math.max(0, Math.min(a, b)); leave = Math.min(1, Math.max(a, b));
-    }
-    const px = x + enter * (tx - x), pz = z + enter * (tz - z);
-    const qx = x + leave * (tx - x), qz = z + leave * (tz - z);
-    return this.surface.lineInside(px, pz, qx, qz, radius)
-      && (!enter || ordinary.lineInside(x, z, px, pz, radius))
-      && (leave === 1 || ordinary.lineInside(qx, qz, tx, tz, radius));
-  }
-}
-
 /** Shared real-world ground geometry; elevation and multilevel routing are intentionally separate. */
 export class UrbanGeometry {
   readonly walkable: PolygonRegion;
   readonly sidewalks: PolygonRegion;
   private readonly maneuvers?: PolygonRegion;
   private readonly carriageway?: PolygonRegion;
-  private readonly detours: (CentralCrossingDetour | undefined)[];
+  private readonly detourSurface?: PolygonRegion;
   private readonly boundary: Boundary = { x: 0, z: 0, distance: Infinity };
   constructor(scenario: Scenario) {
     if (!scenario.urbanMap) throw new Error('Urban geometry requires a map.');
@@ -331,15 +260,13 @@ export class UrbanGeometry {
     this.sidewalks = new PolygonRegion(scenario.urbanMap.sidewalks);
     const roads = scenario.urbanMap.roads;
     if (roads.length) this.carriageway = new PolygonRegion(roads);
-    this.detours = scenario.scramble?.crosswalks.map(mark =>
-      this.carriageway && mark.centralDetourWidth && crossingLength(mark) ? new CentralCrossingDetour(mark.from, mark.to, mark.width,
-        mark.centralDetourWidth, this.carriageway, roads) : undefined) ?? [];
+    if (scenario.scramble?.detourSurface?.length) this.detourSurface = new PolygonRegion(scenario.scramble.detourSurface);
     if (scenario.urbanMap.crossingManeuvers?.length) this.maneuvers = new PolygonRegion(scenario.urbanMap.crossingManeuvers);
   }
   isSidewalk(x: number, z: number, radius = 0): boolean { return this.sidewalks.contains(x, z, radius); }
   /** Includes the passing margins and landings of the signal-controlled crossings. */
   inCrossingArea(x: number, z: number): boolean {
-    return (this.maneuvers ?? this.walkable).contains(x, z) || this.detours.some(detour => detour?.inMiddle(x, z));
+    return (this.maneuvers ?? this.walkable).contains(x, z) || !!this.detourSurface?.contains(x, z);
   }
   /** A doorway near a landing may be off the sidewalk without entering the carriageway. */
   occupiesCrossing(x: number, z: number, radius: number): boolean {
@@ -348,27 +275,16 @@ export class UrbanGeometry {
   }
   isWalkable(x: number, z: number, radius = 0): boolean { return this.walkable.contains(x, z, radius); }
   lineWalkable(x: number, z: number, tx: number, tz: number, radius = 0): boolean { return this.walkable.lineInside(x, z, tx, tz, radius); }
-  detourOffsetLimit(markIndex: number, fraction: number, radius: number): number {
-    return this.detours[markIndex]!.offsetLimit(fraction, radius);
+  detourLine(x: number, z: number, tx: number, tz: number, radius: number): boolean {
+    return !!this.detourSurface?.lineInside(x, z, tx, tz, radius) || this.lineWalkable(x, z, tx, tz, radius);
   }
-  detourLine(markIndex: number, x: number, z: number, tx: number, tz: number, radius: number): boolean {
-    return this.lineWalkable(x, z, tx, tz, radius) || !!this.detours[markIndex]?.lineInside(x, z, tx, tz, radius, this.walkable);
-  }
-  /** Beyond the narrow passing margin, a walker clears along their own crossing.
-   * An unassigned road position can recover through its containing asphalt envelope. */
-  clearanceDetour(x: number, z: number, radius: number, markIndex?: number): number {
-    if (!this.detours.length || markIndex === -1 || this.isWalkable(x, z, radius) || this.canPassOnCrossing(x, z, radius)) return -1;
-    const contains = (detour?: CentralCrossingDetour) => !!detour?.inMiddle(x, z) && detour.surface.contains(x, z, radius);
-    if (markIndex !== undefined) return contains(this.detours[markIndex]) ? markIndex : -1;
-    return this.detours.findIndex(contains);
-  }
+  /** An unassigned walker can escape asphalt beyond the ordinary passing margin. */
   needsDetourClearance(x: number, z: number, radius: number): boolean {
-    return this.clearanceDetour(x, z, radius) >= 0;
+    return !!this.detourSurface?.contains(x, z, radius) && !this.isWalkable(x, z, radius) && !this.canPassOnCrossing(x, z, radius);
   }
-  crossingLine(x: number, z: number, tx: number, tz: number, radius = 0, markIndex?: number): boolean {
+  crossingLine(x: number, z: number, tx: number, tz: number, radius = 0, roadAccess?: boolean): boolean {
     if (this.lineWalkable(x, z, tx, tz, radius) || this.maneuvers?.lineInside(x, z, tx, tz, radius)) return true;
-    const mark = this.clearanceDetour(x, z, radius, markIndex);
-    return mark >= 0 && this.detours[mark]!.lineInside(x, z, tx, tz, radius, this.walkable);
+    return (roadAccess ?? this.needsDetourClearance(x, z, radius)) && !!this.detourSurface?.lineInside(x, z, tx, tz, radius);
   }
   canPassOnCrossing(x: number, z: number, radius: number): boolean {
     return !!this.maneuvers?.contains(x, z, radius) && !this.isSidewalk(x, z, radius);
@@ -383,12 +299,12 @@ export class UrbanGeometry {
     return this.boundary.distance;
   }
   constrain(x: number, z: number, tx: number, tz: number, radius: number, sidewalkOnly: boolean, result: Direction,
-    allowCrossingMargin = false, detourMark = -1): void {
-    const detour = !sidewalkOnly ? this.detours[detourMark] : undefined;
-    if (detour && this.detourLine(detourMark, x, z, Math.fround(tx), Math.fround(tz), radius)) {
+    allowCrossingMargin = false, roadAccess = false): void {
+    const detour = !sidewalkOnly && roadAccess ? this.detourSurface : undefined;
+    if (detour && this.detourLine(x, z, Math.fround(tx), Math.fround(tz), radius)) {
       result.x = Math.fround(tx); result.z = Math.fround(tz); return;
     }
-    const region = sidewalkOnly ? this.sidewalks : detour?.inMiddle(x, z) ? detour.surface
+    const region = sidewalkOnly ? this.sidewalks : detour?.contains(x, z, radius) ? detour
       : allowCrossingMargin && this.maneuvers ? this.maneuvers : this.walkable;
     region.constrain(x, z, tx, tz, radius, result);
     let qx = Math.fround(result.x), qz = Math.fround(result.z);
@@ -427,17 +343,17 @@ export class UrbanGeometry {
     result.x = x; result.z = z;
   }
   avoidance(x: number, z: number, radius: number, result: Point2, passing = false, sidewalkOnly = false,
-    clearing = false, detourMark = -1): boolean {
+    clearing = false, roadAccess = false): boolean {
     result.x = result.z = 0;
     const safe = radius + 0.75;
-    const detour = !sidewalkOnly ? this.detours[detourMark] : undefined;
-    const surface = detour?.inMiddle(x, z) ? detour.surface : this.walkable;
+    const detour = !sidewalkOnly && roadAccess ? this.detourSurface : undefined;
+    const surface = detour?.contains(x, z, radius) ? detour : this.walkable;
     if (!surface.nearest(x, z, safe, this.boundary)) return false;
     const motionRadius = radius + 0.015;
     if (surface === this.walkable && !sidewalkOnly && this.maneuvers && this.canPassOnCrossing(x, z, motionRadius) &&
       (passing || !this.isWalkable(x, z, motionRadius))) {
       // After the encounter ends, turn toward the painted surface. A red-signal
-      // evacuation already has a specific, reachable target on the nearest bank.
+      // evacuation already has a specific, reachable target on its chosen bank.
       if (!passing && !clearing) {
         const inward = this.isWalkable(x, z) ? 1 : -1;
         result.x = this.boundary.x * inward; result.z = this.boundary.z * inward;

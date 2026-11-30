@@ -57,7 +57,7 @@ export class CrosswalkFlow {
   densityDiversions = 0;
 
   constructor(private readonly nav: Navigation, count: number, private readonly seed: number,
-    private readonly densityGuidance = false, centralDetours = false, vehicles?: VehicleTraffic) {
+    private readonly densityGuidance = false, roadDetours = false, vehicles?: VehicleTraffic) {
     this.midlines = new Int16Array(nav.walkable.length);
     this.nearby = new Uint8Array(nav.walkable.length);
     this.crossings = nav.scenario.scramble!.crosswalks.map((mark, i) => this.buildCrossing(mark, i)).filter(c => c !== undefined);
@@ -66,17 +66,17 @@ export class CrosswalkFlow {
     this.active = new Int16Array(count);
     this.selected = new Array(count);
     this.groups = new Int32Array(count).fill(-1);
-    if ((densityGuidance || centralDetours) && this.crossings.length) {
+    if ((densityGuidance || roadDetours) && this.crossings.length) {
       const ends = this.crossings.flatMap(c => [c.from, { x: c.from.x + c.ux * c.length, z: c.from.z + c.uz * c.length }]);
       const margin = APPROACH + Math.max(...this.crossings.map(c => c.width / 2));
       this.traffic = new CrossingTraffic({
         minX: Math.min(...ends.map(p => p.x)) - margin, maxX: Math.max(...ends.map(p => p.x)) + margin,
         minZ: Math.min(...ends.map(p => p.z)) - margin, maxZ: Math.max(...ends.map(p => p.z)) + margin,
       });
-      if (centralDetours && nav.urban) for (const crossing of this.crossings) {
+      if (roadDetours && nav.urban && nav.scenario.scramble!.detourSurface?.length) for (const crossing of this.crossings) {
         const mark = nav.scenario.scramble!.crosswalks[crossing.markIndex];
-        if (mark.centralDetourWidth) crossing.detours = new CrossingDetours(nav.urban, this.traffic,
-          mark.from, mark.to, mark.width, mark.centralDetourWidth, seed, count, crossing.markIndex, this.setOutsidePlan, vehicles);
+        crossing.detours = new CrossingDetours(nav, this.traffic,
+          mark.from, mark.to, mark.width, seed, count, this.setOutsidePlan, vehicles);
       }
     }
     const { minX, minZ } = nav.scenario.bounds;
@@ -150,17 +150,45 @@ export class CrosswalkFlow {
     return route ? Math.sign(route) * (this.crossings[Math.abs(route) - 1].markIndex + 1) : 0;
   }
 
+  /** Decide once at the warning, measuring curb-to-curb progress along the trip axis. */
+  runningLanding(id: number, x: number, z: number, target: number): Point2 | undefined {
+    let route = this.active[id], track = this.selected[id];
+    if (!route) {
+      // A walker may have entered the paint on the trip field before acquiring a track.
+      // Identify the stripe underfoot and compare its two banks on that same field.
+      const costs = this.nav.fields[target].costs;
+      let nearest = Infinity;
+      for (const [index, c] of this.crossings.entries()) {
+        const dx = x - c.from.x, dz = z - c.from.z;
+        const along = dx * c.ux + dz * c.uz, offset = dx * c.uz - dz * c.ux;
+        if (along < 0 || along > c.length || Math.abs(offset) > c.width / 2 || Math.abs(offset) >= nearest) continue;
+        const candidate = nearestTrack(c.tracks, offset);
+        const { startPoint, endPoint } = candidate;
+        const difference = costs[this.nav.cellAt(startPoint.x, startPoint.z)] - costs[this.nav.cellAt(endPoint.x, endPoint.z)];
+        if (!difference) continue;
+        route = Math.sign(difference) * (index + 1);
+        track = candidate;
+        nearest = Math.abs(offset);
+      }
+    }
+    if (!route) return;
+    const c = this.crossings[Math.abs(route) - 1];
+    const along = (x - c.from.x) * c.ux + (z - c.from.z) * c.uz;
+    const travelled = route > 0 ? along - track.start : track.end - along;
+    // Positions are stored in Float32. Include the boundary after rounding to map coordinates.
+    if (travelled + 1e-5 < 0.2 * (track.end - track.start)) return;
+    return c.detours?.plannedLanding(id) ?? (route > 0 ? track.endPoint : track.startPoint);
+  }
+
   /** Metres along the marking's fixed lateral axis, independent of the trip direction. */
   trackOffset(id: number): number | undefined { return this.active[id] ? this.selected[id].offset : undefined; }
 
-  outsideDetourMark(id: number): number {
+  usesDetourSurface(id: number): boolean {
     const route = this.active[id];
-    if (!route) return -1;
-    const crossing = this.crossings[Math.abs(route) - 1];
-    return crossing.detours?.usingOutsideRoute(id) ? crossing.markIndex : -1;
+    return !!route && !!this.crossings[Math.abs(route) - 1].detours?.usingOutsideRoute(id);
   }
 
-  usingCentralDetour(id: number): boolean { return this.outsidePlans.has(id); }
+  usingRoadDetour(id: number): boolean { return this.outsidePlans.has(id); }
 
   returnFromBlockedDetour(id: number): void {
     const route = this.active[id];
@@ -271,7 +299,7 @@ export class CrosswalkFlow {
   }
 
   guide(id: number, generation: number, x: number, z: number, target: number, radius: number, out: Direction,
-    groupKey = -1, groupOffset = 0, queuedRoute = 0, allowDetour = false): boolean {
+    groupKey = -1, groupOffset = 0, queuedRoute = 0, allowDetour = false, urgent = false): boolean {
     const activeCrossing = this.active[id];
     const signedCrossing = queuedRoute || this.plannedRoute(id, x, z, target);
     if (!signedCrossing) return false;
@@ -283,6 +311,12 @@ export class CrosswalkFlow {
     if (!activeCrossing && (along < -radius || along > crossing.length + radius || Math.abs(positionAcross) > crossing.width / 2 + radius)
       && !this.nav.scramble!.isSidewalk(x, z, radius)) return false;
     if (sign * (along - crossing.length / 2) > 0 && this.nav.scramble!.isSidewalk(x, z, radius)) {
+      // Walk the last few steps past the queue on the destination sidewalk.
+      const landing = crossing.detours?.plannedLanding(id);
+      if (landing && this.nav.urban!.sidewalks.lineInside(x, z, landing.x, landing.z, radius)) {
+        const d = Math.hypot(landing.x - x, landing.z - z);
+        if (d > 0.5) { out.x = (landing.x - x) / d; out.z = (landing.z - z) / d; return true; }
+      }
       this.reset(id);
       return false;
     }
@@ -311,7 +345,7 @@ export class CrosswalkFlow {
       if (!this.canApproach(crossing, track, sign, x, z, radius)) return false;
     }
     if (allowDetour && activeCrossing && crossing.detours?.guide(id, generation, sign, along, positionAcross, track.offset,
-      x, z, radius, groupKey >= 0, out)) return true;
+      sign > 0 ? track.end : crossing.length - track.start, target, x, z, radius, groupKey >= 0, urgent, out)) return true;
     const trackX = crossing.from.x + crossing.uz * track.offset, trackZ = crossing.from.z - crossing.ux * track.offset;
     // Merge gradually when arriving on a different track, maintaining forward progress.
     const lateralError = (x - trackX) * crossing.uz - (z - trackZ) * crossing.ux;

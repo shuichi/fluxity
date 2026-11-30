@@ -104,7 +104,7 @@ describe('scramble pedestrian signal', () => {
     expect(queue.hasArrived(0, 4, 1, Infinity, 0, 1)).toBe(false);
   });
   it('returns a slow recent entrant to the nearer curb as soon as green flashes', () => {
-    const simulation = pedestrian('pedestrian', -8), a = simulation.agents;
+    const simulation = pedestrian('pedestrian', -13.5), a = simulation.agents;
     simulation.updateSettings({ walkingSpeed: 1 });
     simulation.step();
     expect(simulation.signal?.crossing).toBe(1);

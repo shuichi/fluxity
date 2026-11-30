@@ -104,8 +104,9 @@ export interface Scenario {
   /** Shared geometry for navigation, stop lines, zebra markings and signal fixtures. */
   scramble?: {
     roadHalfWidth: number;
-    /** Optional extra width on each side of the middle of a marked crossing, in metres. */
-    crosswalks: { from: Point2; to: Point2; width: number; centralDetourWidth?: number }[];
+    crosswalks: { from: Point2; to: Point2; width: number }[];
+    /** Bounded road and sidewalk surface for an active pedestrian detour or its clearance. */
+    detourSurface?: Polygon2[];
     signalPositions: (Point2 & { direction?: Point2 })[];
   };
 }

@@ -29,6 +29,7 @@ function limitSpeed(vx: number, vz: number, limit: number, result: Velocity): vo
 /** Current crossing waypoints, in world coordinates. A missing waypoint uses NaN. */
 export interface CrossingPriority {
   readonly clearing: Uint8Array;
+  readonly roadAccess: Uint8Array;
   readonly blocked: Uint8Array;
   readonly waypointX: Float32Array;
   readonly waypointZ: Float32Array;
@@ -37,8 +38,8 @@ export interface CrossingPriority {
 export interface AvoidanceContext {
   reciprocal?: boolean;
   holdingAtSignal?: boolean;
-  /** Zero-based marking whose central asphalt this route may use. */
-  detourMark?: number;
+  /** This route may use the shared intersection road surface. */
+  roadAccess?: boolean;
   speedLimit?: number;
   dt?: number;
   /** Neighbors committed to a stationary activity cannot share a course correction. */
@@ -73,7 +74,7 @@ export class Steering implements LocalAvoidance {
 
   /** Compare future clearances only on encounter onset and when a held decision is due for review. */
   private chooseManeuver(id: number, agents: AgentData, count: number, dirX: number, dirZ: number,
-    speed: number, sidewalkOnly: boolean, detourMark: number): void {
+    speed: number, sidewalkOnly: boolean, roadAccess: boolean): void {
     const e = this.encounters!, s = agents.current, x = s.x[id], z = s.z[id], oldSide = e.passSide[id];
     const horizon = e.horizon[id];
     for (let option = 0; option < 4; option++) {
@@ -109,7 +110,7 @@ export class Steering implements LocalAvoidance {
       for (let option = 1; option < 4; option++) if (this.costs[option] < this.costs[best]) best = option;
       const step = speed * 0.65, side = SIDE_SPEED[best], forward = FORWARD_SPEED[best];
       const tx = x + (dirX * forward + dirZ * side) * step, tz = z + (dirZ * forward - dirX * side) * step;
-      if (!this.navigation || this.canStep(x, z, tx, tz, agents.radius[id] + 0.015, sidewalkOnly, side !== 0, detourMark)) {
+      if (!this.navigation || this.canStep(x, z, tx, tz, agents.radius[id] + 0.015, sidewalkOnly, side !== 0, roadAccess)) {
         chosen = best; break;
       }
       this.costs[best] = Infinity;
@@ -119,12 +120,12 @@ export class Steering implements LocalAvoidance {
     e.reconsiderIn[id] = 0.42 + (horizon - 1.4) * 0.45;
   }
 
-  private canStep(x: number, z: number, tx: number, tz: number, radius: number, sidewalkOnly: boolean, passing: boolean, detourMark: number): boolean {
+  private canStep(x: number, z: number, tx: number, tz: number, radius: number, sidewalkOnly: boolean, passing: boolean, roadAccess: boolean): boolean {
     const b = this.scenario.bounds;
     if (tx < b.minX + radius || tx > b.maxX - radius || tz < b.minZ + radius || tz > b.maxZ - radius) return false;
     if (this.urban) {
       if (sidewalkOnly) return this.urban.sidewalks.lineInside(x, z, tx, tz, radius);
-      if (detourMark >= 0) return this.urban.detourLine(detourMark, x, z, tx, tz, radius);
+      if (roadAccess) return this.urban.detourLine(x, z, tx, tz, radius);
       if (passing && this.urban.canPassOnCrossing(x, z, radius)) return this.urban.crossingLine(x, z, tx, tz, radius);
       return this.urban.lineWalkable(x, z, tx, tz, radius);
     }
@@ -200,9 +201,11 @@ export class Steering implements LocalAvoidance {
               if (ahead > 0 && ahead < (blocked ? grid.cellSize : 1.9) && Math.abs(side) < space) {
                 const weight = (1 - ahead / (blocked ? 3.5 : 2.2)) * (1 - Math.abs(side) / space);
                 // A real curb can cut across the intended path before the chosen landing.
-                // Yield wherever the two walkers can actually reach one another.
+                // Trace the crosser's approach from the road, including the passing
+                // margin they may already occupy while the waiter stays on the sidewalk.
                 if (weight > yieldWeight && (!clearingCurb || !this.navigation
-                  || this.navigation.lineOfSight(x, z, state.x[j], state.z[j], Math.min(agents.radius[id], agents.radius[j]) + 0.015))) {
+                  || this.navigation.lineOfSight(state.x[j], state.z[j], x, z, Math.min(agents.radius[id], agents.radius[j]) + 0.015,
+                    true, !!curb?.roadAccess[j]))) {
                   const sign = side >= 0 ? 1 : -1;
                   yieldX = uz * sign; yieldZ = -ux * sign; yieldWeight = weight;
                   this.yieldingAtCurb = !!clearingCurb;
@@ -292,7 +295,7 @@ export class Steering implements LocalAvoidance {
           encounters.hold(id);
           if (reconsider) {
             const previous = encounters.passSide[id];
-            this.chooseManeuver(id, agents, neighborCount, dirX, dirZ, preferredSpeed, sidewalkOnly, context?.detourMark ?? -1);
+            this.chooseManeuver(id, agents, neighborCount, dirX, dirZ, preferredSpeed, sidewalkOnly, !!context?.roadAccess);
             if (encounters.passSide[id] && encounters.passSide[id] !== previous && nearestConflictTime > 0.65) {
               encounters.gazeLead[id] = GAZE_LEAD_SECONDS;
             }
@@ -335,7 +338,7 @@ export class Steering implements LocalAvoidance {
     if (this.urban) {
       const passing = avoidance > 0 && ((reciprocal && gazeRisk > 0) || Math.abs(lateral) > 0.01 || Math.abs(pushX * dirZ - pushZ * dirX) > 0.04);
       this.allowCrossingMargin = this.urban.avoidance(x, z, agents.radius[id], this.wallPush, passing,
-        sidewalkOnly, !!this.crossing?.clearing[id], context?.detourMark ?? -1);
+        sidewalkOnly, !!this.crossing?.clearing[id], !!context?.roadAccess);
       desiredX += this.wallPush.x; desiredZ += this.wallPush.z;
     }
     for (const obstacle of this.scenario.obstacles) {

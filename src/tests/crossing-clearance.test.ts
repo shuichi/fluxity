@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { CrossingClearance } from '../simulation/CrossingClearance';
+import { CrosswalkFlow } from '../simulation/CrosswalkFlow';
 import { Navigation } from '../simulation/Navigation';
 import { Simulation } from '../simulation/Simulation';
 import { SpatialGrid } from '../simulation/SpatialGrid';
 import { SIGNAL_TIMINGS } from '../simulation/TrafficSignal';
-import { DEFAULT_CONFIG, FIXED_DT } from '../types';
+import { DEFAULT_CONFIG, FIXED_DT, SNAPSHOT_STRIDE } from '../types';
 import { syntheticShibuya } from './fixtures/synthetic-shibuya';
 
 function northbound(count = 1): Simulation {
@@ -28,7 +29,84 @@ function onSidewalk(sim: Simulation, id = 0): boolean {
   return sim.navigation.scramble!.isSidewalk(a.current.x[id], a.current.z[id], a.radius[id] + 0.015);
 }
 
+function atWarning(sign: number, progress: number, acquireTrack = true): Simulation {
+  const sim = northbound(), a = sim.agents;
+  const tracks = new CrosswalkFlow(sim.navigation, 1, 42);
+  const entrance = tracks.nearestLanding(sign, -27, -19 * sign);
+  const exit = tracks.nearestLanding(-sign, -27, 19 * sign);
+  a.current.z[0] = -19 * sign;
+  a.targetId[0] = sign > 0 ? 2 : 0;
+  a.targetZ[0] = 52 * sign;
+  a.current.vz[0] = a.preferredSpeed[0] * sign;
+  if (acquireTrack) sim.step();
+  a.current.z[0] = entrance.z + progress * (exit.z - entrance.z);
+  sim.updateSettings({ signalMode: 'eastWest' });
+  sim.step();
+  return sim;
+}
+
 describe('crossing clearance after the light turns red', () => {
+  it.each([-1, 1])('commits to the far bank at exactly 20 percent in direction %i and keeps running through red', sign => {
+    const sim = atWarning(sign, 0.2), a = sim.agents;
+    expect(sim.signal!.pedestrian).toBe('flashingGreen');
+    expect(sign * a.preferredVZ[0]).toBeGreaterThan(2.2);
+    // Hold the crosser through the full warning and minimum all-red.
+    sim.updateSettings({ walkingSpeed: 0 });
+    for (let step = 0; step < 15 / FIXED_DT; step++) sim.step();
+    expect(sim.signal).toMatchObject({ pedestrian: 'red', eastWest: 'red', crossing: 1 });
+    sim.updateSettings({ walkingSpeed: 1.35 });
+    const snapshot = new Float32Array(SNAPSHOT_STRIDE);
+    let ran = false;
+    for (let step = 0; step < 30 / FIXED_DT && !onSidewalk(sim); step++) {
+      sim.step();
+      expect(sim.signal!.eastWest).toBe('red');
+      sim.writeSnapshot(snapshot);
+      if (snapshot[7] === 2 && sign * a.current.vz[0] > 2.2) ran = true;
+    }
+    expect(ran).toBe(true);
+    expect(onSidewalk(sim)).toBe(true);
+    expect(sign * a.current.z[0]).toBeGreaterThan(18);
+    for (let step = 0; step < 60; step++) sim.step();
+    sim.writeSnapshot(snapshot);
+    expect(snapshot[7]).toBe(1);
+    expect(sim.signal!.eastWest).toBe('green');
+  });
+
+  it.each([-1, 1])('returns just below the 20 percent threshold in direction %i', sign => {
+    const sim = atWarning(sign, 0.199), a = sim.agents;
+    expect(sign * a.preferredVZ[0]).toBeLessThan(0);
+    for (let step = 0; step < 300 && !onSidewalk(sim); step++) sim.step();
+    expect(onSidewalk(sim)).toBe(true);
+    expect(sign * a.current.z[0]).toBeLessThan(-18);
+  });
+
+  it.each([-1, 1])('recognizes the destination of a trip-field walker without a track in direction %i', sign => {
+    const sim = atWarning(sign, 0.25, false);
+    expect(sign * sim.agents.preferredVZ[0]).toBeGreaterThan(2.2);
+  });
+
+  it('finishes toward the opposite bank when crowd pressure has displaced a runner onto the diagonal stripe', () => {
+    const sim = new Simulation({ ...DEFAULT_CONFIG, count: 1, signalMode: 'pedestrian' }), a = sim.agents;
+    const urban = sim.navigation.urban!, flow = sim['crosswalkFlow']!;
+    const east = sim.scenario.scramble!.crosswalks[2];
+    const midX = (east.from.x + east.to.x) / 2, midZ = (east.from.z + east.to.z) / 2;
+    expect(flow.guide(0, 0, midX, midZ, a.targetId[0], 0.29, { x: 0, z: 0 }, -1, 0, -3)).toBe(true);
+    // Observed east-stripe runner in the 5,000-person seed-42 simulation.
+    a.current.x[0] = 15.17263; a.current.z[0] = 7.76273;
+    a.current.vx[0] = a.current.vz[0] = 0;
+    a.radius[0] = 0.27425;
+    const radius = a.radius[0] + 0.015;
+    const far = flow.runningLanding(0, a.current.x[0], a.current.z[0], a.targetId[0])!;
+    expect(urban.isWalkable(a.current.x[0], a.current.z[0], radius)).toBe(true);
+    expect(sim.navigation.lineOfSight(a.current.x[0], a.current.z[0], far.x, far.z, radius, true, false)).toBe(false);
+    sim.updateSettings({ signalMode: 'allRed' });
+    sim.step();
+    expect(a.preferredVZ[0]).toBeLessThan(0);
+    for (let step = 0; step < 900 && !onSidewalk(sim); step++) sim.step();
+    expect(onSidewalk(sim)).toBe(true);
+    expect(urban.sidewalks.lineInside(a.current.x[0], a.current.z[0], far.x, far.z, radius)).toBe(true);
+  });
+
   it('returns a recent entrant to the original curb, holds them there, and resumes their trip on green', () => {
     const sim = northbound(), a = sim.agents;
     approachOnGreen(sim, -17.65);

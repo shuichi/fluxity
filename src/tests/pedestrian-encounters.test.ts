@@ -3,6 +3,8 @@ import { DEFAULT_CONFIG, type Obstacle, type Scenario } from '../types';
 import { AgentData } from '../simulation/AgentData';
 import { EncounterState } from '../simulation/EncounterState';
 import { Navigation } from '../simulation/Navigation';
+import { CrossingClearance } from '../simulation/CrossingClearance';
+import { shibuya } from '../scenarios/shibuya';
 import { SpatialGrid } from '../simulation/SpatialGrid';
 import { Steering } from '../simulation/Steering';
 import { syntheticShibuya } from './fixtures/synthetic-shibuya';
@@ -33,12 +35,38 @@ function crossing(obstacles: Obstacle[] = [], count = 2) {
 }
 
 describe('pedestrian encounters', () => {
+  it.each([
+    // Seed 137, 1,800 people, runner arriving on the road outside the north stripe.
+    { surface: 'road', x: 19.045, z: -11.76, waiterX: 19.8, waiterZ: -11.74,
+      landingX: 20.125, landingZ: -11.375, roadAccess: true },
+    // Seed 42, 5,000 people, returning walker in the southwest passing margin.
+    { surface: 'passing margin', x: -20.97615, z: 20.005075, waiterX: -22.029333, waiterZ: 18.31641,
+      landingX: -22.029333, landingZ: 18.31641, roadAccess: false },
+  ])('opens a gap for a blocked crosser arriving from the $surface at a Shibuya curb', p => {
+    const a = new AgentData(2), nav = new Navigation(shibuya), grid = new SpatialGrid(shibuya.bounds, 2);
+    const exits = new CrossingClearance(nav, grid, 2);
+    const steering = new Steering(shibuya, nav.urban, undefined, undefined, nav, exits);
+    a.current.x.set([p.x, p.waiterX]); a.current.z.set([p.z, p.waiterZ]);
+    a.radius.fill(0.24); a.preferredSpeed.fill(1.35);
+    grid.rebuild(a.current.x, a.current.z, 2);
+    const standing = { x: 0, z: 0 }, velocity = { x: 0, z: 0 };
+    exits.clearing[0] = exits.blocked[0] = 1;
+    exits.roadAccess[0] = Number(p.roadAccess);
+    exits.waypointX[0] = p.landingX; exits.waypointZ[0] = p.landingZ;
+    expect(nav.urban!.isSidewalk(p.waiterX, p.waiterZ, 0.255)).toBe(true);
+    expect(nav.lineOfSight(p.waiterX, p.waiterZ, p.x, p.z, 0.255)).toBe(false);
+    expect(nav.lineOfSight(p.x, p.z, p.waiterX, p.waiterZ, 0.255, true, p.roadAccess)).toBe(true);
+    steering.compute(1, a, grid, standing, DEFAULT_CONFIG, velocity, 1, true, { holdingAtSignal: true });
+    expect(steering.yieldingAtCurb).toBe(true);
+    expect(velocity.x * (p.landingX - p.x) + velocity.z * (p.landingZ - p.z)).toBeGreaterThan(0);
+  });
+
   it('gives an approaching crosser room at the curb even when their chosen landing is farther ahead', () => {
     const a = new AgentData(2), nav = new Navigation(syntheticShibuya);
     const grid = new SpatialGrid(syntheticShibuya.bounds, a.count);
     const clearing = new Uint8Array([1, 0]);
     const blocked = new Uint8Array(2);
-    const exits = { clearing, blocked, waypointX: new Float32Array([-27, NaN]), waypointZ: new Float32Array([52, NaN]) };
+    const exits = { clearing, blocked, roadAccess: new Uint8Array(2), waypointX: new Float32Array([-27, NaN]), waypointZ: new Float32Array([52, NaN]) };
     const steering = new Steering(syntheticShibuya, undefined, undefined, undefined, nav, exits);
     a.radius.fill(0.25); a.preferredSpeed.fill(1.35);
     a.current.x.fill(-27); a.current.z.set([17.4, 18.6]);

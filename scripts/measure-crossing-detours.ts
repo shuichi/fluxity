@@ -1,4 +1,4 @@
-// Compare the same Shibuya population with detours on the diagonal alone and on all five crossings.
+// Compare the same Shibuya population with and without the green-phase road detour surface.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
@@ -16,9 +16,9 @@ assert.ok(Number.isSafeInteger(seed) && seed >= 0 && seed <= 0xffffffff);
 assert.ok(Number.isSafeInteger(seconds) && seconds > 0);
 
 const layout = shibuya.scramble!;
-const marks = layout.crosswalks.map(({ from, to, width, centralDetourWidth }) => {
+const marks = layout.crosswalks.map(({ from, to, width }) => {
   const dx = to.x - from.x, dz = to.z - from.z, length = Math.hypot(dx, dz);
-  return { from, ux: dx / length, uz: dz / length, length, halfWidth: width / 2, extra: centralDetourWidth ?? 0 };
+  return { from, ux: dx / length, uz: dz / length, length, halfWidth: width / 2 };
 });
 const names = ['west', 'south', 'east', 'north', 'diagonal'];
 assert.equal(marks.length, names.length);
@@ -35,9 +35,8 @@ function outsidePaint(x: number, z: number): number {
   return distance;
 }
 
-function measure(allCrossings: boolean) {
-  const scene = allCrossings ? shibuya : { ...shibuya, scramble: { ...layout,
-    crosswalks: layout.crosswalks.map((m, i) => names[i] === 'diagonal' ? m : { ...m, centralDetourWidth: undefined }) } };
+function measure(detours: boolean) {
+  const scene = detours ? shibuya : { ...shibuya, scramble: { ...layout, detourSurface: undefined } };
   const sim = new Simulation({ ...DEFAULT_CONFIG, count, seed }, undefined, scene);
   const a = sim.agents, urban = sim.navigation.urban!, flow = sim['crosswalkFlow']!;
   const hash = createHash('sha256');
@@ -46,7 +45,7 @@ function measure(allCrossings: boolean) {
   const generation = a.generation.slice(), sidewalk = new Uint8Array(count);
   const episodes = new Int32Array(count), lastRoute = new Int16Array(count), consecutive = new Int32Array(count);
   const observations = marks.map(() => ({
-    central: new Set<number>(), planned: new Set<number>(), sustained: new Set<number>(), maximumOutside: 0,
+    trips: new Set<number>(), planned: new Set<number>(), sustained: new Set<number>(), maximumOutside: 0,
   }));
   let nextEpisode = 0, closedEntries = 0, vehicleGreenWithPedestrianSteps = 0;
   for (let step = 0; step <= seconds / FIXED_DT; step++) {
@@ -69,29 +68,27 @@ function measure(allCrossings: boolean) {
         if (route) episodes[id] = ++nextEpisode;
       }
       if (!route) continue;
-      const index = Math.abs(route) - 1, mark = marks[index];
-      const dx = x - mark.from.x, dz = z - mark.from.z, along = dx * mark.ux + dz * mark.uz;
-      if (signal.pedestrian !== 'green' || along < 0.2 * mark.length || along > 0.8 * mark.length ||
-        Math.abs(dx * mark.uz - dz * mark.ux) > mark.halfWidth + mark.extra + 0.1) {
+      const index = Math.abs(route) - 1;
+      if (signal.pedestrian !== 'green') {
         consecutive[id] = 0; continue;
       }
       const trip = episodes[id], outside = outsidePaint(x, z);
       const observation = observations[index];
-      observation.central.add(trip);
-      if (flow.usingCentralDetour(id)) observation.planned.add(trip);
+      observation.trips.add(trip);
+      if (flow.usingRoadDetour(id)) observation.planned.add(trip);
       observation.maximumOutside = Math.max(observation.maximumOutside, outside);
       consecutive[id] = outside > 0.5 ? consecutive[id] + 1 : 0;
       if (consecutive[id] >= 30) observation.sustained.add(trip);
     }
   }
-  const crossings = observations.map(({ central, planned, sustained, maximumOutside }, i) => ({
-    crossing: names[i], centralTrips: central.size, planned: planned.size, sustained: sustained.size,
+  const crossings = observations.map(({ trips, planned, sustained, maximumOutside }, i) => ({
+    crossing: names[i], crossingTrips: trips.size, planned: planned.size, sustained: sustained.size,
     plannedAndSustained: [...sustained].filter(id => planned.has(id)).length,
     maxOutsideMeters: Number(maximumOutside.toFixed(3)),
   }));
   return { initialSha256: hash.digest('hex'), crossings, closedEntries, vehicleGreenWithPedestrianSteps };
 }
 
-const diagonalOnly = measure(false), allCrossings = measure(true);
-assert.equal(diagonalOnly.initialSha256, allCrossings.initialSha256);
-console.log(JSON.stringify({ count, seed, seconds, diagonalOnly, allCrossings }, null, 2));
+const withoutDetours = measure(false), withDetours = measure(true);
+assert.equal(withoutDetours.initialSha256, withDetours.initialSha256);
+console.log(JSON.stringify({ count, seed, seconds, withoutDetours, withDetours }, null, 2));

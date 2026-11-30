@@ -12,13 +12,14 @@ type StartsAtEast = (id: number) => boolean;
 
 function cohort() {
   // Remove neighbor steering so crowd pressure cannot produce a false pass
-  // by pushing people sideways from identical positions.
+  // by pushing people sideways from identical positions. Keep the crossing on
+  // its painted tracks to measure the entry-width distribution in isolation.
   return new Simulation({ ...DEFAULT_CONFIG, count: 64, signalMode: 'pedestrian' }, {
     compute(id, agents, _grid, dir, _settings, out, pace = 1) {
       out.x = dir.x * agents.preferredSpeed[id] * pace;
       out.z = dir.z * agents.preferredSpeed[id] * pace;
     },
-  }, { ...shibuya, portals: undefined });
+  }, { ...shibuya, portals: undefined, scramble: { ...shibuya.scramble!, detourSurface: undefined } });
 }
 
 function lineUp(sim: Simulation, startsAtEast: StartsAtEast) {
@@ -127,8 +128,8 @@ it.each([
     if (outside > 0 && leftPaint < 0) leftPaint = tick;
     if (leftPaint >= 0 && rejoined < 0 && geometry.isWalkable(x, z, clearance)) rejoined = tick;
     if (turnRed && geometry.isSidewalk(x, z, clearance)) {
-      // This near-edge point on the skewed north crossing is closer to its west bank.
-      expect((x - mark.from.x) * ux + (z - mark.from.z) * uz).toBeLessThan(length / 2);
+      // At the warning the eastbound walker is past the run-to-exit threshold, even in the passing margin.
+      expect((x - mark.from.x) * ux + (z - mark.from.z) * uz).toBeGreaterThan(length / 2);
       landed = true;
       break;
     }

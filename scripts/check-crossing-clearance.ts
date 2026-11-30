@@ -24,11 +24,24 @@ const sidewalks = simulation.scenario.urbanMap!.sidewalks.map(polygon => new Pol
 const bankAt = (x: number, z: number) => sidewalks.findIndex(sidewalk => sidewalk.contains(x, z));
 const expectedBank = new Int16Array(count).fill(-1);
 const exits = new CrossingExits(simulation.navigation, simulation.grid);
+const flow = simulation['crosswalkFlow']!;
 const landing = { x: 0, z: 0 }, waypoint = { x: 0, z: 0 };
 function rememberLanding(id: number): void {
-  const found = exits.choose(agents.current.x[id], agents.current.z[id], agents.radius[id] + 0.015, landing, waypoint);
-  expectedBank[id] = found ? bankAt(landing.x, landing.z) : -1;
+  const x = agents.current.x[id], z = agents.current.z[id], radius = agents.radius[id] + 0.015;
+  const far = flow.runningLanding(id, x, z, agents.targetId[id]);
+  if (far) {
+    expectedBank[id] = bankAt(far.x, far.z);
+  } else {
+    const roadAccess = flow.usesDetourSurface(id) || simulation.navigation.urban!.needsDetourClearance(x, z, radius);
+    if (exits.choose(x, z, radius, landing, waypoint, undefined, roadAccess)) expectedBank[id] = bankAt(landing.x, landing.z);
+  }
   if (expectedBank[id] < 0) throw new Error(`No reachable sidewalk for pedestrian ${id}.`);
+}
+function checkLanding(id: number, step: number): void {
+  const x = agents.current.x[id], z = agents.current.z[id];
+  if (!geometry.isSidewalk(x, z, agents.radius[id] + 0.015) || bankAt(x, z) !== expectedBank[id]) {
+    throw new Error(`Pedestrian ${id} did not reach the expected sidewalk at step ${step}.`);
+  }
 }
 for (let step = 1; step <= redAfterStep; step++) {
   if (step > lastGreen) {
@@ -40,7 +53,9 @@ for (let step = 1; step <= redAfterStep; step++) {
   simulation.step();
   if (simulation.signal!.pedestrian !== 'flashingGreen') continue;
   for (let id = 0; id < count; id++) {
-    if (!previous[id] && inCrossing(id)) throw new Error(`Pedestrian ${id} entered the road on flashing green at step ${step}.`);
+    const onRoad = inCrossing(id);
+    if (!previous[id] && onRoad) throw new Error(`Pedestrian ${id} entered the road on flashing green at step ${step}.`);
+    if (previous[id] && !onRoad) checkLanding(id, step);
     if (previous[id] && Math.hypot(agents.preferredVX[id], agents.preferredVZ[id]) < 1e-3) {
       throw new Error(`Pedestrian ${id} lost their clearance direction on flashing green at step ${step}.`);
     }
@@ -75,12 +90,7 @@ for (let step = 1; step <= Math.round(120 / FIXED_DT); step++) {
       if (!previous[id] || !samePerson) redEntries++;
     } else if (remaining.has(id)) {
       // A slot replacement or transfer must never masquerade as a successful crossing.
-      if (!geometry.isSidewalk(agents.current.x[id], agents.current.z[id], agents.radius[id] + 0.015)) {
-        throw new Error(`Pedestrian ${id} left the crossing without reaching a sidewalk at red step ${step}.`);
-      }
-      if (bankAt(agents.current.x[id], agents.current.z[id]) !== expectedBank[id]) {
-        throw new Error(`Pedestrian ${id} reached a different sidewalk at red step ${step}.`);
-      }
+      checkLanding(id, redAfterStep + step);
       remaining.delete(id);
     }
     previous[id] = Number(onRoad);
