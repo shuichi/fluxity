@@ -123,7 +123,7 @@ it('binds group slots to nearby people sharing a trip and limits alignment to re
   }
 });
 
-it('makes room at the far curb before slowing a split group and bounds the reunion wait', () => {
+it('continues toward the destination when a companion is still on the crossing', () => {
   const { a, activities } = cast('group'), [id, other] = activities.subjects;
   const m = initial.scenario.scramble!.crosswalks[4];
   const dx = m.to.x - m.from.x, dz = m.to.z - m.from.z, length = Math.hypot(dx, dz);
@@ -131,7 +131,7 @@ it('makes room at the far curb before slowing a split group and bounds the reuni
   a.current.x[id] = m.from.x - 6 * dx / length; a.current.z[id] = m.from.z - 6 * dz / length;
   middle(a, other); activities.beginStep(FIXED_DT, red);
   const dir = { x: -dx / length, z: -dz / length };
-  expect(activities.guide(id, dir, true)).toBeLessThan(0.3);
+  expect(activities.guide(id, dir, true)).toBe(1);
   expect(activities.guide(other, dir, true)).toBe(1);
   for (let i = 0; i < 280; i++) activities.beginStep(FIXED_DT, red);
   expect(activities.guide(id, dir, true)).toBe(1);

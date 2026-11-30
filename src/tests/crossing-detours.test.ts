@@ -161,7 +161,8 @@ function finishDiagonal(sign: number, lateCrowd: boolean, urgent: boolean) {
       for (let sample = 0; sample < 12; sample++) flow.updateTraffic(agents, 0.25);
       crowded = true;
     }
-    if (!flow.guide(0, 0, base.x, base.z, target, radius, direction, -1, 0, sign * (index + 1), true, urgent)) {
+    if (!flow.guideExit(0, base.x, base.z, radius, direction)
+      && !flow.guide(0, 0, base.x, base.z, target, radius, direction, -1, 0, sign * (index + 1), true, urgent)) {
       expect(progress).toBeGreaterThan(length / 2);
       expect(urban.isSidewalk(base.x, base.z, radius)).toBe(true);
       expect(flow.crossingWaypoints()).toHaveLength(0);
@@ -171,6 +172,9 @@ function finishDiagonal(sign: number, lateCrowd: boolean, urgent: boolean) {
     const x = base.x + 0.12 * direction.x, z = base.z + 0.12 * direction.z;
     expect(urban.detourLine(base.x, base.z, x, z, radius)).toBe(true);
     if (!urban.isWalkable(x, z, radius) && !urban.canPassOnCrossing(x, z, radius)) roadSteps++;
+    if (!urban.isSidewalk(base.x, base.z, radius) && urban.isSidewalk(x, z, radius)) {
+      flow.finishCrossing(0, x, z, target, radius);
+    }
     base.x = x; base.z = z;
   }
   throw new Error('Failed to reach the destination sidewalk.');

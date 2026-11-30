@@ -31,6 +31,9 @@ function insetRing(ring: Polygon2['rings'][number], hole: boolean): InsetVertex[
 }
 
 const CARDINAL = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+const BYPASS_DIRECTIONS = Array.from({ length: 8 }, (_, index) => ({
+  x: Math.cos(index * Math.PI / 4), z: Math.sin(index * Math.PI / 4),
+}));
 
 /** Locations inside the sidewalks at each open curb. Geometry is shared by all
  * pedestrians; visibility and queue density are checked only on a decision. */
@@ -82,6 +85,84 @@ export class CrossingExits {
     if (!Number.isFinite(x + z)) return -1;
     if (this.sidewalks) return this.sidewalks.findIndex(sidewalk => sidewalk.contains(x, z));
     return (x > 0 ? 1 : 0) + (z > 0 ? 2 : 0);
+  }
+
+  /** Expected seconds for this leg, sampled at half the occupancy grid's cell width. */
+  private travelTime(x: number, z: number, tx: number, tz: number, pace: number): number {
+    const dx = tx - x, dz = tz - z, length = Math.hypot(dx, dz);
+    const samples = Math.max(1, Math.ceil(length / (this.grid.cellSize / 2)));
+    let sum = 0;
+    for (let i = 0; i < samples; i++) {
+      const f = (i + 0.5) / samples;
+      const density = this.grid.counts[this.grid.cellAt(x + f * dx, z + f * dz)] / this.grid.cellSize ** 2;
+      sum += 1 + density * density;
+    }
+    return length / pace * sum / samples;
+  }
+
+  /** Reaching another sidewalk would finish clearance there and start a new crossing on red. */
+  private safeBypassLeg(x: number, z: number, tx: number, tz: number, radius: number, bank: PolygonRegion): boolean {
+    if (!this.visible(x, z, tx, tz, radius, true)) return false;
+    const dx = tx - x, dz = tz - z;
+    const samples = Math.ceil(Math.hypot(dx, dz) / (2 * radius));
+    for (let i = 1; i < samples; i++) {
+      const px = x + dx * i / samples, pz = z + dz * i / samples;
+      if (this.nav.urban!.isSidewalk(px, pz) && !bank.contains(px, pz)) return false;
+    }
+    return true;
+  }
+
+  /** Compare finishing the current approach with a direct or one-bend trip around its queue. */
+  bypass(x: number, z: number, radius: number, landingX: number, landingZ: number,
+    pace: number, advance: number, out: Point2, waypoint: Point2, currentX = landingX, currentZ = landingZ): boolean {
+    const bank = this.sidewalks?.[this.sidewalkAt(landingX, landingZ)];
+    if (!bank || !this.nav.urban || !bank.nearest(landingX, landingZ, 4, this.curb)) return false;
+    const nx = this.curb.x, nz = this.curb.z, edgeX = landingX - nx * this.curb.distance,
+      edgeZ = landingZ - nz * this.curb.distance;
+    // Price both approaches through a full first stride. An existing inland target
+    // already includes that stride; keep any bend leading to it in the estimate.
+    const extra = Math.max(0, radius + 1.2 - this.curb.distance);
+    const endX = landingX + nx * extra, endZ = landingZ + nz * extra;
+    const hasBend = Number.isFinite(currentX + currentZ) && (currentX !== landingX || currentZ !== landingZ);
+    const nextX = hasBend ? currentX : endX, nextZ = hasBend ? currentZ : endZ;
+    const distance = Math.hypot(nextX - x, nextZ - z);
+    // Use measured forward progress for the congested approach. A near standstill
+    // still has a finite estimate, so it cannot justify an arbitrarily long detour.
+    const continuing = Math.max(this.travelTime(x, z, nextX, nextZ, pace), distance / Math.max(0.05, advance))
+      + (hasBend ? this.travelTime(nextX, nextZ, endX, endZ, pace) : 0);
+    let best = continuing - Math.max(1, 0.15 * continuing);
+    const bends = [{ x, z, seconds: 0 }];
+    for (const reach of [2.5, 6]) for (const dir of BYPASS_DIRECTIONS) {
+      const px = x + reach * dir.x, pz = z + reach * dir.z;
+      if (!this.nav.urban.occupiesCrossing(px, pz, radius) || !this.safeBypassLeg(x, z, px, pz, radius, bank)) continue;
+      bends.push({ x: px, z: pz, seconds: this.travelTime(x, z, px, pz, pace) });
+    }
+    let found = false;
+    for (const shift of [0, -3, 3, -6, 6, -10, 10, -15, 15, -21, 21]) {
+      // Project along the local curb tangent, then use the actual (possibly curved)
+      // bank boundary. A footprint and one further stride must both fit on this bank.
+      const px = edgeX + nz * shift + nx * 0.2, pz = edgeZ - nx * shift + nz * 0.2;
+      if (!bank.nearest(px, pz, Math.abs(shift) + 1, this.curb)) continue;
+      const side = bank.contains(px, pz) ? 1 : -1;
+      const inwardX = side * this.curb.x, inwardZ = side * this.curb.z;
+      const curbX = px - this.curb.distance * this.curb.x + (radius + 0.2) * inwardX;
+      const curbZ = pz - this.curb.distance * this.curb.z + (radius + 0.2) * inwardZ;
+      const ax = curbX + inwardX, az = curbZ + inwardZ;
+      if (!bank.lineInside(curbX, curbZ, ax, az, radius) || this.blockedByVehicle?.(curbX, curbZ, ax, az)) continue;
+      const inland = this.travelTime(curbX, curbZ, ax, az, pace);
+      const threshold = 2 * this.grid.cellSize ** 2;
+      if (this.grid.counts[this.grid.cellAt(curbX, curbZ)] > threshold
+        || this.grid.counts[this.grid.cellAt(ax, az)] > threshold || inland > 5 / pace) continue;
+      for (const bend of bends) {
+        if (bend.seconds + Math.hypot(ax - bend.x, az - bend.z) / pace >= best) continue;
+        const time = bend.seconds + this.travelTime(bend.x, bend.z, ax, az, pace);
+        if (time >= best || !this.safeBypassLeg(bend.x, bend.z, ax, az, radius, bank)) continue;
+        best = time; found = true;
+        out.x = ax; out.z = az;
+        waypoint.x = bend.seconds ? bend.x : ax; waypoint.z = bend.seconds ? bend.z : az;
+      }
+    }
+    return found;
   }
 
   /** Compare reachable distances from the signal-change position. The original

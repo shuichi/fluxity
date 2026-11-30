@@ -8,7 +8,7 @@ export enum ActivityRole { Walker, Runner, Photographer, Companion }
 const enum Action { Ready, Running, Braking, Holding, Finished }
 type Mark = { x: number; z: number; ux: number; uz: number; width: number; length: number };
 type Candidate = { id: number; sign: number; score: number };
-interface Party { members: number[]; mark: Mark; sign: number; openWidth: number; regroupSeconds: number }
+interface Party { members: number[]; openWidth: number }
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 
 /** Cast activities on existing compatible trips. This owns no clock, trip or appearance randomness shared with the crowd. */
@@ -172,7 +172,7 @@ export class ShibuyaActivities {
       this.groupTrackKey[member] = key;
       this.groupLeader[member] = id; this.groupSlot[member] = (rank - (members.length - 1) / 2) * 0.84;
     }
-    this.groups.set(id, { members, mark, sign, openWidth: 1, regroupSeconds: 0 });
+    this.groups.set(id, { members, openWidth: 1 });
     if (first) this.subjects.push(id, ...members.filter(member => member !== id));
     this.counts.groupStarts++;
     return true;
@@ -205,17 +205,8 @@ export class ShibuyaActivities {
     } else if (wasGreen && !this.green) this.castIn = 0;
     for (const id of this.performers) this.advanceSolo(id, dt, signal?.remaining ?? Infinity);
     for (const party of this.groups.values()) {
-      const a = this.agents, s = a.current, m = party.mark;
-      let density = 0, ahead = false, behind = false, allLanded = true;
-      for (const id of party.members) {
-        density += this.grid.counts[this.grid.cells[id]];
-        const progress = ((s.x[id] - m.x) * m.ux + (s.z[id] - m.z) * m.uz - m.length / 2) * party.sign;
-        ahead ||= progress > m.length / 2 + 2;
-        behind ||= progress < m.length / 2 - 3;
-        allLanded &&= progress > m.length / 2 - 1;
-      }
-      if (allLanded) party.regroupSeconds = 0;
-      else if (party.regroupSeconds > 0 || (!this.green && ahead && behind)) party.regroupSeconds += dt;
+      let density = 0;
+      for (const id of party.members) density += this.grid.counts[this.grid.cells[id]];
       const openWidth = clamp(1.15 - 0.09 * density / party.members.length, 0.26, 1);
       party.openWidth += (openWidth - party.openWidth) * Math.min(1, dt * 1.8);
     }
@@ -271,10 +262,7 @@ export class ShibuyaActivities {
     const leader = this.groupLeader[id];
     if (leader < 0 || !enhanced) return this.pace[id];
     const party = this.groups.get(leader)!;
-    const a = this.agents, s = a.current, x = s.x[id], z = s.z[id], m = party.mark;
-    const progress = ((x - m.x) * m.ux + (z - m.z) * m.uz - m.length / 2) * party.sign;
-    if (party.regroupSeconds > 0 && party.regroupSeconds < 9 && progress > m.length / 2 + 3 && progress < m.length / 2 + 12 &&
-      this.nav.scramble!.isSidewalk(x, z, a.radius[id] + 0.15)) return 0.18;
+    const a = this.agents, s = a.current, x = s.x[id], z = s.z[id];
     if (!this.green && !this.nav.scramble!.isSidewalk(x, z, a.radius[id] + 0.015)) return 1;
     let lateral = 0, forward = 0, alignment = 0, meanPace = a.preferredSpeed[id], seen = 0;
     for (const other of party.members) {

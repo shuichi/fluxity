@@ -119,7 +119,8 @@ export class Simulation {
     this.settings = { simulationSpeed: 1, walkingSpeed: 1.35, avoidanceStrength: 1, signalMode: 'auto' };
     this.traffic = this.navigation.scramble ? new TrafficSignal(parseSignalMode(config.signalMode)) : undefined;
     if (this.scenario.vehicleLanes?.length) this.vehicles = new VehicleTraffic(config.seed, this.agents, this.scenario.vehicleLanes);
-    if (this.traffic) this.crossings = new CrossingClearance(this.navigation, this.grid, count, this.vehicles, this.waypoints.update);
+    if (this.traffic) this.crossings = new CrossingClearance(this.navigation, this.grid, count, this.vehicles,
+      this.waypoints.update, this.enhancedCrossing);
     if (this.scenario.scramble?.crosswalks.length) {
       this.crosswalkFlow = new CrosswalkFlow(this.navigation, count, config.seed,
         this.enhancedCrossing && (config.densityGuidance ?? DEFAULT_CONFIG.densityGuidance), this.enhancedCrossing, this.vehicles, this.waypoints);
@@ -445,7 +446,9 @@ export class Simulation {
       } else if (!dispersing && !clearRoad && tx * tx + tz * tz < 10) this.nextTarget(i);
       const steppingAside = this.portals?.steppingAside(i);
       const waitingAtMouth = !dispersing && !order && !clearRoad && !yielding && this.portals?.waitingAtMouth;
-      const onOrdinaryTrip = !dispersing && !clearRoad && !order && !yielding && !waitingAtMouth && !steppingAside;
+      const freeToNavigate = !dispersing && !clearRoad && !order && !yielding && !waitingAtMouth && !steppingAside;
+      const leavingCrossing = freeToNavigate && !!this.crosswalkFlow?.guideExit(i, read.x[i], read.z[i], radius, this.direction, dt);
+      const onOrdinaryTrip = freeToNavigate && !leavingCrossing;
       const queue = this.forecourtQueue;
       const signalQueue = this.signalQueue;
       const previousRoute = onOrdinaryTrip ? signalQueue?.previous[i] ?? 0 : 0;
@@ -461,7 +464,7 @@ export class Simulation {
       // Keep the selected track during a green recovery. If flashing starts
       // before landing, its original curb-to-curb progress still decides the bank.
       if ((clearance && !greenReturn) || dispersing) this.crosswalkFlow?.reset(i);
-      const followingTrack = !dispersing && !heldRoute && !staging && !clearance && this.crosswalkFlow?.guide(i, a.generation[i],
+      const followingTrack = !leavingCrossing && !dispersing && !heldRoute && !staging && !clearance && this.crosswalkFlow?.guide(i, a.generation[i],
         read.x[i], read.z[i], a.targetId[i], radius, this.direction,
         this.enhancedCrossing ? activities?.groupTrackKey[i] : undefined, activities?.groupSlot[i], queuedRoute || previousRoute,
         pedestrian === 'green' && onOrdinaryTrip, greenEnding);
@@ -470,7 +473,7 @@ export class Simulation {
       if (heldRoute) {
         // Keep the approach bearing for a natural glance while the feet are at rest.
         this.direction.x = Math.sin(read.heading[i]); this.direction.z = Math.cos(read.heading[i]);
-      } else if (!dispersing && !staging && !returningToCrossing && !followingTrack && !clearance) {
+      } else if (!leavingCrossing && !dispersing && !staging && !returningToCrossing && !followingTrack && !clearance) {
         this.navigation.direction(read.x[i], read.z[i], a.targetId[i], a.targetX[i], a.targetZ[i], this.direction, radius);
         if (onOrdinaryTrip) this.forecourt?.guide(i, this.direction);
       } else this.forecourt?.reset(i);
@@ -487,7 +490,7 @@ export class Simulation {
       else if (yielding) courtesy!.guide(i, this.direction);
       else if (waitingAtMouth) { this.direction.x = 0; this.direction.z = 0; }
       let routeX = this.direction.x, routeZ = this.direction.z;
-      const approachingOnRed = !dispersing && sidewalkOnly && !heldRoute && !staging;
+      const approachingOnRed = !leavingCrossing && !dispersing && sidewalkOnly && !heldRoute && !staging;
       let curbDistance = approachingOnRed
         ? scramble!.brakeAtCurb(read.x[i], read.z[i], this.direction, radius) : Infinity;
       const intendedRoute = approachingOnRed && onOrdinaryTrip
@@ -510,7 +513,7 @@ export class Simulation {
       const waitingAtSignal = holdingAtSignal || (Number.isFinite(curbDistance) && (!!intendedRoute || !this.crosswalkFlow));
       if (waitingAtSignal) waiting++;
       if (holdingAtSignal) { this.direction.x = 0; this.direction.z = 0; }
-      const allowHesitation = !dispersing && !clearRoad && !waitingAtSignal && !staging && !waitingAtMouth && !this.doorways?.cells[this.grid.cells[i]];
+      const allowHesitation = !leavingCrossing && !dispersing && !clearRoad && !waitingAtSignal && !staging && !waitingAtMouth && !this.doorways?.cells[this.grid.cells[i]];
       const freeToAct = allowHesitation && !order && !yielding && !steppingAside;
       const activityPace = activities && freeToAct ? activities.guide(i, this.direction, this.enhancedCrossing) : 1;
       const takingPhoto = freeToAct && !!activities?.stationary[i];
@@ -526,7 +529,7 @@ export class Simulation {
       const speedScale = crossingPace * activityPace * this.attention.update(i, dt, waitingAtSignal, routeX, routeZ, allowHesitation, passer, passSide);
       const desiredSpeed = a.preferredSpeed[i] * speedScale;
       a.preferredVX[i] = this.direction.x * desiredSpeed; a.preferredVZ[i] = this.direction.z * desiredSpeed;
-      const stayOnSidewalk = sidewalkOnly || !!order || !!dispersing;
+      const stayOnSidewalk = sidewalkOnly || leavingCrossing || !!order || !!dispersing;
       const maxSpeed = a.preferredSpeed[i] * crossingPace * Math.max(1, activityPace) * 1.12;
       const speedLimit = Math.max(maxSpeed, Math.hypot(read.vx[i], read.vz[i]) - PEDESTRIAN_ACCELERATION * dt);
       this.encounterContext.speedLimit = speedLimit;
@@ -584,15 +587,20 @@ export class Simulation {
         this.doorways.limit(i, x, z, dt, this.projected, stayOnSidewalk, !!dispersing || !!nearDispersal);
         x = this.projected.x; z = this.projected.z;
       }
-      if (this.vehicles?.blocksPedestrian(read.x[i], read.z[i], Math.fround(x), Math.fround(z), a.scale[i])) {
+      const stepX = Math.fround(x), stepZ = Math.fround(z);
+      const vehicleBlocked = !!this.vehicles?.blocksPedestrian(read.x[i], read.z[i], stepX, stepZ, a.scale[i]);
+      if (vehicleBlocked) {
         this.crosswalkFlow?.returnFromBlockedDetour(i, read.x[i], read.z[i]);
         x = read.x[i]; z = read.z[i];
       }
       if (scramble) {
         const onSidewalk = scramble.isSidewalk(Math.fround(x), Math.fround(z), radius);
         if (!onSidewalk && (!this.navigation.urban || this.navigation.urban.occupiesCrossing(Math.fround(x), Math.fround(z), radius))) crossing++;
-        if (onSidewalk && greenReturn) this.crosswalkFlow?.reset(i);
-        this.crossings!.observeStep(i, onSidewalk);
+        if (onSidewalk && (clearance || this.crosswalkFlow?.activeCrossing(i)) && !scramble.isSidewalk(read.x[i], read.z[i], radius)) {
+          this.crosswalkFlow?.finishCrossing(i, Math.fround(x), Math.fround(z), a.targetId[i], radius,
+            clearance?.runningToExit(i), clearance?.bypassLanding(i));
+        }
+        this.crossings!.observeStep(i, onSidewalk, vehicleBlocked && (stepX !== read.x[i] || stepZ !== read.z[i]));
       }
       const speed = this.writeMotion(i, dt, x, z, holdingAtSignal);
       totalSpeed += speed;

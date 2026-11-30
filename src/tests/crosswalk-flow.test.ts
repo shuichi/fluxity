@@ -238,3 +238,88 @@ it('walks past the east curb on red and waits at the south crossing used by the 
   expect(sim.signal!.waiting).toBe(1);
   expect(Math.hypot(a.current.vx[0], a.current.vz[0])).toBe(0);
 });
+
+it('leaves the far curb along the sidewalk toward the current destination', () => {
+  const nav = new Navigation(shibuya), flow = new CrosswalkFlow(nav, 1, 42);
+  const radius = 0.26, x = -19.887812, z = 16.608594; // West end of the south crossing.
+  const dir = { x: 0, z: 0 };
+  for (const [portal, signZ] of [['northwest-shop', -1], ['southwest-shop', 1]] as const) {
+    const target = shibuya.portals!.findIndex(p => p.id === portal);
+    flow.finishCrossing(0, x, z, target, radius, true);
+    expect(flow.guideExit(0, x, z, radius, dir)).toBe(true);
+    expect(signZ * dir.z).toBeGreaterThan(0.3);
+    const px = x + 2.4 * dir.x, pz = z + 2.4 * dir.z;
+    expect(nav.urban!.sidewalks.lineInside(x, z, px, pz, radius)).toBe(true);
+    expect(nav.fields[target].costs[nav.cellAt(px, pz)]).toBeLessThan(nav.fields[target].costs[nav.cellAt(x, z)]);
+    expect(flow.guideExit(0, px, pz, radius, dir)).toBe(false);
+  }
+  const southwest = shibuya.portals!.findIndex(p => p.id === 'southwest-shop');
+  flow.finishCrossing(0, x, z, southwest, radius, true);
+  expect(flow.guideExit(0, x, z, radius, dir, 2)).toBe(false); // A blocked leg hands back to ordinary routing.
+  flow.finishCrossing(0, x, z, southwest, radius, true);
+  flow.reset(0);
+  expect(flow.guideExit(0, x, z, radius, dir)).toBe(false);
+});
+
+it('releases the north crossing on the landing step and continues along the sidewalk to the east shop', () => {
+  const sim = new Simulation({ ...DEFAULT_CONFIG, count: 1, crowdPreset: 'none' });
+  lineUp(sim, () => false);
+  const a = sim.agents, target = a.targetId[0], flow = sim['crosswalkFlow']!;
+  const radius = a.radius[0] + 0.015;
+  const distanceToShop = () => Math.hypot(a.targetX[0] - a.current.x[0], a.targetZ[0] - a.current.z[0]);
+  while (!sim.signal!.crossing && sim.time < 10) sim.step();
+  expect(sim.signal!.pedestrian).toBe('green');
+  expect(sim.signal!.crossing).toBe(1);
+  expect(flow.activeCrossing(0)).toBe(4);
+  while (sim.signal!.crossing && sim.time < 37) sim.step();
+  expect(sim.signal!.crossing).toBe(0);
+  expect(flow.activeCrossing(0)).toBe(0);
+  expect((a.current.x[0] - mark.from.x) * ux + (a.current.z[0] - mark.from.z) * uz).toBeGreaterThan(length / 2);
+  const landed = distanceToShop();
+  for (let step = 0; step < 60; step++) {
+    sim.step();
+    expect(sim.navigation.urban!.isSidewalk(a.current.x[0], a.current.z[0], radius)).toBe(true);
+    expect(sim.signal!.waiting).toBe(0);
+  }
+  expect(a.targetId[0]).toBe(target);
+  expect(distanceToShop()).toBeLessThan(landed - 1);
+});
+
+it('keeps an adjacent onward crossing available and gives a retreat its original crossing back', () => {
+  const nav = new Navigation(shibuya), flow = new CrosswalkFlow(nav, 1, 42), dir = { x: 0, z: 0 };
+  const target = shibuya.portals!.findIndex(p => p.id === 'north-shop');
+  const south = shibuya.scramble!.crosswalks[1], radius = 0.26;
+  const mx = (south.from.x + south.to.x) / 2, mz = (south.from.z + south.to.z) / 2;
+  expect(flow.guide(0, 0, mx, mz, target, radius, dir, -1, 0, 2)).toBe(true);
+  const x = 9.837016, z = 20.699469; // On the forecourt, within a few strides of the diagonal entrance.
+  flow.finishCrossing(0, x, z, target, radius);
+  expect(flow.activeCrossing(0)).toBe(0);
+  expect(flow.guideExit(0, x, z, radius, dir)).toBe(false);
+  expect(flow.plannedRoute(0, x, z, target)).toBe(-5);
+
+  expect(flow.guide(0, 0, mx, mz, target, radius, dir, -1, 0, 2)).toBe(true);
+  const entry = flow.nearestLanding(2, mx, mz);
+  flow.finishCrossing(0, entry.x, entry.z, target, radius);
+  expect(flow.activeCrossing(0)).toBe(0);
+  expect(flow.guideExit(0, entry.x, entry.z, radius, dir)).toBe(false);
+  expect(flow.plannedRoute(0, entry.x, entry.z, target)).toBe(2);
+});
+
+it('continues the last safe stride through a clearance gap only when it is still nearby on the arrival bank', () => {
+  const nav = new Navigation(shibuya), flow = new CrosswalkFlow(nav, 1, 42), dir = { x: 0, z: 0 };
+  const target = shibuya.portals!.findIndex(p => p.id === 'southwest-shop');
+  const x = -19.887812, z = 16.608594, radius = 0.26;
+  const gap = { x: x - 1, z: z - 0.2 };
+  flow.finishCrossing(0, x, z, target, radius, true, gap);
+  expect(flow.guideExit(0, x, z, radius, dir)).toBe(true);
+  expect(dir.x).toBeCloseTo(-1 / Math.hypot(1, 0.2));
+  expect(dir.z).toBeCloseTo(-0.2 / Math.hypot(1, 0.2));
+  expect(flow.guideExit(0, gap.x, gap.z, radius, dir)).toBe(false);
+
+  // A landing far along the sidewalk, or back across the curb, cannot redirect the trip.
+  for (const missed of [{ x: x - 3, z: z - 0.6 }, { x: x + 1, z }]) {
+    flow.finishCrossing(0, x, z, target, radius, true, missed);
+    expect(flow.guideExit(0, x, z, radius, dir)).toBe(true);
+    expect(dir.z).toBeGreaterThan(0.3);
+  }
+});

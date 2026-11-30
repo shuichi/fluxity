@@ -1,0 +1,676 @@
+{
+  "baselineCommit": "8351d755c3c2f96d1e988bb0869c3868121bc2e4",
+  "baselineExtendedSecondClearance": {
+    "physicallyClearAtSeconds": 431.83,
+    "durationFromFlashingSeconds": 213.17,
+    "occupancyChecks": [
+      {
+        "time": 240,
+        "road": 156,
+        "pos": []
+      },
+      {
+        "time": 300,
+        "road": 1,
+        "pos": [
+          [
+            3162,
+            -20.485809326171875,
+            20.25958824157715
+          ]
+        ]
+      },
+      {
+        "time": 360,
+        "road": 1,
+        "pos": [
+          [
+            3162,
+            -20.485809326171875,
+            20.25958824157715
+          ]
+        ]
+      },
+      {
+        "time": 405,
+        "road": 1,
+        "pos": [
+          [
+            3162,
+            -21.73204803466797,
+            19.6906681060791
+          ]
+        ]
+      },
+      {
+        "time": 420,
+        "road": 1,
+        "pos": [
+          [
+            3162,
+            -21.74574851989746,
+            19.638893127441406
+          ]
+        ]
+      },
+      {
+        "time": 431.83,
+        "road": 0,
+        "pos": []
+      }
+    ]
+  },
+  "beforeSimulationSourceSha256": {
+    "src/simulation/CrossingClearance.ts": "f60d96562dc0a75e988a77de1bebac970fd673d3f6f17fd9d5e1be4df95a4ccf",
+    "src/simulation/CrossingExits.ts": "a48d2c760c0a243b49b95fae919147dcbca415bf81592f2eed96c3593ed227f9",
+    "src/simulation/CrosswalkFlow.ts": "c33ac5a2005f12b3f761bc1e8f235ec415a820548f27e295ede527c5a6cf55b8",
+    "src/simulation/ShibuyaActivities.ts": "08c09bab393a0ce8497e08f40d8ef88f9d4abf0efdae8c02e3f34a27f6a69998",
+    "src/simulation/Simulation.ts": "83ad93927e7efc4101add1c84c227500f4d4575ef70e0990e5b290e56dc02305"
+  },
+  "afterSimulationSourceSha256": {
+    "src/simulation/CrossingClearance.ts": "9452ef892750ab6f5e5350dc53fee3e539412a63e0798fb029d0a0dea38c34e9",
+    "src/simulation/CrossingExits.ts": "6968299895309196c2de4bac6833e23ea6a6a2bbb0dc3c8decf7da19ddd2c844",
+    "src/simulation/CrosswalkFlow.ts": "43aa7d840dd6257371e69981f1ba886159ed9fa4a83204b5200adec5d41cc3a2",
+    "src/simulation/ShibuyaActivities.ts": "4f27684aeb993cc3c210bcbb9574ce49cf30e3afd224412f0a6872432ff12c9f",
+    "src/simulation/Simulation.ts": "67e81a28abb80278d7cfea18d4fabdec2bac43293ba4b08583895371f81bfc92"
+  },
+  "measurements": {
+    "1000": {
+      "before": {
+        "config": {
+          "count": 1000,
+          "seed": 42,
+          "scenario": "shibuya",
+          "crowdPreset": "mixed",
+          "crowdModel": "enhanced",
+          "densityGuidance": true,
+          "simulationSpeed": 1,
+          "walkingSpeed": 1.35,
+          "avoidanceStrength": 1,
+          "signalMode": "auto"
+        },
+        "seconds": 200,
+        "initialHash": "f8847e281b8f1cb6e5405d58040295d33b6d062eace830c0ea3f5a79e823dee7",
+        "greenStarts": [
+          0,
+          152.87
+        ],
+        "closures": [
+          {
+            "closedAt": 37,
+            "onRoad": 445,
+            "clearAt": 54.4
+          },
+          {
+            "closedAt": 189.87,
+            "onRoad": 440,
+            "clearAt": null
+          }
+        ],
+        "flashingEntries": 0,
+        "redEntries": 0,
+        "vehicleGreenWithWalkers": 0,
+        "counterDisagreements": 0,
+        "incompleteLanding": 0,
+        "sameBankReturn": 196,
+        "unidentifiedBank": 0,
+        "fullCrossings": 1322,
+        "followUp": [
+          {
+            "seconds": 5,
+            "landings": 1231,
+            "tripCompleted": 0,
+            "nextSignal": 114,
+            "closerBy2m": 736,
+            "other": 381,
+            "unavailableCost": 0,
+            "medianDisplacementSameTripM": 4.25
+          },
+          {
+            "seconds": 10,
+            "landings": 1105,
+            "tripCompleted": 2,
+            "nextSignal": 166,
+            "closerBy2m": 701,
+            "other": 233,
+            "unavailableCost": 3,
+            "medianDisplacementSameTripM": 7.64
+          }
+        ],
+        "snapshots": [
+          {
+            "time": 60,
+            "pedestrian": "red",
+            "eastWest": "green",
+            "northSouth": "red",
+            "remaining": 38.43,
+            "crossing": 0,
+            "waiting": 429,
+            "south": 540,
+            "north": 460,
+            "southHeld": 237,
+            "northHeld": 189,
+            "completedTrips": 126
+          },
+          {
+            "time": 120,
+            "pedestrian": "red",
+            "eastWest": "red",
+            "northSouth": "green",
+            "remaining": 22.8,
+            "crossing": 0,
+            "waiting": 620,
+            "south": 521,
+            "north": 479,
+            "southHeld": 350,
+            "northHeld": 268,
+            "completedTrips": 363
+          },
+          {
+            "time": 180,
+            "pedestrian": "green",
+            "eastWest": "red",
+            "northSouth": "red",
+            "remaining": 9.87,
+            "crossing": 543,
+            "waiting": 0,
+            "south": 608,
+            "north": 392,
+            "southHeld": 0,
+            "northHeld": 0,
+            "completedTrips": 436
+          },
+          {
+            "time": 200,
+            "pedestrian": "red",
+            "eastWest": "red",
+            "northSouth": "red",
+            "remaining": 3.87,
+            "crossing": 158,
+            "waiting": 189,
+            "south": 611,
+            "north": 389,
+            "southHeld": 148,
+            "northHeld": 37,
+            "completedTrips": 495
+          }
+        ]
+      },
+      "after": {
+        "config": {
+          "count": 1000,
+          "seed": 42,
+          "scenario": "shibuya",
+          "crowdPreset": "mixed",
+          "crowdModel": "enhanced",
+          "densityGuidance": true,
+          "simulationSpeed": 1,
+          "walkingSpeed": 1.35,
+          "avoidanceStrength": 1,
+          "signalMode": "auto"
+        },
+        "seconds": 200,
+        "initialHash": "f8847e281b8f1cb6e5405d58040295d33b6d062eace830c0ea3f5a79e823dee7",
+        "greenStarts": [
+          0,
+          152.37
+        ],
+        "closures": [
+          {
+            "closedAt": 37,
+            "onRoad": 447,
+            "clearAt": 53.9
+          },
+          {
+            "closedAt": 189.37,
+            "onRoad": 411,
+            "clearAt": null
+          }
+        ],
+        "flashingEntries": 0,
+        "redEntries": 0,
+        "vehicleGreenWithWalkers": 0,
+        "counterDisagreements": 0,
+        "incompleteLanding": 0,
+        "sameBankReturn": 201,
+        "unidentifiedBank": 0,
+        "fullCrossings": 1377,
+        "followUp": [
+          {
+            "seconds": 5,
+            "landings": 1277,
+            "tripCompleted": 0,
+            "nextSignal": 111,
+            "closerBy2m": 773,
+            "other": 393,
+            "unavailableCost": 0,
+            "medianDisplacementSameTripM": 3.56
+          },
+          {
+            "seconds": 10,
+            "landings": 1165,
+            "tripCompleted": 5,
+            "nextSignal": 151,
+            "closerBy2m": 800,
+            "other": 207,
+            "unavailableCost": 2,
+            "medianDisplacementSameTripM": 7.2
+          }
+        ],
+        "snapshots": [
+          {
+            "time": 60,
+            "pedestrian": "red",
+            "eastWest": "green",
+            "northSouth": "red",
+            "remaining": 37.93,
+            "crossing": 0,
+            "waiting": 435,
+            "south": 543,
+            "north": 457,
+            "southHeld": 246,
+            "northHeld": 186,
+            "completedTrips": 125
+          },
+          {
+            "time": 120,
+            "pedestrian": "red",
+            "eastWest": "red",
+            "northSouth": "green",
+            "remaining": 22.3,
+            "crossing": 0,
+            "waiting": 650,
+            "south": 532,
+            "north": 468,
+            "southHeld": 370,
+            "northHeld": 280,
+            "completedTrips": 376
+          },
+          {
+            "time": 180,
+            "pedestrian": "green",
+            "eastWest": "red",
+            "northSouth": "red",
+            "remaining": 9.37,
+            "crossing": 573,
+            "waiting": 0,
+            "south": 605,
+            "north": 395,
+            "southHeld": 0,
+            "northHeld": 0,
+            "completedTrips": 456
+          },
+          {
+            "time": 200,
+            "pedestrian": "red",
+            "eastWest": "red",
+            "northSouth": "red",
+            "remaining": 3.37,
+            "crossing": 113,
+            "waiting": 230,
+            "south": 624,
+            "north": 376,
+            "southHeld": 185,
+            "northHeld": 42,
+            "completedTrips": 506
+          }
+        ]
+      }
+    },
+    "5000": {
+      "before": {
+        "config": {
+          "count": 5000,
+          "seed": 42,
+          "scenario": "shibuya",
+          "crowdPreset": "mixed",
+          "crowdModel": "enhanced",
+          "densityGuidance": true,
+          "simulationSpeed": 1,
+          "walkingSpeed": 1.35,
+          "avoidanceStrength": 1,
+          "signalMode": "auto"
+        },
+        "seconds": 405,
+        "initialHash": "e0863bf1e2841f377915ab10274841a268665709816203b0a351f697a54303ba",
+        "greenStarts": [
+          0,
+          181.67
+        ],
+        "closures": [
+          {
+            "closedAt": 37,
+            "onRoad": 1067,
+            "clearAt": 84.23
+          },
+          {
+            "closedAt": 218.67,
+            "onRoad": 1544,
+            "clearAt": null
+          }
+        ],
+        "flashingEntries": 0,
+        "redEntries": 0,
+        "vehicleGreenWithWalkers": 0,
+        "counterDisagreements": 0,
+        "incompleteLanding": 0,
+        "sameBankReturn": 2943,
+        "unidentifiedBank": 0,
+        "fullCrossings": 2239,
+        "followUp": [
+          {
+            "seconds": 5,
+            "landings": 2239,
+            "tripCompleted": 0,
+            "nextSignal": 831,
+            "closerBy2m": 625,
+            "other": 772,
+            "unavailableCost": 11,
+            "medianDisplacementSameTripM": 1.87
+          },
+          {
+            "seconds": 10,
+            "landings": 2239,
+            "tripCompleted": 5,
+            "nextSignal": 931,
+            "closerBy2m": 815,
+            "other": 483,
+            "unavailableCost": 5,
+            "medianDisplacementSameTripM": 2.51
+          }
+        ],
+        "snapshots": [
+          {
+            "time": 60,
+            "pedestrian": "red",
+            "eastWest": "red",
+            "northSouth": "red",
+            "remaining": null,
+            "crossing": 38,
+            "waiting": 2276,
+            "south": 3000,
+            "north": 2000,
+            "southHeld": 1811,
+            "northHeld": 463,
+            "completedTrips": 248
+          },
+          {
+            "time": 120,
+            "pedestrian": "red",
+            "eastWest": "green",
+            "northSouth": "red",
+            "remaining": 8.27,
+            "crossing": 0,
+            "waiting": 2732,
+            "south": 2951,
+            "north": 2049,
+            "southHeld": 2027,
+            "northHeld": 705,
+            "completedTrips": 647
+          },
+          {
+            "time": 180,
+            "pedestrian": "red",
+            "eastWest": "red",
+            "northSouth": "red",
+            "remaining": null,
+            "crossing": 0,
+            "waiting": 2983,
+            "south": 2953,
+            "north": 2047,
+            "southHeld": 2142,
+            "northHeld": 841,
+            "completedTrips": 816
+          },
+          {
+            "time": 240,
+            "pedestrian": "red",
+            "eastWest": "red",
+            "northSouth": "red",
+            "remaining": null,
+            "crossing": 156,
+            "waiting": 2545,
+            "south": 3243,
+            "north": 1757,
+            "southHeld": 2150,
+            "northHeld": 394,
+            "completedTrips": 960
+          },
+          {
+            "time": 300,
+            "pedestrian": "red",
+            "eastWest": "red",
+            "northSouth": "red",
+            "remaining": null,
+            "crossing": 1,
+            "waiting": 3086,
+            "south": 3249,
+            "north": 1751,
+            "southHeld": 2556,
+            "northHeld": 529,
+            "completedTrips": 1245
+          },
+          {
+            "time": 360,
+            "pedestrian": "red",
+            "eastWest": "red",
+            "northSouth": "red",
+            "remaining": null,
+            "crossing": 1,
+            "waiting": 3329,
+            "south": 3253,
+            "north": 1747,
+            "southHeld": 2695,
+            "northHeld": 634,
+            "completedTrips": 1439
+          },
+          {
+            "time": 378,
+            "pedestrian": "red",
+            "eastWest": "red",
+            "northSouth": "red",
+            "remaining": null,
+            "crossing": 1,
+            "waiting": 3375,
+            "south": 3252,
+            "north": 1748,
+            "southHeld": 2721,
+            "northHeld": 654,
+            "completedTrips": 1465
+          },
+          {
+            "time": 405,
+            "pedestrian": "red",
+            "eastWest": "red",
+            "northSouth": "red",
+            "remaining": null,
+            "crossing": 1,
+            "waiting": 3441,
+            "south": 3252,
+            "north": 1748,
+            "southHeld": 2755,
+            "northHeld": 686,
+            "completedTrips": 1493
+          }
+        ]
+      },
+      "after": {
+        "config": {
+          "count": 5000,
+          "seed": 42,
+          "scenario": "shibuya",
+          "crowdPreset": "mixed",
+          "crowdModel": "enhanced",
+          "densityGuidance": true,
+          "simulationSpeed": 1,
+          "walkingSpeed": 1.35,
+          "avoidanceStrength": 1,
+          "signalMode": "auto"
+        },
+        "seconds": 405,
+        "initialHash": "e0863bf1e2841f377915ab10274841a268665709816203b0a351f697a54303ba",
+        "greenStarts": [
+          0,
+          176.47,
+          392.97
+        ],
+        "closures": [
+          {
+            "closedAt": 37,
+            "onRoad": 1071,
+            "clearAt": 79.03
+          },
+          {
+            "closedAt": 213.47,
+            "onRoad": 1582,
+            "clearAt": 292.23
+          }
+        ],
+        "flashingEntries": 0,
+        "redEntries": 0,
+        "vehicleGreenWithWalkers": 0,
+        "counterDisagreements": 0,
+        "incompleteLanding": 0,
+        "sameBankReturn": 2543,
+        "unidentifiedBank": 0,
+        "fullCrossings": 2398,
+        "followUp": [
+          {
+            "seconds": 5,
+            "landings": 2397,
+            "tripCompleted": 0,
+            "nextSignal": 619,
+            "closerBy2m": 708,
+            "other": 1070,
+            "unavailableCost": 0,
+            "medianDisplacementSameTripM": 2.1
+          },
+          {
+            "seconds": 10,
+            "landings": 2397,
+            "tripCompleted": 5,
+            "nextSignal": 950,
+            "closerBy2m": 944,
+            "other": 497,
+            "unavailableCost": 1,
+            "medianDisplacementSameTripM": 2.92
+          }
+        ],
+        "snapshots": [
+          {
+            "time": 60,
+            "pedestrian": "red",
+            "eastWest": "red",
+            "northSouth": "red",
+            "remaining": null,
+            "crossing": 59,
+            "waiting": 2176,
+            "south": 3015,
+            "north": 1985,
+            "southHeld": 1734,
+            "northHeld": 441,
+            "completedTrips": 248
+          },
+          {
+            "time": 120,
+            "pedestrian": "red",
+            "eastWest": "green",
+            "northSouth": "red",
+            "remaining": 3.07,
+            "crossing": 0,
+            "waiting": 2772,
+            "south": 2959,
+            "north": 2041,
+            "southHeld": 2107,
+            "northHeld": 665,
+            "completedTrips": 653
+          },
+          {
+            "time": 180,
+            "pedestrian": "green",
+            "eastWest": "red",
+            "northSouth": "red",
+            "remaining": 33.47,
+            "crossing": 419,
+            "waiting": 0,
+            "south": 2955,
+            "north": 2045,
+            "southHeld": 0,
+            "northHeld": 0,
+            "completedTrips": 788
+          },
+          {
+            "time": 240,
+            "pedestrian": "red",
+            "eastWest": "red",
+            "northSouth": "red",
+            "remaining": null,
+            "crossing": 88,
+            "waiting": 2714,
+            "south": 3220,
+            "north": 1780,
+            "southHeld": 2136,
+            "northHeld": 575,
+            "completedTrips": 982
+          },
+          {
+            "time": 300,
+            "pedestrian": "red",
+            "eastWest": "green",
+            "northSouth": "red",
+            "remaining": 36.27,
+            "crossing": 0,
+            "waiting": 3086,
+            "south": 3218,
+            "north": 1782,
+            "southHeld": 2437,
+            "northHeld": 649,
+            "completedTrips": 1307
+          },
+          {
+            "time": 360,
+            "pedestrian": "red",
+            "eastWest": "red",
+            "northSouth": "green",
+            "remaining": 22.23,
+            "crossing": 0,
+            "waiting": 3340,
+            "south": 3224,
+            "north": 1776,
+            "southHeld": 2591,
+            "northHeld": 749,
+            "completedTrips": 1506
+          },
+          {
+            "time": 378,
+            "pedestrian": "red",
+            "eastWest": "red",
+            "northSouth": "green",
+            "remaining": 4.23,
+            "crossing": 0,
+            "waiting": 3383,
+            "south": 3223,
+            "north": 1777,
+            "southHeld": 2605,
+            "northHeld": 778,
+            "completedTrips": 1537
+          },
+          {
+            "time": 405,
+            "pedestrian": "green",
+            "eastWest": "red",
+            "northSouth": "red",
+            "remaining": 24.97,
+            "crossing": 1306,
+            "waiting": 0,
+            "south": 3225,
+            "north": 1775,
+            "southHeld": 0,
+            "northHeld": 0,
+            "completedTrips": 1565
+          }
+        ]
+      }
+    }
+  }
+}

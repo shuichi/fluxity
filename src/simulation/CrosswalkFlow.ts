@@ -1,5 +1,6 @@
 import { Random } from '../math/random';
 import { crossingLength, CROSSING_BODY_CLEARANCE } from './ScrambleGeometry';
+import { FIXED_DT } from '../types';
 import type { Point2, Scenario } from '../types';
 import type { AgentData } from './AgentData';
 import { CrossingTraffic } from './CrossingTraffic';
@@ -14,6 +15,7 @@ interface Track {
   forwardCost: number; reverseCost: number;
 }
 interface GroupTrack { center: number; members: number }
+interface Exit extends Point2 { remainingDistance: number; reviewIn: number }
 interface Crossing {
   markIndex: number; from: Point2; ux: number; uz: number; length: number; width: number; tracks: Track[];
   forward: number; reverse: number;
@@ -22,6 +24,11 @@ interface Crossing {
 }
 const APPROACH = 12; // Begin spreading across the mouth while still on the sidewalk.
 export const FRONT_ROW_DEPTH = 1.6;
+// Clear the landing with a few strides along the destination sidewalk.
+const EXIT_DISTANCE = 2.4;
+const EXIT_DIRECTIONS = [-60, -30, 0, 30, 60].map(degrees => ({
+  forward: Math.cos(degrees * Math.PI / 180), side: Math.sin(degrees * Math.PI / 180),
+}));
 const NO_CROSSING = -32768;
 const ENTRY_SAMPLES = [-1.5, 1.5, 4.5, 7.5] as const;
 
@@ -44,6 +51,8 @@ export class CrosswalkFlow {
   private readonly maxSteps: number;
   private readonly active: Int16Array;
   private readonly selected: Track[];
+  private readonly exits: (Exit | undefined)[];
+  private readonly curb = { x: 0, z: 0, distance: 0 };
   private readonly groups: Int32Array;
   private readonly traffic?: CrossingTraffic;
   /** Counts committed entries whose track changed because of measured traffic. */
@@ -59,6 +68,7 @@ export class CrosswalkFlow {
     this.routes = nav.fields.map(() => new Int16Array(nav.walkable.length));
     this.active = new Int16Array(count);
     this.selected = new Array(count);
+    this.exits = new Array(count);
     this.groups = new Int32Array(count).fill(-1);
     if ((densityGuidance || roadDetours) && this.crossings.length) {
       const ends = this.crossings.flatMap(c => [c.from, { x: c.from.x + c.ux * c.length, z: c.from.z + c.uz * c.length }]);
@@ -254,6 +264,7 @@ export class CrosswalkFlow {
   }
 
   reset(id: number): void {
+    this.exits[id] = undefined;
     const route = this.active[id];
     if (!route) return;
     const c = this.crossings[Math.abs(route) - 1];
@@ -268,6 +279,61 @@ export class CrosswalkFlow {
       this.groups[id] = -1;
     }
     this.active[id] = 0;
+  }
+
+  /** On the road-to-sidewalk step, trade the old track for a short leg toward the trip destination. */
+  finishCrossing(id: number, x: number, z: number, target: number, radius: number, crossedOnClearance = false,
+    bypassLanding?: Point2): void {
+    const route = this.active[id], crossing = route && this.crossings[Math.abs(route) - 1];
+    const reachedFarBank = crossing && Math.sign(route) * ((x - crossing.from.x) * crossing.ux
+      + (z - crossing.from.z) * crossing.uz - crossing.length / 2) > 0;
+    const landing = bypassLanding ?? (crossing ? crossing.detours?.plannedLanding(id) : undefined);
+    this.reset(id);
+    const sidewalk = this.nav.urban?.sidewalks;
+    if ((!reachedFarBank && !crossedOnClearance) || !sidewalk || !sidewalk.nearest(x, z, radius + 0.5, this.curb)) return;
+
+    const goal = this.nav.scenario.targets[target];
+    if (Math.hypot(goal.x - x, goal.z - z) <= EXIT_DISTANCE && sidewalk.lineInside(x, z, goal.x, goal.z, radius)) return;
+    const next = this.upcoming(this.nav.cellAt(x, z), target);
+    if (next && Math.abs(next) !== Math.abs(route)) {
+      const entry = this.nearestLanding(next, x, z);
+      if (Math.hypot(entry.x - x, entry.z - z) <= EXIT_DISTANCE && sidewalk.lineInside(x, z, entry.x, entry.z, radius)) return;
+    }
+    // Finish the chosen gap on this sidewalk. If avoidance deposited the runner far from the
+    // bypass endpoint, leave this curb toward the trip instead of walking back across the queue.
+    if (landing && (landing.x - x) * this.curb.x + (landing.z - z) * this.curb.z > 0
+      && (!bypassLanding || Math.hypot(landing.x - x, landing.z - z) <= EXIT_DISTANCE)
+      && sidewalk.lineInside(x, z, landing.x, landing.z, radius)) {
+      this.exits[id] = { ...landing, remainingDistance: Math.hypot(landing.x - x, landing.z - z), reviewIn: 2 };
+      return;
+    }
+    // From just inside the curb, compare body-clear steps inland on the actual trip's distance field.
+    // The same point may lead left along the sidewalk for one destination and right for another.
+    const field = this.nav.fields[target];
+    let best = Infinity;
+    for (const { forward, side } of EXIT_DIRECTIONS) {
+      const ux = forward * this.curb.x + side * this.curb.z, uz = forward * this.curb.z - side * this.curb.x;
+      const px = x + EXIT_DISTANCE * ux, pz = z + EXIT_DISTANCE * uz;
+      if (!sidewalk.lineInside(x, z, px, pz, radius)) continue;
+      const cost = field.costs[this.nav.cellAt(px, pz)] * this.nav.cellSize
+        + (this.traffic?.cost(px, pz, ux, uz) ?? 0);
+      if (cost < best) { best = cost; this.exits[id] = { x: px, z: pz, remainingDistance: EXIT_DISTANCE, reviewIn: 2 }; }
+    }
+  }
+
+  guideExit(id: number, x: number, z: number, radius: number, out: Direction, dt = FIXED_DT): boolean {
+    const exit = this.exits[id];
+    if (!exit) return false;
+    const dx = exit.x - x, dz = exit.z - z, distance = Math.hypot(dx, dz);
+    exit.reviewIn -= dt;
+    const stalled = exit.reviewIn <= 0 && exit.remainingDistance - distance < radius;
+    if (distance <= radius + 0.2 || stalled || !this.nav.urban!.sidewalks.lineInside(x, z, exit.x, exit.z, radius)) {
+      this.exits[id] = undefined;
+      return false;
+    }
+    if (exit.reviewIn <= 0) { exit.remainingDistance = distance; exit.reviewIn = 2; }
+    out.x = dx / distance; out.z = dz / distance;
+    return true;
   }
 
   private canApproach(c: Crossing, track: Track, sign: number, x: number, z: number, radius: number): boolean {
@@ -309,13 +375,8 @@ export class CrosswalkFlow {
     if (!activeCrossing && (along < -radius || along > crossing.length + radius || Math.abs(positionAcross) > crossing.width / 2 + radius)
       && !this.nav.scramble!.isSidewalk(x, z, radius)) return false;
     if (sign * (along - crossing.length / 2) > 0 && this.nav.scramble!.isSidewalk(x, z, radius)) {
-      // Walk the last few steps past the queue on the destination sidewalk.
-      const landing = crossing.detours?.plannedLanding(id);
-      if (landing && this.nav.urban!.sidewalks.lineInside(x, z, landing.x, landing.z, radius)) {
-        const d = Math.hypot(landing.x - x, landing.z - z);
-        if (d > 0.5) { out.x = (landing.x - x) / d; out.z = (landing.z - z) / d; return true; }
-      }
-      this.reset(id);
+      // A track can also be requested from a stale queue while the person is already across.
+      if (activeCrossing) this.reset(id);
       return false;
     }
     let track = this.selected[id];

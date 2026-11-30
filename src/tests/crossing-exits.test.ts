@@ -1,8 +1,9 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { shibuya } from '../scenarios/shibuya';
 import { FIXED_DT, type Point2, type Polygon2, type Scenario } from '../types';
 import { AgentData } from '../simulation/AgentData';
 import { CrossingExits } from '../simulation/CrossingExits';
+import { CrossingClearance } from '../simulation/CrossingClearance';
 import { Navigation } from '../simulation/Navigation';
 import { SpatialGrid } from '../simulation/SpatialGrid';
 import { PolygonRegion } from '../simulation/UrbanGeometry';
@@ -91,6 +92,66 @@ it('finishes a stalled crossing in one stride when a shoulder is still over the 
   expect(Math.hypot(alternate.x - next.x, alternate.z - next.z)).toBeGreaterThan(0.6);
   expect(nav.lineOfSight(x, z, alternate.x, alternate.z, radius)).toBe(true);
   expect(nav.scramble!.isSidewalk(alternate.x, alternate.z, radius)).toBe(true);
+});
+
+it('backs away from a blocked queue, then takes a car-clear route to the same southwest sidewalk', () => {
+  const nav = new Navigation(shibuya), grid = new SpatialGrid(shibuya.bounds, 1);
+  const start = { x: -20.4858093, z: 20.2595882 }, curb = { x: -22.625, z: 18.625 };
+  const people = new AgentData(1);
+  people.scale[0] = 1.0916351;
+  const radius = people.scale[0] * 0.25 + 0.015;
+  const cars = new VehicleTraffic(42, people, shibuya.vehicleLanes!);
+  for (let step = 0; step < 900; step++) cars.step(FIXED_DT, { eastWest: 'red', northSouth: 'red' });
+  const blocked = (x: number, z: number, tx: number, tz: number) => cars.blocksWalker(0, x, z, tx, tz);
+  const exits = new CrossingExits(nav, grid, blocked);
+  const next = { x: 0, z: 0 }, landing = { x: 0, z: 0 };
+  expect(exits.bypass(start.x, start.z, radius, curb.x, curb.z, 1.35, 1.35, landing, next)).toBe(false);
+  // The direct line fits. A step deflected toward the stopped northbound car is vetoed.
+  expect(exits.visible(start.x, start.z, curb.x, curb.z, radius, true)).toBe(true);
+  expect(blocked(start.x, start.z, start.x - 0.00414, start.z - 0.00085)).toBe(true);
+  for (let i = 0; i < grid.counts.length; i++) {
+    const px = grid.bounds.minX + (i % grid.columns + 0.5) * grid.cellSize;
+    const pz = grid.bounds.minZ + (Math.floor(i / grid.columns) + 0.5) * grid.cellSize;
+    if (Math.hypot(px - curb.x, pz - curb.z) < 4) grid.counts[i] = 95;
+  }
+  const clearance = new CrossingClearance(nav, grid, 1, cars, undefined, true);
+  const direction = { x: 0, z: 0 };
+  clearance.guide(0, start.x, start.z, radius, FIXED_DT, 1.35, direction, undefined, curb);
+  expect(clearance.bypassLanding(0)).toBeUndefined();
+  for (let step = 0; step < 65; step++) {
+    clearance.observeStep(0, false, true);
+    clearance.guide(0, start.x, start.z, radius, FIXED_DT, 1.35, direction);
+  }
+  const via = { x: clearance.waypointX[0], z: clearance.waypointZ[0] };
+  const end = { x: clearance.landingX[0], z: clearance.landingZ[0] };
+  expect(clearance.bypassLanding(0)).toEqual(end);
+  expect(clearance.roadAccess[0]).toBe(1);
+  expect((via.x - start.x) * (curb.x - start.x) + (via.z - start.z) * (curb.z - start.z)).toBeLessThan(0);
+  expect(nav.urban!.occupiesCrossing(via.x, via.z, radius)).toBe(true);
+  expect(exits.visible(start.x, start.z, via.x, via.z, radius, true)).toBe(true);
+  expect(exits.visible(via.x, via.z, end.x, end.z, radius, true)).toBe(true);
+  const bank = shibuya.urbanMap!.sidewalks.map(p => new PolygonRegion([p])).find(p => p.contains(curb.x, curb.z))!;
+  expect(bank.contains(end.x, end.z, radius)).toBe(true);
+  expect(grid.counts[grid.cellAt(end.x, end.z)]).toBe(0);
+  clearance.guide(0, via.x, via.z, radius, FIXED_DT, 1.35, direction);
+  expect([clearance.waypointX[0], clearance.waypointZ[0]]).toEqual([end.x, end.z]);
+  // A vehicle temporarily cuts off every leg. Keep the chosen bank and retry
+  // the assigned landing even when a crowded first stride rules out new bypasses.
+  grid.counts.fill(95);
+  const obstruction = vi.spyOn(cars, 'blocksWalker').mockReturnValue(true);
+  clearance.guide(0, via.x, via.z, radius, FIXED_DT, 1.35, direction);
+  expect(clearance.waypointX[0]).toBeNaN();
+  obstruction.mockRestore();
+  for (let step = 0; step < 65; step++) clearance.guide(0, via.x, via.z, radius, FIXED_DT, 1.35, direction);
+  expect([clearance.waypointX[0], clearance.waypointZ[0]]).toEqual([end.x, end.z]);
+  expect(clearance.bypassLanding(0)).toEqual(end);
+  // If this finite leg also fails for two reviews, the usual same-bank landing search reopens.
+  for (let step = 0; step < 130; step++) clearance.guide(0, via.x, via.z, radius, FIXED_DT, 1.35, direction);
+  expect(clearance.bypassLanding(0)).toBeUndefined();
+  expect(bank.contains(clearance.landingX[0], clearance.landingZ[0], radius)).toBe(true);
+  expect(clearance.runningToExit(0)).toBe(true);
+  clearance.observeStep(0, true);
+  expect(clearance.runningToExit(0)).toBe(false);
 });
 
 it('follows a bend when the only reachable sidewalk is hidden at the first red step', () => {
