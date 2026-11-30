@@ -49,7 +49,7 @@ describe('WebGPU initialization failures', () => {
         limits: { ...sufficientLimits, [limit]: value }, requestDevice,
       }),
     } });
-    await expect(WebGPURenderer.create(canvas)).rejects.toThrow('instance buffer required for 20,000 people');
+    await expect(WebGPURenderer.create(canvas)).rejects.toThrow('instance buffer required for 5,000 people');
     expect(requestDevice).not.toHaveBeenCalled();
   });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_CONFIG as APP_DEFAULT_CONFIG, FIXED_DT, SNAPSHOT_STRIDE } from '../types';
+import { DEFAULT_CONFIG as APP_DEFAULT_CONFIG, FIXED_DT, POPULATION_COUNTS, SNAPSHOT_STRIDE } from '../types';
 import type { ScenarioId } from '../types';
 import { Simulation } from '../simulation/Simulation';
 import { SpatialGrid } from '../simulation/SpatialGrid';
@@ -92,7 +92,7 @@ describe('deterministic, finite SoA simulation', () => {
     expect(a.current.z[0]).toBeLessThan(0); expect(a.current.z[1]).toBeGreaterThan(0);
   });
   it('supports all requested population sizes with bounded local work', () => {
-    for (const count of [1000, 5000, 10000, 20000]) {
+    for (const count of POPULATION_COUNTS) {
       const simulation = new Simulation({ ...DEFAULT_CONFIG, count }); simulation.step();
       expect(simulation.agents.count).toBe(count);
       expect(snapshot(simulation).length).toBe(count * SNAPSHOT_STRIDE);

@@ -4,14 +4,14 @@ import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import { shibuya } from '../src/scenarios/shibuya';
 import { Simulation } from '../src/simulation/Simulation';
-import { DEFAULT_CONFIG, FIXED_DT } from '../src/types';
+import { DEFAULT_CONFIG, FIXED_DT, MAX_AGENTS } from '../src/types';
 
 const { values } = parseArgs({ options: {
   count: { type: 'string', default: '1000' }, seed: { type: 'string', default: '42' },
   seconds: { type: 'string', default: '205' },
 } });
 const count = Number(values.count), seed = Number(values.seed), seconds = Number(values.seconds);
-assert.ok(Number.isSafeInteger(count) && count > 0 && count <= 20000);
+assert.ok(Number.isSafeInteger(count) && count > 0 && count <= MAX_AGENTS);
 assert.ok(Number.isSafeInteger(seed) && seed >= 0 && seed <= 0xffffffff);
 assert.ok(Number.isSafeInteger(seconds) && seconds > 0);
 

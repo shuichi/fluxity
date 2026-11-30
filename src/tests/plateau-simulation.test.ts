@@ -98,9 +98,10 @@ describe('PLATEAU Shibuya pedestrian map', () => {
     expect(a.generation.reduce((sum, life) => sum + life, 0)).toBe(sim.arrivals);
   }, 30000);
 
-  it('initializes 20,000 agents without invalid fallback positions and bounds local work', () => {
-    const simulation = new Simulation({ ...DEFAULT_CONFIG, count: 20000, signalMode: 'allRed' });
+  it('caps the population at 5,000 with valid initial positions and bounded local work', () => {
+    const simulation = new Simulation({ ...DEFAULT_CONFIG, count: 5001, signalMode: 'allRed' });
     const a = simulation.agents, geometry = simulation.navigation.scramble!;
+    expect(a.count).toBe(5000);
     let invalid = 0;
     for (let i = 0; i < a.count; i++) {
       if (!geometry.isSidewalk(a.current.x[i], a.current.z[i], a.radius[i])
@@ -123,6 +124,6 @@ describe('PLATEAU Shibuya pedestrian map', () => {
     simulation.updateSettings({ signalMode: 'pedestrian' });
     for (let step = 0; step < 3; step++) simulation.step();
     expect(invalidPositions(simulation)).toBe(0);
-    expect((simulation.avoidance as Steering).candidateChecks).toBeLessThanOrEqual(20000 * 96);
+    expect((simulation.avoidance as Steering).candidateChecks).toBeLessThanOrEqual(a.count * 96);
   }, 20000);
 });

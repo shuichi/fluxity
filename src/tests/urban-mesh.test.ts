@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SNAPSHOT_STRIDE, type UrbanMap } from '../types';
+import { MAX_AGENTS, SNAPSHOT_STRIDE, type UrbanMap } from '../types';
 import { decodeUrbanMesh, decodeAppearanceCoordinates, mergeEnvironmentMeshes, UrbanMeshLoader, urbanAssetURL } from '../renderer/UrbanMesh';
 import { WebGPURenderer } from '../renderer/WebGPURenderer';
 import { plaza } from '../scenarios/plaza';
@@ -361,7 +361,7 @@ describe('pedestrian picking', () => {
     renderer.render(new Float32Array(), new Float32Array(), 0, 1, { quality: 'performance', debug: false, frameSeconds: 1 / 60 });
     expect(await renderer.pickPerson(652, 256)).toBeNull();
     expect(copyTextureToBuffer).not.toHaveBeenCalled();
-    for (const [encodedId, expected] of [[0, null], [1, 0], [20000, 19999]] as const) {
+    for (const [encodedId, expected] of [[0, null], [1, 0], [MAX_AGENTS, MAX_AGENTS - 1]] as const) {
       const pixel = {
         getMappedRange: () => new Uint16Array([encodedId, 0]).buffer,
         mapAsync: vi.fn(async () => {}), unmap: vi.fn(), destroy: vi.fn(),

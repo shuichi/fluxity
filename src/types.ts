@@ -124,6 +124,8 @@ export interface SimulationConfig extends SimulationSettings {
   crowdModel?: CrowdModel;
   densityGuidance?: boolean;
 }
+export const POPULATION_COUNTS = [1000, 2000, 3000, 4000, 5000] as const;
+export const MAX_AGENTS = Math.max(...POPULATION_COUNTS);
 export const DEFAULT_CONFIG: Required<SimulationConfig> = {
   count: 1000, seed: 42, scenario: 'shibuya',
   crowdPreset: 'mixed', crowdModel: 'enhanced', densityGuidance: true,
@@ -139,7 +141,6 @@ export const VEHICLE_BODY_WIDTH = 1.790;
 export const VEHICLE_WIDTH = 2.080;
 export const VEHICLE_HEIGHT = 1.460;
 export const FIXED_DT = 1 / 30;
-export const MAX_AGENTS = 20000;
 export interface SnapshotMessage {
   type: 'snapshot';
   generation: number;

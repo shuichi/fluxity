@@ -129,7 +129,7 @@ export class WebGPURenderer {
     if (!adapter) throw new Error('No WebGPU adapter is available. Enable browser hardware acceleration and update your graphics drivers.');
     const bytes = MAX_AGENTS * INSTANCE_STRIDE;
     if (adapter.limits.maxStorageBufferBindingSize < bytes || adapter.limits.maxBufferSize < bytes || adapter.limits.maxStorageBuffersPerShaderStage < 1) {
-      throw new Error(`This GPU cannot allocate the ${Math.ceil(bytes / 1048576)} MB instance buffer required for 20,000 people.`);
+      throw new Error(`This GPU cannot allocate the ${bytes / 1024} KiB instance buffer required for ${MAX_AGENTS.toLocaleString('en-US')} people.`);
     }
     // No optional features are requested. Baseline instanced draws work without timestamp queries or indirect-first-instance.
     const device = await adapter.requestDevice({ label: 'Fluxity crowd renderer' });

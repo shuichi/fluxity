@@ -4,7 +4,7 @@ import { SnapshotTimeline } from './SnapshotTimeline';
 import { WebGPURenderer, type PickedPerson } from '../renderer/WebGPURenderer';
 import { getScenario } from '../scenarios';
 import {
-  DEFAULT_CONFIG, MAX_AGENTS, SNAPSHOT_STRIDE,
+  DEFAULT_CONFIG, MAX_AGENTS, POPULATION_COUNTS, SNAPSHOT_STRIDE,
   type AppStats, type OverlayData, type OverlayOptions, type Quality, type SimulationConfig,
   type WorkerInput, type WorkerOutput,
 } from '../types';
@@ -18,7 +18,6 @@ interface BenchmarkRow {
 }
 interface Benchmark {
   index: number;
-  counts: number[];
   originalCount: number;
   originalPaused: boolean;
   startedAt: number;
@@ -350,7 +349,7 @@ export class App {
     if (this.benchmark) { this.cancelBenchmark('Benchmark stopped.'); return; }
     if (!this.worker || this.failed || !this.timeline.current) return;
     this.benchmark = {
-      index: 0, counts: [1000, 5000, 10000, 20000], originalCount: this.config.count,
+      index: 0, originalCount: this.config.count,
       originalPaused: this.paused, startedAt: Infinity, frames: 0, elapsedMs: 0,
       stepSum: 0, stepSamples: 0, draws: 0, rows: [],
     };
@@ -366,7 +365,7 @@ export class App {
     if (!benchmark) return;
     benchmark.startedAt = Infinity;
     benchmark.frames = benchmark.elapsedMs = benchmark.stepSum = benchmark.stepSamples = benchmark.draws = 0;
-    this.configure({ count: benchmark.counts[benchmark.index] }, true);
+    this.configure({ count: POPULATION_COUNTS[benchmark.index] }, true);
     this.controls.setConfig(this.config);
     this.controls.setBenchmarkStatus(`${this.config.count.toLocaleString()} agents · warming up (2s), sampling (4s)`);
   }
@@ -387,7 +386,7 @@ export class App {
     });
     this.controls.renderBenchmark(benchmark.rows);
     benchmark.index++;
-    if (benchmark.index < benchmark.counts.length) this.nextBenchmarkCount();
+    if (benchmark.index < POPULATION_COUNTS.length) this.nextBenchmarkCount();
     else {
       this.benchmark = null;
       this.controls.setBenchmarkRunning(false);

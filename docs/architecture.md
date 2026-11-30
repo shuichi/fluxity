@@ -152,7 +152,7 @@ Meshes, instance capacity, uniforms, bind groups and pipelines are long-lived. S
 
 ## Verification
 
-`npm test`, `npm run typecheck`, and `npm run build` are the automated gates. `npm run benchmark` measures the CPU core. Browser validation must additionally check actual WGSL compilation, visible human geometry, motion, pause/resume, scenario changes, 20,000-agent operation, camera controls, and resizing. A successful build alone does not establish GPU correctness.
+`npm test`, `npm run typecheck`, and `npm run build` are the automated gates. `npm run benchmark` measures the CPU core. Browser validation must additionally check actual WGSL compilation, visible human geometry, motion, pause/resume, scenario changes, 5,000-agent operation, camera controls, and resizing. A successful build alone does not establish GPU correctness.
 
 ## PLATEAU data boundary
 

@@ -229,8 +229,8 @@ describe('shared scramble navigation geometry', () => {
     }
     expect(simulation.arrivals).toBe(1);
   });
-  it('keeps 20,000 initialized pedestrians on sidewalks and constrains large green flows', () => {
-    const simulation = new Simulation({ ...DEFAULT_CONFIG, count: 20000, signalMode: 'allRed' }, undefined, syntheticShibuya);
+  it('keeps 5,000 initialized pedestrians on sidewalks and constrains large green flows', () => {
+    const simulation = new Simulation({ ...DEFAULT_CONFIG, count: 5000, signalMode: 'allRed' }, undefined, syntheticShibuya);
     const a = simulation.agents, geometry = simulation.navigation.scramble!;
     for (let i = 0; i < a.count; i++) expect(geometry.isSidewalk(a.current.x[i], a.current.z[i], a.radius[i])).toBe(true);
     for (let step = 0; step < 8; step++) simulation.step();

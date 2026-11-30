@@ -343,12 +343,14 @@ describe('application / worker integration', () => {
 
   it('completes all populations, weights step timings, and restores original count and pause', () => {
     const worker = FakeWorker.instance;
-    controls().onConfig({ count: 10000 }, true);
+    expect(worker.latestInit().config.count).toBe(1000);
+    controls().onConfig({ count: 3000 }, true);
     worker.emit(worker.snapshot());
     frame();
     controls().onPause();
     controls().onBenchmark();
-    for (const count of [1000, 5000, 10000, 20000]) {
+    const expectedCounts = [1000, 2000, 3000, 4000, 5000];
+    for (const count of expectedCounts) {
       const init = worker.latestInit();
       expect(init.config.count).toBe(count);
       expect(init.paused).toBe(false);
@@ -361,11 +363,11 @@ describe('application / worker integration', () => {
       expect(worker.latestInit().generation).toBeGreaterThan(init.generation);
     }
     const rows = harness.controls.renderBenchmark.mock.calls.at(-1)?.[0] as { count: number; fps: number; stepMs: number; drawCalls: number }[];
-    expect(rows.map(row => row.count)).toEqual([1000, 5000, 10000, 20000]);
+    expect(rows.map(row => row.count)).toEqual(expectedCounts);
     for (const row of rows) {
       expect(row.stepMs).toBe(6.5); expect(row.fps).toBeGreaterThan(0); expect(row.drawCalls).toBe(5);
     }
-    expect(worker.latestInit().config.count).toBe(10000);
+    expect(worker.latestInit().config.count).toBe(3000);
     expect(worker.latestInit().paused).toBe(true);
     expect(harness.controls.setPaused).toHaveBeenLastCalledWith(true);
     expect(harness.controls.setBenchmarkRunning).toHaveBeenLastCalledWith(false);

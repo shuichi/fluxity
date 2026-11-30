@@ -1,5 +1,5 @@
 import type { CameraView, CrowdModel, CrowdPreset, OverlayOptions, Quality, ScenarioId, SignalMode, SignalState, SimulationConfig } from '../types';
-import { DEFAULT_CONFIG } from '../types';
+import { DEFAULT_CONFIG, POPULATION_COUNTS } from '../types';
 import { SIGNAL_CYCLE_SECONDS } from '../simulation/TrafficSignal';
 import { pedestrianLamp } from '../renderer/TrafficLights';
 
@@ -119,7 +119,7 @@ export class Controls {
             <div class="field-row"><span class="field-label" id="population-label">Population</span><span class="field-unit">AGENTS</span></div>
             <div class="population-value"><span id="population-value">${config.count.toLocaleString('en-US')}</span><span class="population-unit">people</span></div>
             <div class="segmented population-options" role="group" aria-labelledby="population-label">
-              ${[1000, 5000, 10000, 20000].map(n => `<button class="simulation-control" data-count="${n}" aria-pressed="${n === config.count}">${n / 1000}k</button>`).join('')}
+              ${POPULATION_COUNTS.map(n => `<button class="simulation-control" data-count="${n}" aria-pressed="${n === config.count}">${n / 1000}k</button>`).join('')}
             </div>
           </section>
           <div class="playback-row"><button class="primary-button simulation-control" id="pause-button">${icons.pause}<span id="pause-label">Pause simulation</span></button><button class="icon-button reset-button simulation-control" id="reset-button" aria-label="Reset simulation with current seed" title="Reset simulation">${icons.reset}</button></div>
@@ -183,7 +183,7 @@ export class Controls {
         <div class="error-overlay" id="error-overlay" role="alert" hidden><div class="error-card"><span class="error-icon">${icons.perspective}</span><span class="eyebrow">RENDERER UNAVAILABLE</span><h2>This city needs WebGPU.</h2><p id="error-message"></p><p class="error-help">Use a current desktop Chrome or Edge with hardware acceleration enabled. WebGPU requires HTTPS or localhost.</p><button class="primary-button" id="retry-button">${icons.reset}<span>Try again</span></button><span class="error-detail">No WebGL fallback is used.</span></div></div>
         <section class="benchmark-panel" id="benchmark-panel" aria-label="Population performance comparison" hidden>
           <div class="benchmark-heading"><div><span class="eyebrow">PERFORMANCE STUDY</span><h2>People &amp; performance</h2></div><button class="icon-button" id="benchmark-close" aria-label="Close performance comparison">${icons.close}</button></div>
-          <p class="benchmark-intro">Same scene. Four population sizes. Measured on this device.</p>
+          <p class="benchmark-intro">Compare ${POPULATION_COUNTS.length} population sizes in the same scene on this device.</p>
           <div class="benchmark-status" id="benchmark-status" role="status">Ready to compare.</div>
           <button class="benchmark-stop" id="benchmark-stop" hidden>Stop study</button>
           <div class="benchmark-table-wrap"><table class="benchmark-table"><thead><tr><th scope="col">People</th><th scope="col">FPS</th><th scope="col">Frame</th><th scope="col">Sim step</th><th scope="col">Draws</th></tr></thead><tbody id="benchmark-rows"></tbody></table></div>

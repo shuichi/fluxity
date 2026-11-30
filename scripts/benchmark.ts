@@ -1,6 +1,6 @@
 import { performance } from 'node:perf_hooks';
 import { Simulation } from '../src/simulation/Simulation';
-import { DEFAULT_CONFIG, FIXED_DT, SNAPSHOT_STRIDE } from '../src/types';
+import { DEFAULT_CONFIG, FIXED_DT, MAX_AGENTS, POPULATION_COUNTS, SNAPSHOT_STRIDE } from '../src/types';
 import { parseSignalMode } from '../src/simulation/TrafficSignal';
 import type { ScenarioId } from '../src/types';
 import { scenarios } from '../src/scenarios';
@@ -9,10 +9,10 @@ const options: Record<string, string | undefined> = Object.fromEntries(process.a
 const scenario = (options.scenario ?? 'plaza') as ScenarioId;
 const signalMode = parseSignalMode(options.signal ?? 'pedestrian');
 const steps = Number(options.steps ?? 120);
-const counts = (options.counts ?? '1000,5000,10000,20000').split(',').map(Number);
+const counts = options.counts?.split(',').map(Number) ?? POPULATION_COUNTS;
 if (!(scenario in scenarios) || !signalMode
   || !Number.isInteger(steps) || steps < 1 || steps > 10000
-  || counts.some(count => !Number.isInteger(count) || count < 1 || count > 20000)) {
+  || counts.some(count => !Number.isInteger(count) || count < 1 || count > MAX_AGENTS)) {
   throw new Error('Use --scenario=shibuya|plaza|corridor|bottleneck|crossing --signal=auto|pedestrian|eastWest|northSouth|allRed --steps=120 --counts=1000,5000');
 }
 

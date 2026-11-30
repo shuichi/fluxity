@@ -67,7 +67,7 @@ Viteの `base: './'` により、JavaScript・CSS・favicon・Workerを `/fluxit
 - カメラツールバー：Perspective / Overview / Street、視点リセット。`R`でもリセット。
 - Pause / Resume、または `Space`：一時停止・再開。
 - Reset：同じ設定・同じシードで再初期化。
-- Population：1,000 / 5,000 / 10,000 / 20,000人。
+- **Population** でシナリオ全体の歩行者数を1k・2k・3k・4k・5kから選べます（1kは1,000人）。渋谷では歩道で信号を待つ人も含みます。
 - シナリオ：Shibuya Scramble、City Plaza、Bidirectional Corridor、Bottleneck、Crossing Flow。
 - 渋谷の **Crossing scene** で Ordinary（通常）、Runner（走者）、Selfie（自撮り）、Group（同行者）、Mixed（混合）を選べます。標準は Mixed / Enhanced です。**Walking model** を切り替えると同じ初期配置と出演者で再開します。Enhanced では **Density-guided entry** が初期設定でオンになり、密度と対向流に応じて横断歩道に入る位置を選びます。オフにして同じシードで歩き方を比べられます。
 - **Track participant** を押すと、選んだ場面の走者・撮影者・同行者を近くから追えます。もう一度押すと追跡を終了します。[比較映像と計測結果](docs/results/shibuya-crossing-behavior.md)
@@ -81,7 +81,7 @@ Viteの `base: './'` により、JavaScript・CSS・favicon・Workerを `/fluxit
 - Quality：解像度とLODのプリセット。Debug：描画診断。
 - **Rendering → Algorithm overlays** の **Influence map** をオンにすると、渋谷シナリオ全域の混雑を観察できます。1.6 m四方のセルの色が歩行者密度（黄から赤、2人/m²以上で赤）、矢印が流れの向きを示します。**Waypoints** ではハチ公前広場の経由点と接続を水色で、車道を迂回する経路を橙色の2点と矢印で示します。歩道への退避中は、次の曲がり角か縁石までの区間を表示し、歩道に着くと消えます。**Uniform grid** は全シナリオで近傍探索に使う一辺2.4 mの格子です。各表示は初期値オフで、一時停止中も個別に切り替えられます。
 - 詳細統計：可視人数、LODごとの人数、Draw Call、三角形数、CPU描画準備時間、描画解像度。
-- Benchmark：4つの人数を順に**2秒ウォームアップ＋4秒計測**。FPS、Frame time、Simulation step、Draw Callを比較し、終了後は元の人数と再生状態に戻ります。計測中は同じカメラ・シナリオ・品質で比較してください。タブを非表示にすると計測を中止します。
+- **Benchmark** は5段階の人数を少ない順に、それぞれ**2秒ウォームアップして4秒間計測**します。FPS、Frame time、Simulation step、Draw Callを比較し、終了後は元の人数と再生状態に戻ります。計測中は同じカメラ・シナリオ・品質で比較してください。タブを非表示にすると計測を中止します。
 
 ブラウザが非表示の間はWorkerも停止します。復帰時に経過時間分の計算を積み上げません。
 
@@ -148,7 +148,7 @@ PLATEAU対応では、実データの経路接続・赤信号・衝突制約・�
 - 渋谷ステージの建物・道路はPLATEAU由来で、建物には元データの写真テクスチャを使用します。地面は平面化し、交差点と接続道路には空中写真に合わせた路面標示と色付き舗装を描画します。横断歩道・広場・車線・灯器の位置は地図に合わせて設定したモデルです。各方向の信号時間には上記の観測値を使います。2025年度版は以前に作成された地物も含み、現在の再開発状況や看板を保証するものではありません。歩行と走行は地上の同一平面で計算します。過密時には出口の歩道に滞留が生じ、交差点が空くまで車が長く待つ場合があります。
 - Flow Fieldは静的シナリオ用です。動的障害物、NavMesh、個別のA*、マルチフロアは未実装です。
 - glTF / スキニング / Animation Texture、GPU Computeによるカリング・シミュレーション、Indirect Draw、正確なGPU timestamp計測は将来の拡張です。
-- GPUバッファは最大20,000人向けに確保します。20,000人超への拡張では上限、シミュレーション密度、転送量、カリングを再評価してください。
+- GPUバッファは最大5,000人分を確保します。上限を引き上げる場合はシミュレーション密度、転送量、カリングを再評価してください。
 - WebGPUのDevice loss・初期化失敗・WGSLコンパイル・Validation errorを診断します。Device loss後の自動復旧はせず、再読み込みを案内します。
 - 描画とSimulationの境界は数値配列とメッセージのみです。SimulationをRust/WASMへ置き換え、同じSnapshot契約を維持できます。
 
