@@ -75,6 +75,8 @@ it('uses both edges for one-way traffic after a red phase clears the preceding o
   // counter for the first group would reserve half the width for an empty flow.
   lineUp(sim, () => false);
   sim.updateSettings({ signalMode: 'pedestrian' });
+  while (sim.signal!.pedestrian !== 'green' && sim.time < 60) sim.step();
+  expect(sim.signal!.pedestrian).toBe('green');
   const [positions] = midsection(sim, () => false);
   expect(positions.filter(x => x < 0.2).length).toBeGreaterThan(3);
   expect(positions.filter(x => x > 0.8).length).toBeGreaterThan(3);

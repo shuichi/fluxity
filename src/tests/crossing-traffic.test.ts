@@ -39,23 +39,26 @@ describe('local crossing traffic', () => {
       agents.current.z[i] = -30 + Math.floor(i / 10) * 0.45;
       agents.current.vx[i] = -1.5;
     }
-    const plain = new CrosswalkFlow(nav, 128, 42), enhanced = new CrosswalkFlow(nav, 128, 42, true);
+    const plain = new CrosswalkFlow(nav, 128, 42, false, true), enhanced = new CrosswalkFlow(nav, 128, 42, true, true);
     const direction = { x: 0, z: 0 };
     const enter = (flow: CrosswalkFlow, id: number) => {
-      expect(flow.guide(id, 0, -23, -27, 1, 0.27, direction)).toBe(true);
+      const z = -31 + 8 * (id % 17) / 16;
+      expect(flow.guide(id, 0, -23, z, 1, 0.27, direction, -1, 0, 3)).toBe(true);
       expect(flow.activeCrossing(id)).toBe(3);
       return flow.trackOffset(id)!;
     };
     const initial = enter(enhanced, 0);
+    enter(plain, 0);
     for (let tick = 0; tick < 24; tick++) enhanced.updateTraffic(agents, 0.25);
     expect(enter(enhanced, 0)).toBe(initial);
     let enteredOccupiedPlain = 0, enteredOccupiedEnhanced = 0;
     for (let i = 1; i < 128; i++) {
       const baseline = enter(plain, i), adjusted = enter(enhanced, i);
-      expect(Math.abs(adjusted - baseline)).toBeLessThanOrEqual(2.2);
       expect(Math.abs(adjusted)).toBeLessThan(5 - 0.34);
       if (baseline >= 0 && baseline <= 3.5) enteredOccupiedPlain++;
       if (adjusted >= 0 && adjusted <= 3.5) enteredOccupiedEnhanced++;
+      // Each trial approaches the same frozen stream from a different point along the curb.
+      plain.reset(i); enhanced.reset(i);
     }
     expect(enteredOccupiedPlain).toBeGreaterThan(30);
     expect(enteredOccupiedEnhanced).toBeLessThan(enteredOccupiedPlain / 2);
@@ -65,8 +68,20 @@ describe('local crossing traffic', () => {
     expect(enhanced.trackOffset(0)).toBeUndefined();
   });
 
-  it('keeps four companions in adjacent tracks even if the group leader enters later', () => {
-    const nav = new Navigation(syntheticShibuya), flow = new CrosswalkFlow(nav, 4, 42);
+  it('starts across from the current place in the front row, including after changing place on red', () => {
+    const nav = new Navigation(syntheticShibuya), flow = new CrosswalkFlow(nav, 1, 42, false, true);
+    const direction = { x: 0, z: 0 };
+    const guide = (z: number, released: boolean) => flow.guide(0, 0, -19, z, 1, 0.27, direction,
+      -1, 0, 3, released);
+    expect(guide(-30, false)).toBe(true);
+    expect(flow.trackOffset(0)).toBeGreaterThan(2.5);
+    expect(guide(-24, true)).toBe(true);
+    expect(flow.trackOffset(0)).toBeLessThan(-2.5);
+    expect(direction.x).toBeGreaterThan(0.95);
+  });
+
+  it.each([false, true])('keeps four companions in adjacent tracks when the leader enters later (enhanced=%s)', enhanced => {
+    const nav = new Navigation(syntheticShibuya), flow = new CrosswalkFlow(nav, 4, 42, false, enhanced);
     const slots = [-0.9, -0.3, 0.3, 0.9], direction = { x: 0, z: 0 };
     for (const i of [2, 1, 0, 3]) {
       expect(flow.guide(i, i + 1, -23, -27, 1, 0.27, direction, 0, slots[i])).toBe(true);
@@ -77,7 +92,7 @@ describe('local crossing traffic', () => {
       expect(offsets[i] - offsets[i - 1]).toBeLessThan(1.15);
     }
     for (let i = 0; i < slots.length; i++) flow.reset(i);
-    const fresh = new CrosswalkFlow(nav, 4, 42);
+    const fresh = new CrosswalkFlow(nav, 4, 42, false, enhanced);
     for (const f of [flow, fresh]) {
       expect(f.guide(0, 9, -23, -27, 1, 0.27, direction, 0, slots[0])).toBe(true);
     }

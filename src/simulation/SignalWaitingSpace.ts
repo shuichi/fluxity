@@ -27,7 +27,7 @@ export class SignalWaitingSpace {
   private readonly reservations: Uint16Array;
 
   constructor(private readonly agents: AgentData, private readonly grid: SpatialGrid, private readonly nav: Navigation,
-    private readonly crossings: CrosswalkFlow) {
+    private readonly crossings: CrosswalkFlow, private readonly stageAtCurb: boolean) {
     this.shiftedRoute = new Int16Array(agents.count);
     this.waits = new Array(agents.count);
     this.reservations = new Uint16Array(grid.counts.length);
@@ -51,7 +51,7 @@ export class SignalWaitingSpace {
     if (!wait || !this.shiftedRoute[id]) return false;
     this.release(wait);
     const a = this.agents, x = a.current.x[id], z = a.current.z[id];
-    const curb = this.crossings.nearestLanding(wait.route, x, z);
+    const curb = this.crossings.nearestLanding(wait.route, x, z, this.stageAtCurb);
     const dx = curb.x - x, dz = curb.z - z, length = Math.hypot(dx, dz);
     if (length < 0.35 || !this.nav.urban!.sidewalks.lineInside(x, z, curb.x, curb.z, a.radius[id] + 0.015)) return false;
     out.x = dx / length; out.z = dz / length;
@@ -101,19 +101,25 @@ export class SignalWaitingSpace {
     const here = this.neighbors(id, x, z, false);
     if (here < 9) return;
     const sidewalk = this.nav.urban!.sidewalks;
-    let best = here - Math.max(3, here * 0.25), choice: Point2 | undefined;
+    const crowdLimit = here - Math.max(3, here * 0.25);
+    let best = this.stageAtCurb ? Infinity : crowdLimit, choice: Point2 | undefined;
     for (const distance of [2, 4, 6]) for (let k = 0; k < directions.length; k += 2) {
       const dir = directions[(id * 7 + k) % directions.length];
       const px = x + distance * dir.x, pz = z + distance * dir.z;
       if (Math.hypot(px - wait.origin.x, pz - wait.origin.z) > MAX_SHIFT) continue;
       const cell = this.grid.cellAt(px, pz);
       const load = this.neighbors(id, px, pz, true) + 2 * this.reservations[cell] + 0.35 * distance;
-      if (load >= best) continue;
+      if (load >= crowdLimit || load >= best) continue;
       const curb = this.crossings.nearestLanding(wait.route, px, pz);
       const extra = Math.max(0, Math.hypot(curb.x - px, curb.z - pz) - wait.curbDistance);
-      const score = load + 0.5 * extra;
-      if (extra > 5 || score >= best || !sidewalk.lineInside(x, z, px, pz, radius)
-        || !sidewalk.lineInside(px, pz, curb.x, curb.z, radius)) continue;
+      if (extra > 5) continue;
+      const entrance = this.stageAtCurb ? this.crossings.waitingLanding(wait.route, px, pz, curb) : curb;
+      if (!entrance) continue;
+      // With several uncrowded places available, fill the width of the departure
+      // curb before walking further back into the sidewalk.
+      const score = load + (this.stageAtCurb ? 1.6 * Math.hypot(px - entrance.x, pz - entrance.z) : 0.5 * extra);
+      if (score >= best || !sidewalk.lineInside(x, z, px, pz, radius)
+        || !sidewalk.lineInside(px, pz, entrance.x, entrance.z, radius)) continue;
       choice = { x: px, z: pz }; best = score;
     }
     return choice;

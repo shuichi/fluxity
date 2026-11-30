@@ -72,7 +72,8 @@ export class Simulation {
   private readonly forecourtQueue?: ForecourtQueue;
   private readonly signalQueue?: SignalQueue;
   private readonly waitingSpace?: SignalWaitingSpace;
-  private readonly holdingContext = { holdingAtSignal: true };
+  private readonly holdingContext = { holdingAtSignal: true, queueNeighborsFirst: false };
+  private readonly queueContext = { queueNeighborsFirst: true };
   private readonly portals: PortalFlow | undefined;
   private readonly tripDemand?: PortalTripDemand;
   private readonly doorways?: DoorwayClearance;
@@ -109,6 +110,7 @@ export class Simulation {
     this.agents = new AgentData(count); this.scenario = scenario ?? getScenario(config.scenario);
     const mappedShibuya = this.scenario.roadMarkings === 'shibuya' && this.scenario.id === 'shibuya';
     this.enhancedCrossing = mappedShibuya && config.crowdModel === 'enhanced';
+    this.holdingContext.queueNeighborsFirst = this.enhancedCrossing;
     this.recoveryMode = this.scenario.sidewalkRecoveryByDefault ? 'sidewalk'
       : this.scenario.portalRecoveryByDefault !== false ? 'portal' : 'off';
     this.recoverySeed = config.seed;
@@ -129,12 +131,13 @@ export class Simulation {
         this.enhancedCrossing && (config.densityGuidance ?? DEFAULT_CONFIG.densityGuidance), this.enhancedCrossing, this.vehicles, this.waypoints);
       this.signalQueue = new SignalQueue(this.agents, this.grid, this.navigation);
       if (mappedShibuya && this.navigation.urban) {
-        this.waitingSpace = new SignalWaitingSpace(this.agents, this.grid, this.navigation, this.crosswalkFlow);
+        this.waitingSpace = new SignalWaitingSpace(this.agents, this.grid, this.navigation, this.crosswalkFlow, this.enhancedCrossing);
       }
     }
     if (this.scenario.forecourtRouting && this.navigation.urban && this.crosswalkFlow) {
       this.forecourt = new ForecourtFlow(this.navigation, this.agents, config.seed);
-      this.forecourtQueue = new ForecourtQueue(this.navigation, this.agents, this.crosswalkFlow, this.forecourt.traffic, config.seed);
+      this.forecourtQueue = new ForecourtQueue(this.navigation, this.agents, this.crosswalkFlow, this.forecourt.traffic,
+        config.seed, this.enhancedCrossing);
     }
     if (this.scenario.portals) {
       const doors = this.scenario.portals.filter(portal => portal.kind === 'door');
@@ -570,8 +573,10 @@ export class Simulation {
       const roadAccess = clearance ? !!clearance.roadAccess[i] : !!followingTrack && this.crosswalkFlow!.usesDetourSurface(i);
       this.encounterContext.reciprocal = !!reciprocal;
       this.encounterContext.roadAccess = roadAccess;
+      const inSignalQueue = this.enhancedCrossing && sidewalkOnly && (waitingAtSignal || staging || followingTrack);
+      const walkingContext = reciprocal || roadAccess ? this.encounterContext : inSignalQueue ? this.queueContext : undefined;
       this.avoidance.compute(i, a, this.grid, this.direction, this.settings, this.velocity, speedScale, stayOnSidewalk,
-        holdingAtSignal ? this.holdingContext : (reciprocal || roadAccess) ? this.encounterContext : undefined);
+        holdingAtSignal ? this.holdingContext : walkingContext);
       if (takingPhoto || (order === 'wait' && !this.avoidance.yieldingAtCurb)) {
         this.velocity.x = 0; this.velocity.z = 0;
       } else if (!holdingAtSignal && !this.avoidance.resolvedNextVelocity && !dispersing && !order && !clearRoad && !yielding && !steppingAside && !this.avoidance.yieldingAtCurb) {

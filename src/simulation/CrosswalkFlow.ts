@@ -12,7 +12,7 @@ import type { VehicleTraffic } from './VehicleTraffic';
 type Marking = NonNullable<Scenario['scramble']>['crosswalks'][number];
 interface Track {
   offset: number; start: number; end: number; startPoint: Point2; endPoint: Point2;
-  forwardCost: number; reverseCost: number;
+  forwardCost: number; reverseCost: number; forwardUsers: number; reverseUsers: number;
 }
 interface GroupTrack { center: number; members: number }
 interface Exit extends Point2 { remainingDistance: number; reviewIn: number }
@@ -22,7 +22,7 @@ interface Crossing {
   detours?: CrossingDetours;
   forwardGroups: Map<number, GroupTrack>; reverseGroups: Map<number, GroupTrack>;
 }
-const APPROACH = 12; // Begin spreading across the mouth while still on the sidewalk.
+const NORMAL_APPROACH = 12;
 export const FRONT_ROW_DEPTH = 1.6;
 // Clear the landing with a few strides along the destination sidewalk.
 const EXIT_DISTANCE = 2.4;
@@ -49,6 +49,7 @@ export class CrosswalkFlow {
   private readonly nearby: Uint8Array;
   private readonly routes: Int16Array[];
   private readonly maxSteps: number;
+  private readonly approachDistance: number;
   private readonly active: Int16Array;
   private readonly selected: Track[];
   private readonly exits: (Exit | undefined)[];
@@ -59,25 +60,26 @@ export class CrosswalkFlow {
   densityDiversions = 0;
 
   constructor(private readonly nav: Navigation, count: number, private readonly seed: number,
-    private readonly densityGuidance = false, roadDetours = false, vehicles?: VehicleTraffic,
+    private readonly densityGuidance = false, private readonly enhanced = densityGuidance, vehicles?: VehicleTraffic,
     private readonly waypoints = new CrossingWaypoints()) {
     this.midlines = new Int16Array(nav.walkable.length);
     this.nearby = new Uint8Array(nav.walkable.length);
     this.crossings = nav.scenario.scramble!.crosswalks.map((mark, i) => this.buildCrossing(mark, i)).filter(c => c !== undefined);
-    this.maxSteps = Math.ceil((APPROACH + Math.max(0, ...this.crossings.map(c => c.length)) / 2) * 1.5 / nav.cellSize);
+    this.approachDistance = enhanced ? 18 : NORMAL_APPROACH;
+    this.maxSteps = Math.ceil((this.approachDistance + Math.max(0, ...this.crossings.map(c => c.length)) / 2) * 1.5 / nav.cellSize);
     this.routes = nav.fields.map(() => new Int16Array(nav.walkable.length));
     this.active = new Int16Array(count);
     this.selected = new Array(count);
     this.exits = new Array(count);
     this.groups = new Int32Array(count).fill(-1);
-    if ((densityGuidance || roadDetours) && this.crossings.length) {
+    if (enhanced && this.crossings.length) {
       const ends = this.crossings.flatMap(c => [c.from, { x: c.from.x + c.ux * c.length, z: c.from.z + c.uz * c.length }]);
-      const margin = APPROACH + Math.max(...this.crossings.map(c => c.width / 2));
+      const margin = this.approachDistance + Math.max(...this.crossings.map(c => c.width / 2));
       this.traffic = new CrossingTraffic({
         minX: Math.min(...ends.map(p => p.x)) - margin, maxX: Math.max(...ends.map(p => p.x)) + margin,
         minZ: Math.min(...ends.map(p => p.z)) - margin, maxZ: Math.max(...ends.map(p => p.z)) + margin,
       });
-      if (roadDetours && nav.urban && nav.scenario.scramble!.detourSurface?.length) for (const crossing of this.crossings) {
+      if (nav.urban && nav.scenario.scramble!.detourSurface?.length) for (const crossing of this.crossings) {
         const mark = nav.scenario.scramble!.crosswalks[crossing.markIndex];
         crossing.detours = new CrossingDetours(nav, this.traffic,
           mark.from, mark.to, mark.width, seed, count, this.waypoints.update, vehicles);
@@ -92,7 +94,7 @@ export class CrosswalkFlow {
         const dx = minX + (cell % nav.columns + 0.5) * nav.cellSize - c.from.x;
         const dz = minZ + (Math.floor(cell / nav.columns) + 0.5) * nav.cellSize - c.from.z;
         const along = dx * c.ux + dz * c.uz, across = Math.abs(dx * c.uz - dz * c.ux);
-        if (along < -APPROACH || along > c.length + APPROACH || across > halfWidth + APPROACH) continue;
+        if (along < -this.approachDistance || along > c.length + this.approachDistance || across > halfWidth + this.approachDistance) continue;
         this.nearby[cell] = 1;
         if (Math.abs(along - c.length / 2) <= nav.cellSize && across <= halfWidth) this.midlines[cell] = i + 1;
       }
@@ -120,7 +122,7 @@ export class CrosswalkFlow {
       if (start < end && this.nav.lineOfSight(x + start * ux, z + start * uz, x + end * ux, z + end * uz, CROSSING_BODY_CLEARANCE)) {
         tracks.push({ offset, start, end,
           startPoint: { x: x + start * ux, z: z + start * uz }, endPoint: { x: x + end * ux, z: z + end * uz },
-          forwardCost: 0, reverseCost: 0 });
+          forwardCost: 0, reverseCost: 0, forwardUsers: 0, reverseUsers: 0 });
       }
     }
     if (tracks.length) return { markIndex, from, ux, uz, length, width, tracks, forward: 0, reverse: 0,
@@ -229,15 +231,26 @@ export class CrosswalkFlow {
   }
 
   /** The authored marking extends into the square. The front row stands at the actual curb along its width. */
-  nearestLanding(route: number, x: number, z: number): Point2 {
+  nearestLanding(route: number, x: number, z: number, outgoingSide = false): Point2 {
     const tracks = this.crossings[Math.abs(route) - 1].tracks;
-    let nearest = route > 0 ? tracks[0].startPoint : tracks[0].endPoint, best = Infinity;
+    // Tracks run from negative to positive offset. If only the opposite half is
+    // walkable, the end nearest the requested half is still a usable landing.
+    let nearest = route > 0 ? tracks[tracks.length - 1].startPoint : tracks[0].endPoint, best = Infinity;
     for (const track of tracks) {
+      if (outgoingSide && route * track.offset < 0) continue;
       const point = route > 0 ? track.startPoint : track.endPoint;
       const distance = (point.x - x) ** 2 + (point.z - z) ** 2;
       if (distance < best) { nearest = point; best = distance; }
     }
     return nearest;
+  }
+
+  /** The departure point for a red waiting spot. Keep the arrival curb clear for walkers stepping ashore. */
+  waitingLanding(route: number, x: number, z: number, curb: Point2): Point2 | undefined {
+    const outgoing = this.nearestLanding(route, x, z, true);
+    if (Math.hypot(x - curb.x, z - curb.z) < FRONT_ROW_DEPTH
+      && Math.hypot(curb.x - outgoing.x, curb.z - outgoing.z) > FRONT_ROW_DEPTH) return;
+    return outgoing;
   }
 
   /** An approach near a neighboring zebra can hit its curb well before reaching this mouth. */
@@ -274,7 +287,8 @@ export class CrosswalkFlow {
     if (!route) return;
     const c = this.crossings[Math.abs(route) - 1];
     c.detours?.reset(id);
-    if (route > 0) c.forward--; else c.reverse--;
+    if (route > 0) { c.forward--; this.selected[id].forwardUsers--; }
+    else { c.reverse--; this.selected[id].reverseUsers--; }
     const key = this.groups[id];
     if (key >= 0) {
       const groups = route > 0 ? c.forwardGroups : c.reverseGroups;
@@ -346,25 +360,37 @@ export class CrosswalkFlow {
     const entry = sign > 0 ? track.start : track.end;
     const entryX = c.from.x + c.ux * entry + c.uz * track.offset;
     const entryZ = c.from.z + c.uz * entry - c.ux * track.offset;
-    return Math.hypot(entryX - x, entryZ - z) <= APPROACH &&
+    return Math.hypot(entryX - x, entryZ - z) <= this.approachDistance &&
       (!this.nav.urban || this.nav.urban.sidewalks.lineInside(x, z, entryX, entryZ, radius));
   }
 
-  private trafficTrack(c: Crossing, seedTrack: Track, sign: number, share: number, x: number, z: number, radius: number): Track {
-    const sideRank = sign > 0 ? 1 - share : share;
-    const limit = c.tracks[Math.min(c.tracks.length - 1, Math.floor(sideRank * c.tracks.length))].offset;
-    let best = seedTrack, bestCost = sign > 0 ? best.forwardCost : best.reverseCost;
+  /** Walk to a visible part of the curb. A short approach and few people already committed
+   * to that file make it quicker to enter; opposing streams prefer different sides. */
+  private entryTrack(c: Crossing, seedTrack: Track, sign: number, share: number, x: number, z: number, radius: number) {
+    const first = c.tracks[0].offset, last = c.tracks[c.tracks.length - 1].offset;
+    const split = sign > 0 ? last - share * (last - first) : first + share * (last - first);
+    let best: Track | undefined, withoutTraffic: Track | undefined, bestCost = Infinity, bestBase = Infinity;
     for (const candidate of c.tracks) {
-      const shift = Math.abs(candidate.offset - seedTrack.offset);
-      if (shift > 2.2 || sign * (candidate.offset - limit) < 0) continue;
-      const cost = (sign > 0 ? candidate.forwardCost : candidate.reverseCost) + 0.17 * shift;
-      if (cost < bestCost && this.canApproach(c, candidate, sign, x, z, radius)) { bestCost = cost; best = candidate; }
+      const curb = sign > 0 ? candidate.startPoint : candidate.endPoint;
+      const distance = Math.hypot(curb.x - x, curb.z - z);
+      if (distance > this.approachDistance) continue;
+      const people = sign > 0 ? candidate.forwardUsers : candidate.reverseUsers;
+      const wrongSide = Math.max(0, sign * (split - candidate.offset));
+      const base = distance + 0.85 * people + 2.8 * wrongSide + 0.14 * Math.abs(candidate.offset - seedTrack.offset);
+      const cost = base + 2 * (sign > 0 ? candidate.forwardCost : candidate.reverseCost);
+      if (base >= bestBase && cost >= bestCost) continue;
+      if (this.nav.urban && !this.nav.urban.sidewalks.lineInside(x, z, curb.x, curb.z, radius)) continue;
+      if (base < bestBase) { bestBase = base; withoutTraffic = candidate; }
+      if (cost < bestCost) { bestCost = cost; best = candidate; }
     }
-    return best;
+    return best && { track: best, withoutTraffic: withoutTraffic! };
   }
 
   guide(id: number, generation: number, x: number, z: number, target: number, radius: number, out: Direction,
     groupKey = -1, groupOffset = 0, queuedRoute = 0, allowDetour = false, urgent = false): boolean {
+    // People can be several places sideways from the track they chose before a long red.
+    // Previous waiters get one new entrance choice at release, while people on the road keep theirs.
+    if (this.enhanced && queuedRoute && allowDetour && this.active[id] === queuedRoute && this.nav.scramble!.isSidewalk(x, z, radius)) this.reset(id);
     const activeCrossing = this.active[id];
     const signedCrossing = activeCrossing || queuedRoute || this.plannedRoute(id, x, z, target);
     if (!signedCrossing) return false;
@@ -399,12 +425,18 @@ export class CrosswalkFlow {
       const tracks = crossing.tracks;
       const seedTrack = tracks[Math.min(tracks.length - 1, Math.floor(rank * tracks.length))];
       const assigned = groupKey >= 0 ? groups.get(groupKey) : undefined;
-      track = this.densityGuidance && !assigned ? this.trafficTrack(crossing, seedTrack, sign, share, x, z, radius) : seedTrack;
-      diverted = track !== seedTrack;
+      let withoutTraffic = seedTrack;
+      track = seedTrack;
+      if (this.enhanced && !assigned && this.nav.scramble!.isSidewalk(x, z, radius)) {
+        const choice = this.entryTrack(crossing, seedTrack, sign, share, x, z, radius);
+        if (!choice) return false;
+        track = choice.track; withoutTraffic = choice.withoutTraffic;
+      }
+      diverted = track !== withoutTraffic;
       if (groupKey >= 0) {
         center = assigned?.center ?? groupCenter(tracks, track.offset);
         track = nearestTrack(tracks, center + sign * groupOffset);
-        if (diverted) diverted = track !== nearestTrack(tracks, groupCenter(tracks, seedTrack.offset) + sign * groupOffset);
+        if (diverted) diverted = track !== nearestTrack(tracks, groupCenter(tracks, withoutTraffic.offset) + sign * groupOffset);
       }
       if (!this.canApproach(crossing, track, sign, x, z, radius)) return false;
     }
@@ -446,7 +478,8 @@ export class CrosswalkFlow {
     if (distance < 0.05) return false;
     if (!activeCrossing) {
       this.selected[id] = track; this.active[id] = signedCrossing;
-      if (signedCrossing > 0) crossing.forward++; else crossing.reverse++;
+      if (signedCrossing > 0) { crossing.forward++; track.forwardUsers++; }
+      else { crossing.reverse++; track.reverseUsers++; }
       if (groupKey >= 0) {
         const group = groups.get(groupKey);
         if (group) group.members++; else groups.set(groupKey, { center, members: 1 });

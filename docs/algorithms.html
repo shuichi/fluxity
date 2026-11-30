@@ -95,9 +95,9 @@
             <tr>
               <th scope="row">密度と流量による経路評価（Continuum Crowdsの考え方）</th>
               <td>渋谷の横断口。Enhancedでは「Density-guided entry」が既定でオン。操作パネルで切り替え可能</td>
-              <td>同じ横断歩道の幅の中で、入口付近の密度、対向流、横移動の長さを比べ、渡り始める横位置を決める。<a href="#density-entry">入口の評価方法</a></td>
+              <td>同じ横断歩道の幅の中で、今いる歩道から届く入口を比べる。近さと各列の利用人数に加え、密度誘導をオンにすると入口付近の密度と対向流が横位置に反映される。<a href="#density-entry">入口の評価方法</a></td>
               <td><a href="https://grail.cs.washington.edu/projects/crowd-flows/">Treuille ほか（Continuum Crowds）</a></td>
-              <td><a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/CrossingTraffic.ts#L48"><code>CrossingTraffic.ts</code></a><br><a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/CrosswalkFlow.ts#L207"><code>CrosswalkFlow.ts</code></a></td>
+              <td><a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/simulation/CrossingTraffic.ts#L48"><code>CrossingTraffic.ts</code></a><br><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/CrosswalkFlow.ts"><code>CrosswalkFlow.ts</code></a></td>
             </tr>
             <tr>
               <th scope="row">Context Steering（進行方向ごとの評価）</th>
@@ -137,7 +137,7 @@
             <tr>
               <th scope="row">有限状態機械（FSM）</th>
               <td>渋谷の歩行者・車両信号、信号を待つ人、横断中に撮影する人</td>
-              <td>自動信号は140秒周期で切り替わる。進路上に横断者がいる車は青でも譲る。対岸に着いた人は横断口を空け、歩道を元の目的地へ進む。横断予定者は列で待つ。赤の間は混んだ場所から同じ歩道の空いた場所へ移れ、青で予定の横断口へ向かう。横断中に青が点滅したら、進捗2割を境に、対岸へ走るか近い歩道へ退避するかを決める。撮影者は横断中に減速し、停止して撮影した後、歩行に戻る。<a href="#signal-queue">信号待ちの列</a>・<a href="#crossing-scenes">撮影の条件</a></td>
+              <td>自動信号は140秒周期で切り替わる。進路上に横断者がいる車は青でも譲る。対岸に着いた人は横断口を空け、歩道を元の目的地へ進む。横断予定者は列で待つ。赤の間は混んだ列から同じ歩道の空きへ移れる。Enhancedでは渡る側の縁石付近で横にも広がり、青でそれぞれの立ち位置から入口を選ぶ。横断中に青が点滅したら、進捗2割を境に、対岸へ走るか近い歩道へ退避するかを決める。撮影者は横断中に減速し、停止して撮影した後、歩行に戻る。<a href="#signal-queue">信号待ちの列</a>・<a href="#crossing-scenes">撮影の条件</a></td>
               <td><a href="https://onlinelibrary.wiley.com/doi/abs/10.1002/j.1538-7305.1955.tb03788.x">Mealy（状態遷移）</a></td>
               <td><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/TrafficSignal.ts"><code>TrafficSignal.ts</code></a><br><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/CrossingClearance.ts"><code>CrossingClearance.ts</code></a><br><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/SignalQueue.ts"><code>SignalQueue.ts</code></a><br><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/SignalWaitingSpace.ts"><code>SignalWaitingSpace.ts</code></a><br><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/ShibuyaActivities.ts#L224"><code>ShibuyaActivities.ts</code></a></td>
             </tr>
@@ -158,7 +158,7 @@
 
       <h3>次の一歩は、近くの人と歩ける空間から決める</h3>
       <p>たとえば、広場を抜けて店へ向かう人の正面に対向者が続き、歩道の脇が空いている場面を考えます。店へ向かう経路が「行きたい度」の基準になり、対向者の位置と速度が進む向きごとの「混雑度」に反映されます。脇へ寄っても目的地へ進めるなら、同じ店を目指しながら人波をよけられます。<a href="#sidewalk-context">歩道のContext Steering</a></p>
-      <p>進路が決まると、歩行者は自分の歩きたい速さと周囲の位置・速度から、直進するか、左右によけるか、減速するかを判断します。前の人に追いつくと歩調を緩め、対向者とすれ違える空間があれば脇を通ります。渋谷で横断する人は、赤信号の列に追いつくと、まず前の人の後ろで待ちます。そこが混雑し、同じ歩道に空きがあれば、数歩移って青を待ちます。向かいの歩道に上がった人は、次に渡る横断歩道や目的地の店へ向かい、信号待ちの列の脇を抜けます。<a href="#after-crossing">横断後の進路</a>・<a href="#neighbors">第4節の近傍探索</a>・<a href="#steering">第5節の局所回避</a></p>
+      <p>進路が決まると、歩行者は自分の歩きたい速さと周囲の位置・速度から、直進するか、左右によけるか、減速するかを判断します。前の人に追いつくと歩調を緩め、対向者とすれ違える空間があれば脇を通ります。渋谷で横断する人は、赤信号の列に追いつくと、まず前の人の後ろで待ちます。Enhancedでは、空きがあれば渡る側の縁石に沿って数歩移り、列の前の方でも横に広がって青を待てます。青になると、それぞれが近くの通れる入口へ向かい、後続も前が空いたところから踏み出します。向かいの歩道に上がった人は、次に渡る横断歩道や目的地の店へ向かい、信号待ちの列の脇を抜けます。<a href="#after-crossing">横断後の進路</a>・<a href="#neighbors">第4節の近傍探索</a>・<a href="#steering">第5節の局所回避</a></p>
       <p>歩行計算は1/30秒ごとに、加速できる範囲と地形に収まる移動先を決めます。歩く間は身体が移動方向へ向き、進んだ距離に応じて足を振ります。信号を待つ間は身体の向きを保ち、ときどき首を動かして対岸や通行人を見ます。次の一歩では周りの人もこの新しい位置を見て動くため、一人の減速が後続に伝わり、狭い開口の手前には列ができます。<a href="#integration">第6節の速度と向き</a>・<a href="#time">第8節の画面表示</a></p>
     </section>
 
@@ -201,9 +201,9 @@ w = 1（縦・横）または √2（斜め）</code></pre>
       <p>横断中に人をよけて白線の外に出ると、普段使う範囲に戻り先が見つからないことがあります。そのときは周囲5×5セル、さらに必要なら見通せる最寄りの経路セルまで探します。こうした回り道や、見通しのよい場所での近道があるため、実際に歩いた距離には各人の周囲の状況も表れます。</p>
       <p class="small">地図を読み込むとき、道路や建物の輪郭を作る辺に番号を付け、1 m幅の行ごと、4 m四方の区画ごとにまとめて配列に保存します。歩ける範囲の内外は、その行にある辺と半直線の交差回数で判定するので、植え込みなどの穴も区別できます。境界の辺がない区画では内外がどこでも同じなので、判定結果を記録しておきます。身体の幅を含めた通り道が境界に近づくときは、重なる区画の番号から辺を直接引いて距離を確かめます。</p>
       <h3 id="density-entry">横断歩道のどこから渡り始めるか</h3>
-      <p>同じ横断歩道でも、手前に向かってくる列の正面と、同じ方向に進む列の後ろとでは、入りやすさが違います。渋谷では、まず同じ横断歩道を逆方向から使う人数とシードから、横断する位置の候補を一つ選びます。Enhancedでは「Density-guided entry」が初期設定でオンです。その候補から横に2.2 m以内にあり、進行方向に割り当てられた幅の中で入口まで進める別の候補も比べます。操作パネルでオフにすると、入口の密度と対向流による候補の比較を省きます。密度と人の流れを経路選びに生かす考え方はContinuum Crowdsを参考にしました。<a class="cite" href="#ref-8">[8]</a></p>
-      <p>計算では、横断歩道付近を1.6 m四方に区切り、約0.25秒ごとに人数と速度ベクトルの合計をセルの面積で割って、密度と流量を求めます。値を半減期0.8秒でならし、入口付近の4点で、周囲のセルの値を双線形補間します。各進路のコストは、密度に「逆向きの流量 ÷ 1.35 m/s」を足した値をもとにし、横に移る距離1 mにつき0.17を加えます。</p>
-      <p>いったん渡り始めると、本人は選んだ横位置を覚えていて、人をよけた後も元の位置へ戻ろうとします。Density-guided entry は横断歩道内の横位置を調整する設定です。<a href="#src-forecourt">混雑の計算</a> · <a href="#src-crosswalk-flow">横断位置の選択</a></p>
+      <p>横断口に横並びで着いた二人が、互いの前を横切らずに踏み出せるよう、渋谷のEnhancedでは今いる位置から入口を選びます。横断歩道の幅に沿って縁石上に候補を置き、そこまで身体の幅で歩道を通れることを確かめます。近くの入口を優先しながら、同じ列に向かう人数と対向者が使う側も考慮します。赤で待っている間に立ち位置が変わった人も、青でその位置から選び直せます。青の途中で歩いてきた人にも同じ判断を使います。<a href="#crossing-release">青の最初の10秒を記録した比較映像</a>で、前列が縁石を越え、後続が前進する様子を見られます。同行者は同じ横断口で近いレーンを使います。</p>
+      <p>Enhancedで「Density-guided entry」をオンにすると、入口の手前と横断帯内の4点で人数密度と対向流も評価します。横断口の周囲を1.6 m四方に区切り、約0.25秒ごとに人数と速度ベクトルの合計をセル面積で割ります。半減期0.8秒でならした値を各点で双線形補間し、密度に「逆向きの流量 ÷ 1.35 m/s」を加えます。同じ距離でも、向かってくる人で混んだ入口より、同じ方向に進める入口を選びやすくなります。オフにすると入口までの近さや各列の利用人数で選びます。密度と流れを経路選びに使う考え方はContinuum Crowdsを参考にしました。<a class="cite" href="#ref-8">[8]</a></p>
+      <p>青の間は各人の歩速と加速で踏み出し、周囲の人や車との間隔を確かめながら、選んだ横位置を目指します。<a href="#src-forecourt">混雑の計算</a>・<a href="#src-crosswalk-flow">横断位置の選択</a></p>
       <h3 id="crossing-detours">Detouring ── 混雑した横断帯を離れて前方へ合流する</h3>
       <p>渋谷のEnhancedでは、5本の横断歩道をどちらから渡る場合も、入口で選んだ帯内の進路を基準にします。青信号中の混雑を避けるため、横断帯を離れて交差点内の車道を大きく回る動きを <strong>Detouring</strong> と呼びます。</p>
       <ol>
@@ -216,7 +216,7 @@ w = 1（縦・横）または √2（斜め）</code></pre>
       <h3 id="forecourt-routing">ハチ公口で混み合う歩道を避け、広場を通る</h3>
       <p>ハチ公前広場では、外周の歩道と植栽の両脇に20個の経由点を置いています。13 m以内で身体の幅を保って歩道上を直進できる点同士を結ぶと、両方向に通れる39本の区間ができます。広場に来た人は通常の経路を約27 m先までたどり、歩道上に合流点を決めます。途中で次の横断口や目的地、広場周辺の範囲の端に達したら、そこを合流点にします。1個か2個の経由点を通って合流する候補を、元の経路と比べます。迂回の長さは元の区間の1.3倍＋1 mまでです。</p>
       <p>各区間の費用は歩く距離を基本に、2 m以内の間隔で歩道の縁までの余裕と、そこを進む向きで測った密度・対向流を加味します。迂回で減る費用が元の費用の5%と0.8 m相当の両方を超えるときは、最も費用の小さい候補を選び、その経由点を順に通って元の道へ戻ります。経由点を少し横にずらしても歩道に収まるときは、同じ道を選んだ人にも歩く位置の違いが生まれます。</p>
-      <p>赤や青点滅で新たに渡れない間、縁石付近が混むと、後から来た人は広場で待ちます。空いている候補のうち、そこまでの距離、縁石へ戻る距離、その場の人数密度から待機場所を選びます。先頭の人は縁石に残れます。待機場所は使う横断歩道の縁石から14 m以内で、本人と横断口の両方から歩道上を行き来できる位置です。そこまでは確認済みの歩道上を進み、選んだ場所に着くと足を止めます。青になると予定の横断歩道へ向かいます。広場で使う混雑の地図は、横断口の「Density-guided entry」がオフのときも更新します。<a href="#src-forecourt">広場の経路・待機位置の実装</a></p>
+      <p>赤や青点滅で新たに渡れない間、縁石付近が混むと、後から来た人は広場で待ちます。空いている候補のうち、そこまでの距離、縁石へ戻る距離、その場の人数密度から待機場所を選びます。先頭の人は縁石に残れます。Enhancedでは渡る側の縁石までの距離も重く見て、広場から歩道上を直進できる空きを選びます。待機場所は使う横断歩道の縁石から14 m以内で、本人と横断口の両方から歩道上を行き来できる位置です。そこまでは確認済みの歩道上を進み、選んだ場所に着くと足を止めます。青になると予定の横断歩道へ向かいます。広場で使う混雑の地図は、横断口の「Density-guided entry」がオフのときも更新します。<a href="#src-forecourt">広場の経路・待機位置の実装</a></p>
       <h3 id="sidewalk-context">Context Steering で歩道の進行方向を選ぶ</h3>
       <p>Andrew Fray は、進める方向ごとに「そちらへ行きたい度合い（Interest）」と「そちらを避けたい度合い（Danger）」を別々に記録する方法を示しました。ここでいうマップは、一人の移動者から見た候補方向を並べた配列です。著者の例では、近い標的の正面に障害物があると、その方向は Interest も Danger も高くなります。別の標的に通じる方向の評価も残るので、両方を見て進路を選べます。<a class="cite" href="#ref-19">[19]</a></p>
       <p>書籍章の平面移動の例では、複数の行動が同じ方向に書いた値のうち、Interest と Danger のそれぞれで最大値を取ります。次に Danger が最小の方向をすべて残し、その中で Interest が最大の方向に進みます。Fray は、この選択規則を用途に応じて決めると説明しています。<a class="cite" href="#ref-18">[18, §18.4.3]</a></p>
@@ -238,7 +238,7 @@ w = 1（縦・横）または √2（斜め）</code></pre>
         <li>同じセルにいる人のIDがひと続きになるよう、配列に書き込みます。この配列は次のステップでも使います。</li>
       </ol>
       <p>従来の歩行モデルでは、自分のセルと、それを囲む8セルにいる人のうち、距離が2.4 m以内の相手を調べます。青信号の横断中に相互回避を使う場合、歩く速さと何秒先まで予測するかに応じて、近いセルから最大4セル先まで調べます。これで、速く走ってくる人にも早めに反応できます。</p>
-      <p>一人が1ステップで調べる相手は最大96人です。候補を数えてから距離を測るので、この人数には遠すぎて対象から外れる人も含みます。セル内では自分のIDに応じて読み始める位置をずらしますが、混雑が著しい場合は、近くの相手をすべて見つけられるとは限りません。</p>
+      <p>一人が1ステップで調べる相手は最大96人です。候補を数えてから距離を測るので、この人数には遠すぎて対象から外れる人も含みます。Enhancedで赤・青点滅の横断口へ近づく人や待機中の人は、まず自分のセル、次に辺を共有するセル、最後に斜めのセルを調べます。隣の列に大勢いるときも、すぐ横にいる人を先に見つけられます。セル内では自分のIDに応じて読み始める位置をずらしますが、混雑が著しい場合は、近くの相手をすべて見つけられるとは限りません。</p>
       <p class="source">歩行者がN人、セルがC個のとき、格子の更新にかかる計算量はO(N+C)、局所回避で調べる人数は全員で最大96N人分です。<a href="#src-grid">SpatialGrid.rebuild</a>、<a href="#src-steering">Steering.compute</a></p>
     </section>
 
@@ -344,7 +344,7 @@ p′ = p + v′Δt
       <h2><span class="num">第7節</span>歩行者・東西の車・南北の車を順に通す</h2>
       <p>画面に映るのは渋谷駅前の交差点を中心とした約500 m四方です。建物と道路には<strong>PLATEAUの渋谷区のデータ（2025年度）</strong>を使い、建物は屋根の形が分かるLOD2を優先します。人が歩くのは中心の250 m四方です。地理院の空中写真を参照して駅前広場と植栽の位置を調整し、5本の横断歩道を配置しました。横断歩道の幅は、シミュレーション用に6.5〜11 mに設定しています。</p>
       <p>画面上の歩道と人が実際に通れる場所を一致させるため、歩道と横断歩道をつなぎ、植栽などをくり抜いたポリゴンを描画と経路探索で共有します。白線を描く範囲は車道上に限ります。建物は形を保ったまま底を地面にそろえ、人は平面上を移動します。このモデルが扱うのは地上の交差点と周辺歩道です。</p>
-      <p>横断歩道には幅があり、同じ歩道から対岸へ渡るにも、いくつもの通り方があります。歩道を歩く人は、使う横断歩道の入口から12 m以内まで来ると、どの位置を通るかを選びます。人が一方向に流れていれば幅いっぱいに広がり、向かいから来る人が多ければ、これから渡る人ほど進行方向の右側を選びやすくなります。選んだ位置が横断中の基準です。Enhancedでは、5本のいずれでも<a href="#crossing-detours">車道の経由点</a>を通って同じ対岸へ向かう人もいます。</p>
+      <p>横断歩道には幅があり、同じ歩道から対岸へ渡るにも、いくつもの通り方があります。歩道を歩く人は、使う横断歩道の入口からBaselineでは12 m以内、Enhancedでは18 m以内まで来ると、どの位置を通るかを選びます。人が一方向に流れていれば幅いっぱいに広がり、向かいから来る人が多ければ、これから渡る人ほど進行方向の右側を選びやすくなります。選んだ位置が横断中の基準です。Enhancedでは、5本のいずれでも<a href="#crossing-detours">車道の経由点</a>を通って同じ対岸へ向かう人もいます。</p>
       <div class="states">
         <div class="state"><h3><span class="lamp green" aria-hidden="true"></span>歩行者の青</h3><p>5本の横断歩道が同時に開き、車両用は全方向で赤です。人とすれ違うときは帯の外側に最大0.8 mの余裕を使えます。Enhancedでは、横断口や帯内の混雑に応じて、交差点内の車道を通って自分のレーンの先へ合流したり、対岸の列の脇へ抜けたりできます。</p></div>
         <div class="state"><h3><span class="lamp green" aria-hidden="true"></span>歩行者の青点滅</h3><p>これから渡る人は縁石やその後ろの列、広場の待機位置で待ちます。すでに縁石間の距離を2割以上進んだ人は対岸まで走り、2割未満の人は近い歩道へ急ぎます。</p></div>
@@ -356,8 +356,8 @@ p′ = p + v′Δt
       <p>これから渡る人は、赤・青点滅でも横断口に近づけます。停止位置は縁石から身体の有効半径と0.08 mの余裕を取った位置です。進む方向に測って停止位置まで3 mを切ると、縁石に垂直な方向の歩みを2.2 mの範囲で弱めます。渋谷の地図では、予定した横断歩道の手前側で最も近い出入り地点までの直線距離が、停止位置までの垂直距離に1.6 mを足した範囲に入れば、その横断口への接近と判定します。そこで垂直距離が0.45 m以内になると待機に入ります。身体の有効半径は通常の半径に0.015 mを加えた値で、最後に一歩全体が歩道に収まるかを調べるときも使います。</p>
       <p>縁石までの道が混んでいるときは、同じ横断歩道を同じ側から渡る人の後ろでも止まれます。直前のステップで待っていた人が、今の進路のすぐ前に見えることが条件です。二人の身体半径の和をRとすると、通常は前方にR + 0.52 mまで、横のずれはRまで、中心間距離は1.2 m以内を調べます。混み合う横断口では、列が互い違いになることもあります。縁石への接近を検知し、希望速度の20%未満の状態が1秒以上続いている人は、前方の条件を保ったまま、横はR + 0.55 mまで、中心間距離は1.5 m以内に広げて前の人を探します。</p>
       <p>ハチ公前広場で待機場所を割り当てられた人は、そこまでの一歩を歩道内に保ちながら、途中の縁石で足を緩めずに待機場所に向かいます。縁石の列でも広場でも、使う横断歩道を覚えたまま減速し、青になるとそこに向けて歩き出します。</p>
-      <p>赤信号で対人回避が有効な間は、渋谷のどの横断口でも、待っている人が交代で周囲を見直します。半径1.6 mにほかの人が9人以上いると、2 m、4 m、6 m先をそれぞれ12方向調べます。身体を置ける空きがあり、周囲の人数が十分に少なく、そこから元の横断口まで歩道内を通れる位置が候補です。歩く距離や縁石からの後退、すでにその場所へ向かっている人数も考慮します。最初の待機位置から7 m以内、縁石からの後退が5 m以内になるように場所を選び、普段の希望速度の60%で歩きます。途中で進めなくなったら足を止め、青になると元の横断口へ向かいます。<a href="#red-waiting-space">南側の列の比較映像</a>・<a href="#src-signal-queue">待機位置の選択と列の実装</a></p>
-      <p>その場で待つ間は胴体の向きを保ち、ふだんの対人距離を取るための横移動や、立ち往生から抜け出すための右寄せを休みます。静止した人も、身体が重なれば間隔を取り、横断を終えて歩道に上がる人や戸口を通る人には必要な場所を譲ります。車道を回り込んで着岸する人にも、通行可能な区間を挟んで向かい合う待機者が場所を空けます。足は実際に動いた距離に応じて動き、首は信号や近くの通行人へ向けられます。</p>
+      <p>赤信号で対人回避が有効な間は、渋谷のどの横断口でも、待っている人が交代で周囲を見直します。半径1.6 mにほかの人が9人以上いると、2 m、4 m、6 m先をそれぞれ12方向調べます。身体を置ける空きがあり、周囲の人数が十分に少なく、そこから元の横断口まで歩道内を通れる位置が候補です。歩く距離と、すでにその場所へ向かっている人数も考慮します。Enhancedでは、渡る側の縁石まで近い空きを優先します。対向者が歩道へ上がる側の縁石から1.6 m以内は、渡る側の入口から横に離れていれば、新たな待機場所の候補から外します。最初の待機位置から7 m以内、縁石からの後退が5 m以内になるように場所を選び、普段の希望速度の60%で歩きます。途中で進めなくなったら足を止め、青になると元の横断口へ向かいます。<a href="#red-waiting-space">南側の列の比較映像</a>・<a href="#src-signal-queue">待機位置の選択と列の実装</a></p>
+      <p>その場で待つ間は胴体の向きを保ち、ふだんの対人距離を取るための横移動や、立ち往生から抜け出すための右寄せを休みます。Enhancedで足を止めている人は、隣の人との距離が二人の身体半径の和に6 cmを加えた値を下回ると、歩道内で間隔を取ります。横断を終えて歩道に上がる人や戸口を通る人にも場所を譲ります。車道を回り込んで着岸する人にも、通行可能な区間を挟んで向かい合う待機者が場所を空けます。足は実際に動いた距離に応じて動き、首は信号や近くの通行人へ向けられます。</p>
       <p>たとえば南側のバス乗り場では、交通島の裏に出ると歩道への直線が島を横切ります。そこで、交差点内の通行可能な車道を格子でたどり、身体の幅を保って島の端を回れる経由点を選びます。車道上で元の迂回が途切れたときも、身体全体が縁石を越えるまで歩道への誘導を続けます。<a href="#terminal-island-clearance">交通島の裏から歩道に着くまでの軌跡</a></p>
       <p>歩道へ戻る途中の人は、列にふさがれても当初選んだ歩道を目指します。2秒ごとに進み具合を調べ、足止めされていれば、元の到着予定位置から12 m以内で、途中や縁石がより空いている場所を探し直します。歩道へ直接上がれるところまで来たら近道も試します。列にいる人は、横断してきた人の進路をふさいでいれば、歩道上で斜めに退きます。横断歩道の縁や車道側から回り込んだ人にも、その人の位置から歩道まで身体の幅で通れることを確かめて場所を空けます。退避者が足止めされると、その少し後ろの人も場所を譲ります。横断してきた人は全身が歩道に収まると、再び元の目的地へ向かいます。</p>
       <h3 id="clearance-bypass">停止車両や列で歩道へ上がれないとき</h3>
@@ -434,7 +434,7 @@ p′ = p + v′Δt
         <tr><td>加減速と方向転換</td><td>応答時間0.3秒、加速度上限3.8 m/s²</td><td>速さや進む向きは少しずつ変わる。通常の歩行では毎秒最大3.5 radで体を移動方向へ向ける。信号待ちで静止している間は胴体の向きを保つ。</td></tr>
         <tr><td>走行・退避時の速度上限</td><td>普段の希望速度 × 退避倍率 × max(1, 行動の歩速倍率) × 1.12</td><td>退避倍率は通常1。点滅開始時に2割以上進んだ人は最大2.1、手前で近い歩道へ向かう人は最大1.25。上限が下がった後も、1回の更新で落とせる速さは最大3.8 m/s² × 経過秒数とする。</td></tr>
         <tr><td>目的地と経路</td><td>建物の入口50か所、街路の端10か所</td><td><a href="#src-layout">地図上の出入口</a>までの経路を、一辺0.75 mの格子で計算する。経路に使う格子点には歩行領域の端から0.34 mの余裕を取る。<a href="#src-navigation">経路の計算</a></td></tr>
-        <tr><td>Density-guided entry</td><td>渋谷のEnhancedで初期値オン</td><td>横断歩道に入る横位置を周囲の密度と対向流から選ぶ。オフにしても、Enhancedで渡り始めた人は混雑時にDetouringを選べる。<a href="#density-entry">入口の横位置</a>・<a href="#crossing-detours">中央の迂回</a></td></tr>
+        <tr><td>Density-guided entry</td><td>渋谷のEnhancedで初期値オン</td><td>渡り始める横位置の選択に、入口付近の密度と対向流を加える。オフでも入口までの距離や各列の利用人数を考慮し、横断中は混雑に応じてDetouringを選べる。<a href="#density-entry">入口の横位置</a>・<a href="#crossing-detours">中央の迂回</a></td></tr>
         <tr><td>周囲の歩行者を探す範囲</td><td>格子の一辺2.4 m、候補は最大96人</td><td>近くの格子を順番に調べ、自分以外の歩行者を96人まで数える。そこから距離や接近のしかたで回避の相手を絞る。従来の歩行モデルが調べる半径は2.4 m。<a href="#neighbors">近くの人の探し方</a></td></tr>
         <tr><td>歩道や建物の境界を調べる区画</td><td>行間隔1 m、区画幅4 m</td><td>歩行者がこれから踏み出す位置の近くにある境界線を絞り込む。<a href="#src-urban">地図の境界判定</a></td></tr>
         <tr><td>信号の周期</td><td>自動で140秒</td><td>歩行者、東西の車、南北の車に順に青を割り当てる。交差点に人や車がいても、全赤が終わると次の青が始まる。<a href="#signals">信号の切り替え</a></td></tr>
@@ -469,6 +469,17 @@ p′ = p + v′Δt
 
     <section id="limits">
       <h2><span class="num">第11節</span>渋谷の横断歩道と歩道で歩き方を比べる</h2>
+      <h3 id="crossing-release">青で横断口から何人が歩き出すか</h3>
+      <p>渋谷5,000人・シード42・Mixed / Enhanced・密度誘導オン・自動信号で比べました。最初の青で進入した人は1,512人から1,762人に増えました。下の写真は、その青が点滅に変わって2.9秒後です。</p>
+      <figure>
+        <img loading="lazy" src="./results/shibuya-crossing-release.jpg" width="1800" height="584" alt="開始39.9秒の交差点を同じカメラで比較。左が変更前、右が変更後。">
+        <figcaption>同じ39.9秒で、信号待ちは1,020人から877人に減り、横断中は761人から934人に増えました。人数はそれぞれの画面を描いたステップの値です。</figcaption>
+      </figure>
+      <figure>
+        <video controls playsinline preload="none" width="1440" height="864" src="./results/shibuya-crossing-release.mp4" aria-label="赤で集まった列が青で発進する様子を変更前後で比較する映像" aria-describedby="crossing-release-caption"></video>
+        <figcaption id="crossing-release-caption">140秒で青に変わる2秒前から12秒後までを等速で再生します。左が変更前、右が変更後。上段は俯瞰、下段は南東の横断口を目の高さから見ています。</figcaption>
+      </figure>
+      <p>2回目の青では、直前まで待っていた人のうち、最初の5秒で身体の中心が車道に入った人が387人から439人、10秒では759人から906人に増えました。待機者全体も2,835人から3,148人に増えています。10秒での進入率は26.8%から28.8%、次の青までに予定の対岸に着いた割合は両版とも約54%でした。<a href="https://github.com/shuichi/fluxity/blob/main/docs/results/shibuya-crossing-release.md">列の深さ・身体の重なり・計測条件</a></p>
       <h3 id="red-waiting-space">赤信号で南側の待ち列はどれだけ広がるか</h3>
       <p>渋谷の5,000人、シード42、Mixed / Enhancedで、歩行者信号が赤の間に待機場所を選び直せる場合と、その場で待つ場合を比べました。どちらも140秒周期で、初期位置と最初の赤に入るまでの歩行は同じです。最初の赤が終わる直前、待機者の90%が収まる2 m角のマス数は、南西で80から100、南東で97から103に増えました。その時点で南側にいた待機者のうち、次の青で車道に入り、その周期中に予定の対岸に着いたのは、変更前828人、変更後823人でした。<a href="https://github.com/shuichi/fluxity/blob/main/docs/results/red-waiting-space.md">南西・南東の密度と次の青での横断人数</a></p>
       <figure>
@@ -654,7 +665,7 @@ p′ = p + v′Δt
         <li id="src-tests">自動テスト（代表例）
           <ul>
             <li>横断歩道での閑散時、帯の中央だけが混むとき、対向流が続くときの経路選択を <a href="https://github.com/shuichi/fluxity/blob/main/src/tests/crossing-detours.test.ts"><code>crossing-detours.test.ts</code></a> で検証する。空いた帯内の進路、交差点中央や対岸の列を回り込む経路を確かめる。<a href="https://github.com/shuichi/fluxity/blob/main/src/tests/crossing-merge.test.ts"><code>crossing-merge.test.ts</code></a> では、混雑時に隣の帯から元のレーンへ進み、経路上の車体を避けられることも確かめる。</li>
-            <li>広場の経路と待機位置は <a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/forecourt-flow.test.ts"><code>forecourt-flow.test.ts</code></a> と <a href="https://github.com/shuichi/fluxity/blob/main/src/tests/forecourt-queue.test.ts"><code>forecourt-queue.test.ts</code></a>、混雑の計算と横断位置の選択は <a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/crossing-traffic.test.ts"><code>crossing-traffic.test.ts</code></a> で検証する。</li>
+            <li>広場の経路と待機位置は <a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/forecourt-flow.test.ts"><code>forecourt-flow.test.ts</code></a> と <a href="https://github.com/shuichi/fluxity/blob/main/src/tests/forecourt-queue.test.ts"><code>forecourt-queue.test.ts</code></a>、混雑の計算と横断位置の選択は <a href="https://github.com/shuichi/fluxity/blob/main/src/tests/crossing-traffic.test.ts"><code>crossing-traffic.test.ts</code></a> で検証する。</li>
             <li>横断中の動きは <a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/reciprocal-avoidance.test.ts"><code>reciprocal-avoidance.test.ts</code></a>（接触予測と速度・加速度の制約）、<a href="https://github.com/shuichi/fluxity/blob/main/src/tests/shibuya-activities.test.ts"><code>shibuya-activities.test.ts</code></a>（撮影者や同行者の選び方と動き）で検証する。1,000人の<a href="#crossing-comparison">比較計測</a>には <a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/scripts/compare-crowd.ts"><code>compare-crowd.ts</code></a> を使う。</li>
             <li>歩行・経路・表示は<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/simulation.test.ts">運動と近傍探索</a>、<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/urban-navigation.test.ts">ポリゴン上の経路</a>、<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/pedestrian-encounters.test.ts">すれ違いと接触</a>、<a href="https://github.com/shuichi/fluxity/blob/239a201249a758afad85da8663306f6a54965def/src/tests/timeline.test.ts">Snapshot補間</a>を参照。</li>
             <li>渋谷の交通は<a href="https://github.com/shuichi/fluxity/blob/main/src/tests/signal.test.ts">信号待ちと再発進</a>、<a href="https://github.com/shuichi/fluxity/blob/main/src/tests/signal-waiting-space.test.ts">赤での待機位置の変更</a>、<a href="https://github.com/shuichi/fluxity/blob/main/src/tests/traffic-signal-controller.test.ts">信号の切り替え</a>、<a href="https://github.com/shuichi/fluxity/blob/main/src/tests/crossing-clearance.test.ts">歩道への退避</a>、<a href="https://github.com/shuichi/fluxity/blob/main/src/tests/vehicle-traffic.test.ts">車両の移動制約</a>、<a href="https://github.com/shuichi/fluxity/blob/main/src/tests/shibuya-traffic.test.ts">実地図での歩車の通行</a>を参照。</li>

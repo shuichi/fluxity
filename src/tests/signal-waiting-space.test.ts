@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { Simulation } from '../simulation/Simulation';
-import { DEFAULT_CONFIG, type SimulationConfig } from '../types';
+import { DEFAULT_CONFIG, type Point2, type SimulationConfig } from '../types';
 
 function waitingCrowd(settings: Partial<SimulationConfig> = {}) {
   const sim = new Simulation({ ...DEFAULT_CONFIG, count: 43, seed: 42, signalMode: 'allRed', crowdPreset: 'none', ...settings });
@@ -80,4 +80,65 @@ it.each(['flashing green', 'disabled avoidance'])('keeps a settled crowd in plac
     for (let id = 0; id < a.count; id++) furthest = Math.max(furthest, distance(id));
   }
   expect(furthest).toBeLessThan(0.02);
+});
+
+it('fills several open departure lanes on red without settling on the arrival curb', () => {
+  const sim = new Simulation({ ...DEFAULT_CONFIG, count: 16, signalMode: 'allRed', crowdPreset: 'none' });
+  const a = sim.agents, flow = sim['crosswalkFlow']!, queue = sim['signalQueue']!;
+  const target = sim.scenario.portals!.findIndex(portal => portal.id === 'southwest-shop');
+  const route = flow.plannedRoute(0, 15, 22, target);
+  for (let id = 0; id < a.count; id++) {
+    sim['assignTarget'](id, target);
+    const x = a.current.x[id] = 15 + (id % 4 - 1.5) * 0.38;
+    const z = a.current.z[id] = 22 + (Math.floor(id / 4) - 1.5) * 0.38;
+    a.current.vx[id] = a.current.vz[id] = 0;
+    queue.route[id] = route;
+    const departure = flow.nearestLanding(route, x, z, true);
+    expect(Math.hypot(x - departure.x, z - departure.z)).toBeGreaterThan(4);
+  }
+  // Give the entire crowd time to find and walk to their waiting spots.
+  for (let step = 0; step < 450; step++) {
+    sim.step();
+    expect(sim.signal!.crossing).toBe(0);
+  }
+  let inFront = 0;
+  const lanes = new Set<Point2>();
+  for (let id = 0; id < a.count; id++) {
+    const x = a.current.x[id], z = a.current.z[id];
+    const curb = flow.nearestLanding(route, x, z), departure = flow.nearestLanding(route, x, z, true);
+    if (Math.hypot(x - departure.x, z - departure.z) < 2) { inFront++; lanes.add(departure); }
+    if (Math.hypot(curb.x - departure.x, curb.z - departure.z) > 1.6) {
+      expect(Math.hypot(x - curb.x, z - curb.z)).toBeGreaterThan(1.6);
+    }
+  }
+  expect(inFront).toBeGreaterThanOrEqual(5);
+  expect(lanes.size).toBeGreaterThanOrEqual(3);
+});
+
+it('separates touching waiters even when neighboring grid cells are crowded', () => {
+  const sim = new Simulation({ ...DEFAULT_CONFIG, count: 102, signalMode: 'allRed', crowdPreset: 'none' });
+  const a = sim.agents, grid = sim.grid, queue = sim['signalQueue']!, flow = sim['crosswalkFlow']!;
+  const target = sim.scenario.portals!.findIndex(portal => portal.id === 'southwest-shop');
+  const cell = grid.cellAt(16, 22), size = grid.cellSize;
+  const x = grid.bounds.minX + (cell % grid.columns + 0.5) * size;
+  const z = grid.bounds.minZ + (Math.floor(cell / grid.columns) + 0.5) * size;
+  const route = flow.plannedRoute(0, x, z, target);
+  const adjacent = [[-1, -1], [0, -1], [1, -1], [-1, 0]];
+  for (let id = 0; id < a.count; id++) {
+    sim['assignTarget'](id, target);
+    if (id < 2) {
+      a.current.x[id] = x + id * 0.36; a.current.z[id] = z;
+    } else {
+      // 25 people in each of four earlier grid cells exhaust the 96-neighbor budget.
+      const index = id - 2, [dx, dz] = adjacent[Math.floor(index / 25)];
+      a.current.x[id] = x + dx * size + (index % 5 - 2) * 0.38;
+      a.current.z[id] = z + dz * size + (Math.floor(index / 5) % 5 - 2) * 0.38;
+    }
+    a.current.vx[id] = a.current.vz[id] = 0;
+    queue.route[id] = route;
+  }
+  for (let step = 0; step < 4; step++) sim.step();
+  expect(queue.route[0]).toBe(route);
+  expect(queue.route[1]).toBe(route);
+  expect(a.current.x[1] - a.current.x[0]).toBeGreaterThan(0.385);
 });

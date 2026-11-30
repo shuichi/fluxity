@@ -124,6 +124,8 @@ it('reaches the far curb when cars queue before or after the north crossing deto
     if (traffic === 'queued') for (let tick = 0; tick < 900; tick++) cars!.step(FIXED_DT, { eastWest: 'red', northSouth: 'red' });
     if (traffic === 'arriving') for (const lane of cars!['lanes']) lane['spawnIn'] = 6;
     waitAtNorthZebra(sim, 0.01 * length);
+    // Approach from the side where this counterflow makes the outside route attractive.
+    a.current.x[0] += 2 * uz; a.current.z[0] -= 2 * ux;
     a.current.vx[0] = ux; a.current.vz[0] = uz;
     expect(onSidewalk(sim)).toBe(true);
     for (let sample = 0; sample < 12; sample++) flow.updateTraffic(crowd, 0.25);

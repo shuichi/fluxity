@@ -1,0 +1,565 @@
+{
+  "baselineRevision": "db4aaa8d736483d6e20a7ebfdefc46f6de4cb5a2",
+  "before": {
+    "config": {
+      "count": 5000,
+      "seed": 42,
+      "scenario": "shibuya",
+      "crowdPreset": "mixed",
+      "crowdModel": "enhanced",
+      "densityGuidance": true,
+      "simulationSpeed": 1,
+      "walkingSpeed": 1.35,
+      "avoidanceStrength": 1,
+      "signalMode": "auto"
+    },
+    "initialSha256": "83b60e8efdc7b50f971d6ec36af2e5267e0ce2a6c137692f5bc94f9ebc007062",
+    "modelSha256": "c9ac538825eca01d8b3137ce3c8643881b58ec27e385a65333da90da3a0ca65c",
+    "firstGreen": [
+      {
+        "seconds": 5,
+        "centerEntered": 125,
+        "crossing": 141
+      },
+      {
+        "seconds": 10,
+        "centerEntered": 400,
+        "crossing": 413
+      },
+      {
+        "seconds": 20,
+        "centerEntered": 901,
+        "crossing": 822
+      },
+      {
+        "seconds": 30,
+        "centerEntered": 1272,
+        "crossing": 946
+      },
+      {
+        "seconds": 36.967,
+        "centerEntered": 1512,
+        "crossing": 1009
+      }
+    ],
+    "secondGreen": {
+      "releaseSeconds": 140,
+      "medianDistanceToMouthMeters": 8.177,
+      "people": 2835,
+      "centerEnteredAt5s": 387,
+      "centerEnteredAt10s": 759,
+      "centerEnteredInGreen": 1853,
+      "landedOnPlannedBank": 1524,
+      "samples": [
+        {
+          "seconds": 0,
+          "centerEntered": 0,
+          "movedAtLeast1m": 0,
+          "hudCrossing": 47,
+          "contacts": {
+            "people": 2835,
+            "overlapping": 171
+          }
+        },
+        {
+          "seconds": 1,
+          "centerEntered": 69,
+          "movedAtLeast1m": 95,
+          "hudCrossing": 103,
+          "contacts": {
+            "people": 2835,
+            "overlapping": 202
+          }
+        },
+        {
+          "seconds": 3,
+          "centerEntered": 230,
+          "movedAtLeast1m": 1978,
+          "hudCrossing": 274,
+          "contacts": {
+            "people": 2835,
+            "overlapping": 180
+          }
+        },
+        {
+          "seconds": 5,
+          "centerEntered": 387,
+          "movedAtLeast1m": 2461,
+          "hudCrossing": 440,
+          "contacts": {
+            "people": 2835,
+            "overlapping": 145
+          }
+        },
+        {
+          "seconds": 10,
+          "centerEntered": 759,
+          "movedAtLeast1m": 2781,
+          "hudCrossing": 817,
+          "contacts": {
+            "people": 2835,
+            "overlapping": 85
+          }
+        },
+        {
+          "seconds": 37,
+          "centerEntered": 1853,
+          "movedAtLeast1m": 2835,
+          "hudCrossing": 1706,
+          "contacts": {
+            "people": 2833,
+            "overlapping": 19
+          }
+        }
+      ],
+      "byDistance": [
+        {
+          "minExclusiveMeters": null,
+          "maxInclusiveMeters": 2,
+          "people": 310,
+          "centerEnteredAt5s": 231,
+          "centerEnteredAt10s": 282,
+          "centerEnteredInGreen": 308,
+          "landedOnPlannedBank": 304
+        },
+        {
+          "minExclusiveMeters": 2,
+          "maxInclusiveMeters": 5,
+          "people": 516,
+          "centerEnteredAt5s": 82,
+          "centerEnteredAt10s": 234,
+          "centerEnteredInGreen": 428,
+          "landedOnPlannedBank": 407
+        },
+        {
+          "minExclusiveMeters": 5,
+          "maxInclusiveMeters": 10,
+          "people": 933,
+          "centerEnteredAt5s": 56,
+          "centerEnteredAt10s": 197,
+          "centerEnteredInGreen": 653,
+          "landedOnPlannedBank": 535
+        },
+        {
+          "minExclusiveMeters": 10,
+          "maxInclusiveMeters": null,
+          "people": 1076,
+          "centerEnteredAt5s": 18,
+          "centerEnteredAt10s": 46,
+          "centerEnteredInGreen": 464,
+          "landedOnPlannedBank": 278
+        }
+      ],
+      "byRoute": [
+        {
+          "route": -5,
+          "people": 122,
+          "centerEnteredAt5s": 40,
+          "centerEnteredAt10s": 71,
+          "centerEnteredInGreen": 104,
+          "landedOnPlannedBank": 91,
+          "first10sWithinStripeWidth": 49,
+          "first10sLateralFractionP10": 0.065,
+          "first10sLateralFractionP90": 0.728
+        },
+        {
+          "route": -4,
+          "people": 134,
+          "centerEnteredAt5s": 47,
+          "centerEnteredAt10s": 72,
+          "centerEnteredInGreen": 131,
+          "landedOnPlannedBank": 122,
+          "first10sWithinStripeWidth": 60,
+          "first10sLateralFractionP10": 0.089,
+          "first10sLateralFractionP90": 0.738
+        },
+        {
+          "route": -3,
+          "people": 229,
+          "centerEnteredAt5s": 33,
+          "centerEnteredAt10s": 53,
+          "centerEnteredInGreen": 112,
+          "landedOnPlannedBank": 48,
+          "first10sWithinStripeWidth": 1,
+          "first10sLateralFractionP10": 0.131,
+          "first10sLateralFractionP90": 0.131
+        },
+        {
+          "route": -2,
+          "people": 648,
+          "centerEnteredAt5s": 56,
+          "centerEnteredAt10s": 138,
+          "centerEnteredInGreen": 414,
+          "landedOnPlannedBank": 271,
+          "first10sWithinStripeWidth": 80,
+          "first10sLateralFractionP10": 0.082,
+          "first10sLateralFractionP90": 0.817
+        },
+        {
+          "route": -1,
+          "people": 98,
+          "centerEnteredAt5s": 10,
+          "centerEnteredAt10s": 23,
+          "centerEnteredInGreen": 58,
+          "landedOnPlannedBank": 43,
+          "first10sWithinStripeWidth": 13,
+          "first10sLateralFractionP10": 0.09,
+          "first10sLateralFractionP90": 0.914
+        },
+        {
+          "route": 1,
+          "people": 433,
+          "centerEnteredAt5s": 43,
+          "centerEnteredAt10s": 89,
+          "centerEnteredInGreen": 290,
+          "landedOnPlannedBank": 271,
+          "first10sWithinStripeWidth": 89,
+          "first10sLateralFractionP10": 0.368,
+          "first10sLateralFractionP90": 0.835
+        },
+        {
+          "route": 2,
+          "people": 708,
+          "centerEnteredAt5s": 82,
+          "centerEnteredAt10s": 145,
+          "centerEnteredInGreen": 376,
+          "landedOnPlannedBank": 328,
+          "first10sWithinStripeWidth": 91,
+          "first10sLateralFractionP10": 0.12,
+          "first10sLateralFractionP90": 0.941
+        },
+        {
+          "route": 3,
+          "people": 266,
+          "centerEnteredAt5s": 27,
+          "centerEnteredAt10s": 49,
+          "centerEnteredInGreen": 173,
+          "landedOnPlannedBank": 159,
+          "first10sWithinStripeWidth": 44,
+          "first10sLateralFractionP10": 0.173,
+          "first10sLateralFractionP90": 0.937
+        },
+        {
+          "route": 4,
+          "people": 55,
+          "centerEnteredAt5s": 18,
+          "centerEnteredAt10s": 39,
+          "centerEnteredInGreen": 54,
+          "landedOnPlannedBank": 53,
+          "first10sWithinStripeWidth": 35,
+          "first10sLateralFractionP10": 0.701,
+          "first10sLateralFractionP90": 0.939
+        },
+        {
+          "route": 5,
+          "people": 142,
+          "centerEnteredAt5s": 31,
+          "centerEnteredAt10s": 80,
+          "centerEnteredInGreen": 141,
+          "landedOnPlannedBank": 138,
+          "first10sWithinStripeWidth": 70,
+          "first10sLateralFractionP10": 0.663,
+          "first10sLateralFractionP90": 0.952
+        }
+      ]
+    },
+    "closedEntries": {
+      "flashingGreen": 0,
+      "red": 0
+    },
+    "lastObservationSeconds": 279.967,
+    "firstWarning": [
+      {
+        "seconds": 39,
+        "waiting": 873,
+        "crossing": 846
+      },
+      {
+        "seconds": 39.9,
+        "waiting": 1020,
+        "crossing": 761
+      }
+    ]
+  },
+  "after": {
+    "config": {
+      "count": 5000,
+      "seed": 42,
+      "scenario": "shibuya",
+      "crowdPreset": "mixed",
+      "crowdModel": "enhanced",
+      "densityGuidance": true,
+      "simulationSpeed": 1,
+      "walkingSpeed": 1.35,
+      "avoidanceStrength": 1,
+      "signalMode": "auto"
+    },
+    "initialSha256": "83b60e8efdc7b50f971d6ec36af2e5267e0ce2a6c137692f5bc94f9ebc007062",
+    "modelSha256": "e2546a2b6d149e0e110f4ac5bd788a1b44c5e22429899df6a6efa706942c3815",
+    "firstGreen": [
+      {
+        "seconds": 5,
+        "centerEntered": 140,
+        "crossing": 156
+      },
+      {
+        "seconds": 10,
+        "centerEntered": 471,
+        "crossing": 485
+      },
+      {
+        "seconds": 20,
+        "centerEntered": 1096,
+        "crossing": 1039
+      },
+      {
+        "seconds": 30,
+        "centerEntered": 1514,
+        "crossing": 1182
+      },
+      {
+        "seconds": 36.967,
+        "centerEntered": 1762,
+        "crossing": 1199
+      }
+    ],
+    "firstWarning": [
+      {
+        "seconds": 39,
+        "waiting": 759,
+        "crossing": 1014
+      },
+      {
+        "seconds": 39.9,
+        "waiting": 877,
+        "crossing": 934
+      }
+    ],
+    "secondGreen": {
+      "releaseSeconds": 140,
+      "medianDistanceToMouthMeters": 9.694,
+      "people": 3148,
+      "centerEnteredAt5s": 439,
+      "centerEnteredAt10s": 906,
+      "centerEnteredInGreen": 2106,
+      "landedOnPlannedBank": 1692,
+      "samples": [
+        {
+          "seconds": 0,
+          "centerEntered": 0,
+          "movedAtLeast1m": 0,
+          "hudCrossing": 33,
+          "contacts": {
+            "people": 3148,
+            "overlapping": 41
+          }
+        },
+        {
+          "seconds": 1,
+          "centerEntered": 68,
+          "movedAtLeast1m": 147,
+          "hudCrossing": 101,
+          "contacts": {
+            "people": 3148,
+            "overlapping": 116
+          }
+        },
+        {
+          "seconds": 3,
+          "centerEntered": 264,
+          "movedAtLeast1m": 2235,
+          "hudCrossing": 298,
+          "contacts": {
+            "people": 3148,
+            "overlapping": 118
+          }
+        },
+        {
+          "seconds": 5,
+          "centerEntered": 439,
+          "movedAtLeast1m": 2779,
+          "hudCrossing": 480,
+          "contacts": {
+            "people": 3148,
+            "overlapping": 89
+          }
+        },
+        {
+          "seconds": 10,
+          "centerEntered": 906,
+          "movedAtLeast1m": 3067,
+          "hudCrossing": 963,
+          "contacts": {
+            "people": 3148,
+            "overlapping": 48
+          }
+        },
+        {
+          "seconds": 37,
+          "centerEntered": 2106,
+          "movedAtLeast1m": 3148,
+          "hudCrossing": 1800,
+          "contacts": {
+            "people": 3146,
+            "overlapping": 28
+          }
+        }
+      ],
+      "byDistance": [
+        {
+          "minExclusiveMeters": null,
+          "maxInclusiveMeters": 2,
+          "people": 208,
+          "centerEnteredAt5s": 175,
+          "centerEnteredAt10s": 202,
+          "centerEnteredInGreen": 206,
+          "landedOnPlannedBank": 193
+        },
+        {
+          "minExclusiveMeters": 2,
+          "maxInclusiveMeters": 5,
+          "people": 462,
+          "centerEnteredAt5s": 134,
+          "centerEnteredAt10s": 299,
+          "centerEnteredInGreen": 419,
+          "landedOnPlannedBank": 389
+        },
+        {
+          "minExclusiveMeters": 5,
+          "maxInclusiveMeters": 10,
+          "people": 969,
+          "centerEnteredAt5s": 87,
+          "centerEnteredAt10s": 308,
+          "centerEnteredInGreen": 718,
+          "landedOnPlannedBank": 613
+        },
+        {
+          "minExclusiveMeters": 10,
+          "maxInclusiveMeters": null,
+          "people": 1509,
+          "centerEnteredAt5s": 43,
+          "centerEnteredAt10s": 97,
+          "centerEnteredInGreen": 763,
+          "landedOnPlannedBank": 497
+        }
+      ],
+      "byRoute": [
+        {
+          "route": -5,
+          "people": 156,
+          "centerEnteredAt5s": 34,
+          "centerEnteredAt10s": 69,
+          "centerEnteredInGreen": 104,
+          "landedOnPlannedBank": 89,
+          "first10sWithinStripeWidth": 39,
+          "first10sLateralFractionP10": 0.042,
+          "first10sLateralFractionP90": 0.635
+        },
+        {
+          "route": -4,
+          "people": 90,
+          "centerEnteredAt5s": 34,
+          "centerEnteredAt10s": 72,
+          "centerEnteredInGreen": 90,
+          "landedOnPlannedBank": 86,
+          "first10sWithinStripeWidth": 59,
+          "first10sLateralFractionP10": 0.075,
+          "first10sLateralFractionP90": 0.879
+        },
+        {
+          "route": -3,
+          "people": 368,
+          "centerEnteredAt5s": 71,
+          "centerEnteredAt10s": 98,
+          "centerEnteredInGreen": 205,
+          "landedOnPlannedBank": 111,
+          "first10sWithinStripeWidth": 13,
+          "first10sLateralFractionP10": 0.118,
+          "first10sLateralFractionP90": 0.472
+        },
+        {
+          "route": -2,
+          "people": 692,
+          "centerEnteredAt5s": 75,
+          "centerEnteredAt10s": 176,
+          "centerEnteredInGreen": 430,
+          "landedOnPlannedBank": 268,
+          "first10sWithinStripeWidth": 38,
+          "first10sLateralFractionP10": 0.178,
+          "first10sLateralFractionP90": 0.819
+        },
+        {
+          "route": -1,
+          "people": 198,
+          "centerEnteredAt5s": 28,
+          "centerEnteredAt10s": 41,
+          "centerEnteredInGreen": 96,
+          "landedOnPlannedBank": 43,
+          "first10sWithinStripeWidth": 22,
+          "first10sLateralFractionP10": 0.38,
+          "first10sLateralFractionP90": 0.874
+        },
+        {
+          "route": 1,
+          "people": 546,
+          "centerEnteredAt5s": 64,
+          "centerEnteredAt10s": 137,
+          "centerEnteredInGreen": 386,
+          "landedOnPlannedBank": 368,
+          "first10sWithinStripeWidth": 137,
+          "first10sLateralFractionP10": 0.147,
+          "first10sLateralFractionP90": 0.84
+        },
+        {
+          "route": 2,
+          "people": 652,
+          "centerEnteredAt5s": 52,
+          "centerEnteredAt10s": 117,
+          "centerEnteredInGreen": 356,
+          "landedOnPlannedBank": 300,
+          "first10sWithinStripeWidth": 68,
+          "first10sLateralFractionP10": 0.062,
+          "first10sLateralFractionP90": 0.782
+        },
+        {
+          "route": 3,
+          "people": 212,
+          "centerEnteredAt5s": 30,
+          "centerEnteredAt10s": 71,
+          "centerEnteredInGreen": 212,
+          "landedOnPlannedBank": 212,
+          "first10sWithinStripeWidth": 65,
+          "first10sLateralFractionP10": 0.24,
+          "first10sLateralFractionP90": 0.857
+        },
+        {
+          "route": 4,
+          "people": 65,
+          "centerEnteredAt5s": 17,
+          "centerEnteredAt10s": 29,
+          "centerEnteredInGreen": 61,
+          "landedOnPlannedBank": 56,
+          "first10sWithinStripeWidth": 26,
+          "first10sLateralFractionP10": 0.493,
+          "first10sLateralFractionP90": 0.926
+        },
+        {
+          "route": 5,
+          "people": 169,
+          "centerEnteredAt5s": 34,
+          "centerEnteredAt10s": 96,
+          "centerEnteredInGreen": 166,
+          "landedOnPlannedBank": 159,
+          "first10sWithinStripeWidth": 85,
+          "first10sLateralFractionP10": 0.37,
+          "first10sLateralFractionP90": 0.949
+        }
+      ]
+    },
+    "closedEntries": {
+      "flashingGreen": 0,
+      "red": 0
+    },
+    "lastObservationSeconds": 279.967
+  }
+}

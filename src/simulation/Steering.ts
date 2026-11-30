@@ -38,6 +38,7 @@ export interface CrossingPriority {
 export interface AvoidanceContext {
   reciprocal?: boolean;
   holdingAtSignal?: boolean;
+  queueNeighborsFirst?: boolean;
   /** This route may use the shared intersection road surface. */
   roadAccess?: boolean;
   speedLimit?: number;
@@ -153,7 +154,8 @@ export class Steering implements LocalAvoidance {
     const reciprocal = !holding && !!context?.reciprocal && avoidance > 0 && !sidewalkOnly && !nearDoorway
       && !this.crossing?.clearing[id] && !context.stationary?.[id] && preferredSpeed > 0;
     const padding = 0.09 * Math.min(1.5, avoidance);
-    const personalPadding = holding ? 0 : reciprocal ? 0.035 : 0.34;
+    const waitingPadding = context?.queueNeighborsFirst ? 0.06 : 0;
+    const personalPadding = holding ? waitingPadding : reciprocal ? 0.035 : 0.34;
     if (reciprocal) this.reciprocal.reset();
     const reconsider = mayChoose && encounters!.reconsiderIn[id] <= 0;
     const horizon = mayChoose ? encounters!.horizon[id] : 1.6;
@@ -163,10 +165,12 @@ export class Steering implements LocalAvoidance {
     const range = reciprocal ? Math.min(MAX_SCAN_RINGS * grid.cellSize, Math.max(grid.cellSize,
       horizon * (Math.max(preferredSpeed, Math.hypot(state.vx[id], state.vz[id])) + (context.anticipationSpeed ?? 2.6)) + 0.7)) : grid.cellSize;
     const range2 = range * range, rings = Math.ceil(range / grid.cellSize);
-    // The baseline keeps its traversal order. Both searches bound pathological queues.
+    // A dense queue in an adjacent cell can use the whole search budget
+    // before a waiting walker checks the body touching their shoulder.
+    const nearCellsFirst = reciprocal || context?.queueNeighborsFirst;
     for (let oz = -rings; oz <= rings && examined < MAX_CANDIDATES; oz++) {
       for (let ox = -rings; ox <= rings && examined < MAX_CANDIDATES; ox++) {
-        const offset = reciprocal ? gridRings[(oz + rings) * (2 * rings + 1) + ox + rings] : undefined;
+        const offset = nearCellsFirst ? gridRings[(oz + rings) * (2 * rings + 1) + ox + rings] : undefined;
         const nx = cx + (offset?.x ?? ox), nz = cz + (offset?.z ?? oz);
         if (nx < 0 || nx >= grid.columns || nz < 0 || nz >= grid.rows) continue;
         const neighborCell = nz * grid.columns + nx;

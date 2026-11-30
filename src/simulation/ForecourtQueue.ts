@@ -19,7 +19,7 @@ export class ForecourtQueue {
   private readonly assigned: (Place | undefined)[];
 
   constructor(private readonly nav: Navigation, private readonly agents: AgentData, private readonly crossings: CrosswalkFlow,
-    private readonly density: CrossingTraffic, private readonly seed: number) {
+    private readonly density: CrossingTraffic, private readonly seed: number, private readonly stageAtCurb: boolean) {
     this.route = new Int16Array(agents.count);
     this.settled = new Uint8Array(agents.count);
     this.assigned = new Array(agents.count);
@@ -44,12 +44,13 @@ export class ForecourtQueue {
     if (!places) {
       places = [];
       for (const place of this.places) {
-        if (Math.hypot(place.x - entrance.x, place.z - entrance.z) < 3) continue;
+        if (!this.stageAtCurb && Math.hypot(place.x - entrance.x, place.z - entrance.z) < 3) continue;
         const curb = this.crossings.nearestLanding(route, place.x, place.z);
-        const curbDistance = Math.hypot(place.x - curb.x, place.z - curb.z);
-        if (curbDistance <= MAX_CURB_DISTANCE && sidewalk.lineInside(place.x, place.z, entrance.x, entrance.z, CLEARANCE)) {
-          places.push({ place, curbDistance });
-        }
+        const landing = this.stageAtCurb ? this.crossings.waitingLanding(route, place.x, place.z, curb) : entrance;
+        if (!landing || Math.hypot(place.x - curb.x, place.z - curb.z) > MAX_CURB_DISTANCE
+          || !sidewalk.lineInside(place.x, place.z, landing.x, landing.z, CLEARANCE)) continue;
+        const departure = this.stageAtCurb ? landing : curb;
+        places.push({ place, curbDistance: Math.hypot(place.x - departure.x, place.z - departure.z) });
       }
       this.visibleFromEntrance.set(entrance, places);
     }
@@ -60,7 +61,7 @@ export class ForecourtQueue {
       if (place.taken) continue;
       const distance = Math.hypot(place.x - x, place.z - z);
       if (distance > 19) continue;
-      const score = distance + 0.9 * curbDistance
+      const score = distance + (this.stageAtCurb ? 1.6 : 0.9) * curbDistance
         + 6 * this.density.cost(place.x, place.z, 0, 0);
       if (score < best && sidewalk.lineInside(x, z, place.x, place.z, this.agents.radius[id] + 0.015)) {
         best = score; choice = place;
@@ -102,8 +103,9 @@ export class ForecourtQueue {
 
   /** A distant waiting pedestrian walks back to their chosen crossing until ordinary lane guidance takes over. */
   approach(id: number, out: Direction): boolean {
-    const entrance = this.crossings.entrance(this.route[id]);
     const a = this.agents, x = a.current.x[id], z = a.current.z[id];
+    const entrance = this.stageAtCurb ? this.crossings.nearestLanding(this.route[id], x, z, true)
+      : this.crossings.entrance(this.route[id]);
     const dx = entrance.x - x, dz = entrance.z - z, length = Math.hypot(dx, dz);
     if (length < 0.5 || !this.nav.urban!.sidewalks.lineInside(x, z, entrance.x, entrance.z, a.radius[id] + 0.015)) {
       this.reset(id); return false;
