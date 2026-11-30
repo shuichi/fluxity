@@ -53,6 +53,7 @@ function observeTraffic(sim: Simulation) {
         }
       }
     }
+    let occupiedAxis: 'eastWest' | 'northSouth' | undefined;
     for (let slot = 0; slot < after.length; slot += stride) {
       if (!after[slot + 3]) continue;
       const sameCar = after[slot + 3] === before[slot + 3];
@@ -61,10 +62,8 @@ function observeTraffic(sim: Simulation) {
       const bumperAt = (frame: Float32Array) => path.distanceAt(frame[slot], frame[slot + 1]) + VEHICLE_LENGTH / 2;
       const front = bumperAt(after), entry = lane.entry ?? lane.stop;
       if (front > entry + 1e-4 && front - VEHICLE_LENGTH < lane.clear - 1e-4) {
-        const otherAxis = lane.axis === 'eastWest' ? 'northSouth' : 'eastWest';
-        if (lights.pedestrian !== 'red' || lights[otherAxis] !== 'red') {
-          throw Error(`Conflicting signal with car in the junction at step ${sim.stepCount}`);
-        }
+        if (occupiedAxis && occupiedAxis !== lane.axis) throw Error(`Cross traffic in the junction at step ${sim.stepCount}`);
+        occupiedAxis = lane.axis;
         if ((!sameCar || bumperAt(before) <= entry + 1e-4) && lights[lane.axis] === 'red') {
           throw Error(`Car crossed a red stop line on ${lane.axis} at step ${sim.stepCount}`);
         }
@@ -151,7 +150,7 @@ it('reaches the far curb when cars queue before or after the north crossing deto
 });
 
 const shoulders = shibuya.scramble!.crosswalks.flatMap((mark, index) => [-1, 1].map(side => ({ index, mark, side })));
-it.each(shoulders)('holds cars until a pedestrian clears side $side of crossing $index', ({ mark, index, side }) => {
+it.each(shoulders)('opens the requested vehicle green on time while a pedestrian clears side $side of crossing $index', ({ mark, index, side }) => {
   const sim = new Simulation({ ...DEFAULT_CONFIG, count: 1, crowdPreset: 'none', signalMode: 'pedestrian', walkingSpeed: 0 });
   const dx = mark.to.x - mark.from.x, dz = mark.to.z - mark.from.z;
   const offset = side * (mark.width / 2 + 2) / Math.hypot(dx, dz);
@@ -165,19 +164,15 @@ it.each(shoulders)('holds cars until a pedestrian clears side $side of crossing 
   const step = observeTraffic(sim);
   sim.updateSettings({ signalMode: 'eastWest' });
   expect(sim.signal!.pedestrian).toBe('flashingGreen');
-  // Outlast both the pedestrian warning and minimum all-red time, well outside the ordinary 0.8 m margin.
-  for (let tick = 0; tick < 16 / FIXED_DT; tick++) step();
+  for (let tick = 1; tick < 14 / FIXED_DT; tick++) step();
   expect(sim.signal).toMatchObject({ pedestrian: 'red', eastWest: 'red', northSouth: 'red', crossing: 1 });
+  step();
+  expect(sim.signal).toMatchObject({ pedestrian: 'red', eastWest: 'green', northSouth: 'red', crossing: 1 });
 
   sim.updateSettings({ walkingSpeed: 1.35 });
-  for (let tick = 0; tick < 60 / FIXED_DT && !onSidewalk(sim); tick++) {
-    step();
-    expect(sim.signal!.eastWest).toBe('red');
-  }
+  for (let tick = 0; tick < 60 / FIXED_DT && !onSidewalk(sim); tick++) step();
   expect(onSidewalk(sim)).toBe(true);
   expect(sim.signal!.crossing).toBe(0);
-  step();
-  expect(sim.signal!.eastWest).toBe('green');
 });
 
 it('checks continuous body clearance as a car steers around a bend toward a crossing pedestrian', () => {
@@ -245,7 +240,7 @@ it('serves all four approaches and the pedestrian scramble over an automatic cyc
   expect([...directions].sort()).toEqual(['east', 'north', 'south', 'west']);
 }, 20000);
 
-it('holds a manual green request while a car clears, then lets a waiting pedestrian enter', () => {
+it('serves a manual pedestrian request after the vehicle yellow and all-red while protecting the crossing', () => {
   const sim = new Simulation({ ...DEFAULT_CONFIG, count: 1, signalMode: 'eastWest', avoidanceStrength: 0 });
   waitAtNorthZebra(sim);
   const step = observeTraffic(sim);
@@ -259,7 +254,13 @@ it('holds a manual green request while a car clears, then lets a waiting pedestr
   expect(occupied).toBe(true);
   sim.updateSettings({ signalMode: 'pedestrian' });
   expect(sim.signal!.pedestrian).toBe('red');
-  let entered = false;
+  for (let tick = 1; tick < 6 / FIXED_DT; tick++) {
+    step();
+    expect(sim.signal!.pedestrian).toBe('red');
+  }
+  step();
+  expect(sim.signal!.pedestrian).toBe('green');
+  let entered = !onSidewalk(sim);
   for (let tick = 0; tick < 1200 && !entered; tick++) {
     step();
     entered = !onSidewalk(sim);
@@ -268,7 +269,7 @@ it('holds a manual green request while a car clears, then lets a waiting pedestr
   expect(entered).toBe(true);
 }, 15000);
 
-it('keeps traffic stopped for a stationary person on the diagonal and resumes after they reach the sidewalk', () => {
+it('lets one lane pass while the other yields to a stationary pedestrian on the diagonal', () => {
   const sim = new Simulation({ ...DEFAULT_CONFIG, count: 1, seed: 137, walkingSpeed: 0,
     avoidanceStrength: 0, signalMode: 'pedestrian' });
   const a = sim.agents, diagonal = shibuya.scramble!.crosswalks[4];
@@ -288,32 +289,58 @@ it('keeps traffic stopped for a stationary person on the diagonal and resumes af
   expect(onSidewalk(sim)).toBe(false);
   sim.updateSettings({ signalMode: 'eastWest' });
   const step = observeTraffic(sim);
-  let queued = false;
+  const blockedAt = path.distanceAt(x, z);
+  let yielded = false, oppositePassed = false;
   for (let tick = 0; tick < 350; tick++) {
     const cars = step(0.1);
-    for (let i = 0; i < cars.length; i += stride) {
+    if (sim.signal!.eastWest !== 'green') continue;
+    const laneStride = cars.length / paths.length;
+    for (let i = 0; i < 2 * laneStride; i += stride) {
       if (!cars[i + 3]) continue;
-      expect(Math.hypot(cars[i], cars[i + 1])).toBeGreaterThan(20);
-      if (i < cars.length / paths.length && cars[i + 4] < 0.1
-          && Math.abs(path.distanceAt(cars[i], cars[i + 1]) + VEHICLE_LENGTH / 2 - SHIBUYA_VEHICLE_LANES[0].stop) < 0.05) queued = true;
+      if (i < laneStride) {
+        const front = path.distanceAt(cars[i], cars[i + 1]) + VEHICLE_LENGTH / 2;
+        expect(front).toBeLessThan(blockedAt);
+        if (front > SHIBUYA_VEHICLE_LANES[0].stop && cars[i + 4] === 0) yielded = true;
+      } else if (paths[1].distanceAt(cars[i], cars[i + 1]) > SHIBUYA_VEHICLE_LANES[1].clear) {
+        oppositePassed = true;
+      }
     }
   }
-  expect(queued).toBe(true);
+  expect({ yielded, oppositePassed }).toEqual({ yielded: true, oppositePassed: true });
   expect(a.current.x[0]).toBe(x);
   expect(a.current.z[0]).toBe(Math.fround(z));
-  sim.updateSettings({ walkingSpeed: 1.35 });
-  let passed = false;
-  for (let tick = 0; tick < 500 && !passed; tick++) {
-    const cars = step(0.1);
-    for (let i = 0; i < cars.length; i += stride) {
-      if (cars[i + 3] && Math.hypot(cars[i] - x, cars[i + 1] - z) < 1) passed = true;
+  // The eastbound leader is committed inside the junction. Cross traffic gets its
+  // scheduled green but must wait behind the stop line until this car clears.
+  sim.updateSettings({ signalMode: 'northSouth' });
+  for (let tick = 0; tick < 6 * 30; tick++) step();
+  expect(sim.signal).toMatchObject({ pedestrian: 'red', eastWest: 'red', northSouth: 'green', crossing: 1 });
+  for (let tick = 0; tick < 6 * 30; tick++) {
+    const cars = step();
+    const laneStride = cars.length / paths.length;
+    for (let lane = 2; lane < 4; lane++) {
+      const slot = lane * laneStride;
+      expect(cars[slot + 3]).toBe(1);
+      expect(paths[lane].distanceAt(cars[slot], cars[slot + 1]) + VEHICLE_LENGTH / 2)
+        .toBeCloseTo(SHIBUYA_VEHICLE_LANES[lane].stop, 3);
     }
   }
-  expect(onSidewalk(sim)).toBe(true);
-  expect(passed).toBe(true);
+
+  sim.updateSettings({ walkingSpeed: 1.35 });
+  let passed = false, crossTrafficEntered = false;
+  for (let tick = 0; tick < 1000 && !crossTrafficEntered; tick++) {
+    const cars = step(0.1), laneStride = cars.length / paths.length;
+    for (let i = 0; i < laneStride; i += stride) {
+      if (cars[i + 3] && Math.hypot(cars[i] - x, cars[i + 1] - z) < 1) passed = true;
+    }
+    const slot = 2 * laneStride;
+    if (cars[slot + 3] && paths[2].distanceAt(cars[slot], cars[slot + 1]) > SHIBUYA_VEHICLE_LANES[2].entry!) {
+      crossTrafficEntered = true;
+    }
+  }
+  expect({ passed, crossTrafficEntered }).toEqual({ passed: true, crossTrafficEntered: true });
 }, 15000);
 
-it('holds both vehicle axes for a slow late entrant returning along the Shibuya diagonal', () => {
+it('opens east–west on schedule while a slow late entrant returns along the Shibuya diagonal', () => {
   const sim = new Simulation({ ...DEFAULT_CONFIG, count: 1, seed: 137, walkingSpeed: 0, avoidanceStrength: 0 });
   const a = sim.agents, diagonal = shibuya.scramble!.crosswalks[4];
   const dx = diagonal.to.x - diagonal.from.x, dz = diagonal.to.z - diagonal.from.z, length = Math.hypot(dx, dz);
@@ -326,44 +353,29 @@ it('holds both vehicle axes for a slow late entrant returning along the Shibuya 
   expect(onSidewalk(sim)).toBe(true);
 
   const step = observeTraffic(sim);
-  let entered = false, held = false, returned = false, released = false;
-  for (let tick = 0; tick < 70 * 30 && !released; tick++) {
+  let entered = false, greenWithCrosser = false, returned = false;
+  for (let tick = 0; tick < 70 * 30 && !returned; tick++) {
     if (tick === 32 * 30) sim.updateSettings({ walkingSpeed: 0.7 });
     // The person slows mid-crossing, so the ordinary four seconds of all-red run out.
     if (tick === 37 * 30 - 1) sim.updateSettings({ walkingSpeed: 0.075 });
-    const cars = step(), sidewalk = onSidewalk(sim);
+    step();
+    const sidewalk = onSidewalk(sim);
     if (!entered && !sidewalk) {
       expect(sim.time).toBeGreaterThan(32);
       expect(sim.time).toBeLessThan(37);
       expect(sim.signal!.pedestrian).toBe('green');
       entered = true;
     }
-    if (entered && !sidewalk) {
-      expect([sim.signal!.eastWest, sim.signal!.northSouth]).toEqual(['red', 'red']);
-      if (sim.time > 51.1 && !held) {
-        expect(sim.signal!.pedestrian).toBe('red');
-        expect(sim.signal!.remaining).toBeNull();
-        // Check that actual front bumpers are queued against all four stripes.
-        for (const [index, lane] of SHIBUYA_VEHICLE_LANES.entries()) {
-          const stop = paths[index].sample(lane.stop - VEHICLE_LENGTH / 2);
-          let queued = false;
-          for (let slot = 0; slot < cars.length; slot += stride) {
-            if (cars[slot + 3] && cars[slot + 4] < 0.01 && Math.hypot(cars[slot] - stop.x, cars[slot + 1] - stop.z) < 0.05) queued = true;
-          }
-          expect(queued).toBe(true);
-        }
-        held = true;
-      }
+    if (tick === 51 * 30 - 1) {
+      expect(sim.signal).toMatchObject({ pedestrian: 'red', eastWest: 'green', northSouth: 'red', crossing: 1 });
+      expect(sim.signal!.remaining).toBeCloseTo(44);
+      expect(sidewalk).toBe(false);
+      greenWithCrosser = true;
     }
     if (entered && sidewalk && !returned) {
       expect(Math.hypot(a.current.x[0] - diagonal.from.x, a.current.z[0] - diagonal.from.z)).toBeLessThan(10);
       returned = true;
     }
-    if (sim.signal!.eastWest === 'green') {
-      expect(returned).toBe(true);
-      expect(sim.signal!.northSouth).toBe('red');
-      released = true;
-    }
   }
-  expect({ entered, held, returned, released }).toEqual({ entered: true, held: true, returned: true, released: true });
+  expect({ entered, greenWithCrosser, returned }).toEqual({ entered: true, greenWithCrosser: true, returned: true });
 }, 15000);

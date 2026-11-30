@@ -126,7 +126,8 @@ export function measureDetouring(sim: Simulation, observationLimit = DEFAULT_OBS
     }
     if (cohortClear && step * FIXED_DT >= observationLimit) break;
   }
-  return { settings, secondGreenSeconds: sec(release), flashingSeconds: sec(flash), observedDirectionsClearSeconds: sec(cohortClear),
+  // The next timed green can open before the observed walkers reach a sidewalk.
+  return { settings, secondGreenSeconds: sec(release), flashingSeconds: sec(flash), observedDirectionsClearSeconds: cohortClear ? sec(cohortClear) : null,
     intersectionClearSeconds: clear ? sec(clear) : null, beforeThirdGreenSeconds: end ? sec(end) : null,
     ...(!end && { observationEndSeconds: sec(sim.stepCount), roadOccupantsAtObservationEnd: sim.signal!.crossing }),
     directions: directions.map(totals) };

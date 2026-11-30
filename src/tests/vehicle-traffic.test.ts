@@ -140,8 +140,8 @@ it('brakes to a queued stop, starts gradually, clears after entry, and keeps bum
       stopped ||= Math.abs(front - east.stop) < 0.03 && speed === 0;
     }
     if (i >= 450 && priorLife === life && life) expect(speed - previousSpeed).toBeLessThan(2 * FIXED_DT);
-    if (i >= 525 && i < 1150 && traffic.occupiesCrossing) departed = true;
-    if (departed && i < 1150 && !traffic.occupiesCrossing) {
+    if (i >= 525 && i < 1150 && traffic.occupiesCrossing('eastWest')) departed = true;
+    if (departed && i < 1150 && !traffic.occupiesCrossing('eastWest')) {
       cleared = true;
       expect(front - VEHICLE_LENGTH).toBeGreaterThanOrEqual(east.clear - 0.00001);
     }
@@ -167,7 +167,7 @@ it('makes the yellow decision at onset and permits red only for cars already bey
   for (let tick = 0; tick < 180; tick++) {
     far.step(tick < 90 ? 'yellow' : 'red');
     expect(far.gap()).toBeGreaterThan(-0.00001);
-    expect(far.traffic.occupiesCrossing).toBe(false);
+    expect(far.traffic.occupiesCrossing('eastWest')).toBe(false);
   }
   expect(far.frame[4]).toBe(0);
 
@@ -179,9 +179,9 @@ it('makes the yellow decision at onset and permits red only for cars already bey
     expect(near.frame[4]).toBeLessThanOrEqual(onsetSpeed + 0.00001);
   }
   expect(near.gap()).toBeLessThan(0);
-  expect(near.traffic.occupiesCrossing).toBe(true);
-  for (let tick = 0; tick < 600 && near.traffic.occupiesCrossing; tick++) near.step('red');
-  expect(near.traffic.occupiesCrossing).toBe(false);
+  expect(near.traffic.occupiesCrossing('eastWest')).toBe(true);
+  for (let tick = 0; tick < 600 && near.traffic.occupiesCrossing('eastWest'); tick++) near.step('red');
+  expect(near.traffic.occupiesCrossing('eastWest')).toBe(false);
 
   // Even a previously granted yellow cannot be carried across a red stop line.
   const revoked = approach(3);
@@ -211,7 +211,7 @@ it('serves both opposing lanes of the displayed axis and clears before cross tra
       });
     }
     expect([...entered].sort()).toEqual(active === 'eastWest' ? [0, 1] : [2, 3]);
-    expect(traffic.occupiesCrossing).toBe(false);
+    expect(traffic.occupiesCrossing('eastWest')).toBe(false);
   }
 });
 

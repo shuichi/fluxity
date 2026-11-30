@@ -1,0 +1,586 @@
+{
+  "settings": {
+    "count": 5000,
+    "seed": 42,
+    "scenario": "shibuya",
+    "crowdPreset": "mixed",
+    "crowdModel": "enhanced",
+    "densityGuidance": true,
+    "simulationSpeed": 1,
+    "walkingSpeed": 1.35,
+    "avoidanceStrength": 1,
+    "signalMode": "auto"
+  },
+  "fixedCycleSeconds": 140,
+  "stepSeconds": 0.03333333333333333,
+  "sourceSha256": {
+    "src/simulation/Simulation.ts": {
+      "before": "298ab46705f51bba7ee34e0e10f82d9813660444c8d0a592a8f92664fde5ab16",
+      "after": "2f8389c218d49743453a769023c91194e7a5bb91ec11fada95bfd2eb4645f15e"
+    },
+    "src/simulation/SignalWaitingSpace.ts": {
+      "before": null,
+      "after": "15314caec1c21177df47038e6f7eff3cf076f6ca65d15df4056b65959ee00a5d"
+    },
+    "src/simulation/SignalQueue.ts": {
+      "before": "c502ebbd2bb555f43d54c41048b16fa1a427d8a861eee57be57d8280458b2ae8",
+      "after": "c502ebbd2bb555f43d54c41048b16fa1a427d8a861eee57be57d8280458b2ae8"
+    },
+    "src/simulation/TrafficSignal.ts": {
+      "before": "a8ae0b5487edbe04e58e38d540ad4b8d2c8f344bc8535ffb8b0ff8d9bb9fb3c7",
+      "after": "a8ae0b5487edbe04e58e38d540ad4b8d2c8f344bc8535ffb8b0ff8d9bb9fb3c7"
+    },
+    "src/simulation/VehicleTraffic.ts": {
+      "before": "184029a811d44667af0fc96d7eaff8adabc55b096a4140cf42edebfa7a66da02",
+      "after": "184029a811d44667af0fc96d7eaff8adabc55b096a4140cf42edebfa7a66da02"
+    }
+  },
+  "before": {
+    "preRedSha256": "3255d3627e1ab6d08904995ae40ca8596d5b2956a1348870674e28a7d9a3ebcc",
+    "snapshots": [
+      {
+        "step": 1409,
+        "seconds": 46.967,
+        "banks": [
+          {
+            "name": "southwest",
+            "allOnSidewalk": {
+              "people": 1043,
+              "neighborsMean": 29.102,
+              "neighborsP90": 47,
+              "atLeast25Neighbors": 693,
+              "densestCellsFor90Percent": 108,
+              "busiestCell": 26
+            },
+            "waiting": {
+              "people": 510,
+              "neighborsMean": 36.196,
+              "neighborsP90": 50,
+              "atLeast25Neighbors": 445,
+              "densestCellsFor90Percent": 57,
+              "busiestCell": 24
+            },
+            "waitingAtLeast5s": 0,
+            "movedAtLeast1m": 0,
+            "displacementP90": 0
+          },
+          {
+            "name": "southeast",
+            "allOnSidewalk": {
+              "people": 1340,
+              "neighborsMean": 38.806,
+              "neighborsP90": 61,
+              "atLeast25Neighbors": 1080,
+              "densestCellsFor90Percent": 98,
+              "busiestCell": 28
+            },
+            "waiting": {
+              "people": 559,
+              "neighborsMean": 46.057,
+              "neighborsP90": 65,
+              "atLeast25Neighbors": 500,
+              "densestCellsFor90Percent": 63,
+              "busiestCell": 25
+            },
+            "waitingAtLeast5s": 0,
+            "movedAtLeast1m": 0,
+            "displacementP90": 0
+          }
+        ]
+      },
+      {
+        "step": 2700,
+        "seconds": 90,
+        "banks": [
+          {
+            "name": "southwest",
+            "allOnSidewalk": {
+              "people": 1098,
+              "neighborsMean": 28.653,
+              "neighborsP90": 46,
+              "atLeast25Neighbors": 723,
+              "densestCellsFor90Percent": 114,
+              "busiestCell": 27
+            },
+            "waiting": {
+              "people": 661,
+              "neighborsMean": 33.802,
+              "neighborsP90": 48,
+              "atLeast25Neighbors": 528,
+              "densestCellsFor90Percent": 70,
+              "busiestCell": 22
+            },
+            "waitingAtLeast5s": 656,
+            "movedAtLeast1m": 109,
+            "displacementP90": 1.238
+          },
+          {
+            "name": "southeast",
+            "allOnSidewalk": {
+              "people": 1526,
+              "neighborsMean": 43.205,
+              "neighborsP90": 88,
+              "atLeast25Neighbors": 1182,
+              "densestCellsFor90Percent": 109,
+              "busiestCell": 46
+            },
+            "waiting": {
+              "people": 1005,
+              "neighborsMean": 50.549,
+              "neighborsP90": 92,
+              "atLeast25Neighbors": 854,
+              "densestCellsFor90Percent": 86,
+              "busiestCell": 39
+            },
+            "waitingAtLeast5s": 992,
+            "movedAtLeast1m": 382,
+            "displacementP90": 2.184
+          }
+        ]
+      },
+      {
+        "step": 4199,
+        "seconds": 139.967,
+        "banks": [
+          {
+            "name": "southwest",
+            "allOnSidewalk": {
+              "people": 1074,
+              "neighborsMean": 27.737,
+              "neighborsP90": 42,
+              "atLeast25Neighbors": 700,
+              "densestCellsFor90Percent": 105,
+              "busiestCell": 22
+            },
+            "waiting": {
+              "people": 733,
+              "neighborsMean": 30.664,
+              "neighborsP90": 43,
+              "atLeast25Neighbors": 540,
+              "densestCellsFor90Percent": 80,
+              "busiestCell": 22
+            },
+            "waitingAtLeast5s": 718,
+            "movedAtLeast1m": 164,
+            "displacementP90": 1.56
+          },
+          {
+            "name": "southeast",
+            "allOnSidewalk": {
+              "people": 1517,
+              "neighborsMean": 41.736,
+              "neighborsP90": 82,
+              "atLeast25Neighbors": 1158,
+              "densestCellsFor90Percent": 111,
+              "busiestCell": 45
+            },
+            "waiting": {
+              "people": 1094,
+              "neighborsMean": 46.83,
+              "neighborsP90": 85,
+              "atLeast25Neighbors": 897,
+              "densestCellsFor90Percent": 97,
+              "busiestCell": 41
+            },
+            "waitingAtLeast5s": 1090,
+            "movedAtLeast1m": 492,
+            "displacementP90": 2.465
+          }
+        ]
+      },
+      {
+        "step": 6900,
+        "seconds": 230,
+        "banks": [
+          {
+            "name": "southwest",
+            "allOnSidewalk": {
+              "people": 1242,
+              "neighborsMean": 49.746,
+              "neighborsP90": 105,
+              "atLeast25Neighbors": 975,
+              "densestCellsFor90Percent": 88,
+              "busiestCell": 62
+            },
+            "waiting": {
+              "people": 815,
+              "neighborsMean": 59.741,
+              "neighborsP90": 111,
+              "atLeast25Neighbors": 747,
+              "densestCellsFor90Percent": 54,
+              "busiestCell": 60
+            },
+            "waitingAtLeast5s": 791,
+            "movedAtLeast1m": 327,
+            "displacementP90": 2.444
+          },
+          {
+            "name": "southeast",
+            "allOnSidewalk": {
+              "people": 1554,
+              "neighborsMean": 55.272,
+              "neighborsP90": 119,
+              "atLeast25Neighbors": 1216,
+              "densestCellsFor90Percent": 99,
+              "busiestCell": 65
+            },
+            "waiting": {
+              "people": 1106,
+              "neighborsMean": 66.44,
+              "neighborsP90": 126,
+              "atLeast25Neighbors": 969,
+              "densestCellsFor90Percent": 74,
+              "busiestCell": 62
+            },
+            "waitingAtLeast5s": 1099,
+            "movedAtLeast1m": 484,
+            "displacementP90": 3.102
+          }
+        ]
+      },
+      {
+        "step": 8399,
+        "seconds": 279.967,
+        "banks": [
+          {
+            "name": "southwest",
+            "allOnSidewalk": {
+              "people": 1237,
+              "neighborsMean": 45.034,
+              "neighborsP90": 90,
+              "atLeast25Neighbors": 932,
+              "densestCellsFor90Percent": 96,
+              "busiestCell": 71
+            },
+            "waiting": {
+              "people": 918,
+              "neighborsMean": 53.383,
+              "neighborsP90": 103,
+              "atLeast25Neighbors": 807,
+              "densestCellsFor90Percent": 62,
+              "busiestCell": 70
+            },
+            "waitingAtLeast5s": 914,
+            "movedAtLeast1m": 466,
+            "displacementP90": 2.899
+          },
+          {
+            "name": "southeast",
+            "allOnSidewalk": {
+              "people": 1538,
+              "neighborsMean": 54.331,
+              "neighborsP90": 126,
+              "atLeast25Neighbors": 1173,
+              "densestCellsFor90Percent": 102,
+              "busiestCell": 66
+            },
+            "waiting": {
+              "people": 1174,
+              "neighborsMean": 63.203,
+              "neighborsP90": 127,
+              "atLeast25Neighbors": 983,
+              "densestCellsFor90Percent": 83,
+              "busiestCell": 61
+            },
+            "waitingAtLeast5s": 1170,
+            "movedAtLeast1m": 534,
+            "displacementP90": 3.305
+          }
+        ]
+      }
+    ],
+    "sidewalkToRoadEntriesDuringRed": [
+      0,
+      0
+    ],
+    "secondGreen": [
+      {
+        "name": "southwest",
+        "queued": 733,
+        "enteredInGreen": 434,
+        "reachedFarBankByNextGreen": 330
+      },
+      {
+        "name": "southeast",
+        "queued": 1094,
+        "enteredInGreen": 697,
+        "reachedFarBankByNextGreen": 498
+      }
+    ],
+    "initialSha256": "0d6740ab6fb3a3aeb95978d429d053a964e612f7218f01339043ccd7ac59ff2c"
+  },
+  "after": {
+    "initialSha256": "0d6740ab6fb3a3aeb95978d429d053a964e612f7218f01339043ccd7ac59ff2c",
+    "preRedSha256": "3255d3627e1ab6d08904995ae40ca8596d5b2956a1348870674e28a7d9a3ebcc",
+    "snapshots": [
+      {
+        "step": 1409,
+        "seconds": 46.967,
+        "banks": [
+          {
+            "name": "southwest",
+            "allOnSidewalk": {
+              "people": 1043,
+              "neighborsMean": 29.102,
+              "neighborsP90": 47,
+              "atLeast25Neighbors": 693,
+              "densestCellsFor90Percent": 108,
+              "busiestCell": 26
+            },
+            "waiting": {
+              "people": 510,
+              "neighborsMean": 36.196,
+              "neighborsP90": 50,
+              "atLeast25Neighbors": 445,
+              "densestCellsFor90Percent": 57,
+              "busiestCell": 24
+            },
+            "waitingAtLeast5s": 0,
+            "movedAtLeast1m": 0,
+            "displacementP90": 0
+          },
+          {
+            "name": "southeast",
+            "allOnSidewalk": {
+              "people": 1340,
+              "neighborsMean": 38.806,
+              "neighborsP90": 61,
+              "atLeast25Neighbors": 1080,
+              "densestCellsFor90Percent": 98,
+              "busiestCell": 28
+            },
+            "waiting": {
+              "people": 559,
+              "neighborsMean": 46.057,
+              "neighborsP90": 65,
+              "atLeast25Neighbors": 500,
+              "densestCellsFor90Percent": 63,
+              "busiestCell": 25
+            },
+            "waitingAtLeast5s": 0,
+            "movedAtLeast1m": 0,
+            "displacementP90": 0
+          }
+        ]
+      },
+      {
+        "step": 2700,
+        "seconds": 90,
+        "banks": [
+          {
+            "name": "southwest",
+            "allOnSidewalk": {
+              "people": 1100,
+              "neighborsMean": 24.667,
+              "neighborsP90": 41,
+              "atLeast25Neighbors": 560,
+              "densestCellsFor90Percent": 134,
+              "busiestCell": 20
+            },
+            "waiting": {
+              "people": 701,
+              "neighborsMean": 28.535,
+              "neighborsP90": 43,
+              "atLeast25Neighbors": 423,
+              "densestCellsFor90Percent": 91,
+              "busiestCell": 19
+            },
+            "waitingAtLeast5s": 691,
+            "movedAtLeast1m": 291,
+            "displacementP90": 3.942
+          },
+          {
+            "name": "southeast",
+            "allOnSidewalk": {
+              "people": 1524,
+              "neighborsMean": 39.192,
+              "neighborsP90": 68,
+              "atLeast25Neighbors": 1163,
+              "densestCellsFor90Percent": 111,
+              "busiestCell": 34
+            },
+            "waiting": {
+              "people": 1042,
+              "neighborsMean": 43.525,
+              "neighborsP90": 71,
+              "atLeast25Neighbors": 855,
+              "densestCellsFor90Percent": 94,
+              "busiestCell": 33
+            },
+            "waitingAtLeast5s": 1032,
+            "movedAtLeast1m": 534,
+            "displacementP90": 3.517
+          }
+        ]
+      },
+      {
+        "step": 4199,
+        "seconds": 139.967,
+        "banks": [
+          {
+            "name": "southwest",
+            "allOnSidewalk": {
+              "people": 1094,
+              "neighborsMean": 23.714,
+              "neighborsP90": 37,
+              "atLeast25Neighbors": 541,
+              "densestCellsFor90Percent": 127,
+              "busiestCell": 19
+            },
+            "waiting": {
+              "people": 769,
+              "neighborsMean": 25.967,
+              "neighborsP90": 39,
+              "atLeast25Neighbors": 433,
+              "densestCellsFor90Percent": 100,
+              "busiestCell": 19
+            },
+            "waitingAtLeast5s": 764,
+            "movedAtLeast1m": 370,
+            "displacementP90": 4.096
+          },
+          {
+            "name": "southeast",
+            "allOnSidewalk": {
+              "people": 1533,
+              "neighborsMean": 36.573,
+              "neighborsP90": 62,
+              "atLeast25Neighbors": 1153,
+              "densestCellsFor90Percent": 120,
+              "busiestCell": 35
+            },
+            "waiting": {
+              "people": 1116,
+              "neighborsMean": 40.098,
+              "neighborsP90": 66,
+              "atLeast25Neighbors": 912,
+              "densestCellsFor90Percent": 103,
+              "busiestCell": 33
+            },
+            "waitingAtLeast5s": 1111,
+            "movedAtLeast1m": 644,
+            "displacementP90": 3.834
+          }
+        ]
+      },
+      {
+        "step": 6900,
+        "seconds": 230,
+        "banks": [
+          {
+            "name": "southwest",
+            "allOnSidewalk": {
+              "people": 1277,
+              "neighborsMean": 42.094,
+              "neighborsP90": 86,
+              "atLeast25Neighbors": 895,
+              "densestCellsFor90Percent": 109,
+              "busiestCell": 50
+            },
+            "waiting": {
+              "people": 931,
+              "neighborsMean": 47.839,
+              "neighborsP90": 92,
+              "atLeast25Neighbors": 749,
+              "densestCellsFor90Percent": 74,
+              "busiestCell": 43
+            },
+            "waitingAtLeast5s": 901,
+            "movedAtLeast1m": 583,
+            "displacementP90": 4.953
+          },
+          {
+            "name": "southeast",
+            "allOnSidewalk": {
+              "people": 1609,
+              "neighborsMean": 48.588,
+              "neighborsP90": 94,
+              "atLeast25Neighbors": 1289,
+              "densestCellsFor90Percent": 106,
+              "busiestCell": 49
+            },
+            "waiting": {
+              "people": 1155,
+              "neighborsMean": 57.357,
+              "neighborsP90": 99,
+              "atLeast25Neighbors": 1038,
+              "densestCellsFor90Percent": 78,
+              "busiestCell": 46
+            },
+            "waitingAtLeast5s": 1153,
+            "movedAtLeast1m": 729,
+            "displacementP90": 4.449
+          }
+        ]
+      },
+      {
+        "step": 8399,
+        "seconds": 279.967,
+        "banks": [
+          {
+            "name": "southwest",
+            "allOnSidewalk": {
+              "people": 1278,
+              "neighborsMean": 37.405,
+              "neighborsP90": 76,
+              "atLeast25Neighbors": 866,
+              "densestCellsFor90Percent": 115,
+              "busiestCell": 49
+            },
+            "waiting": {
+              "people": 994,
+              "neighborsMean": 42.564,
+              "neighborsP90": 81,
+              "atLeast25Neighbors": 755,
+              "densestCellsFor90Percent": 87,
+              "busiestCell": 49
+            },
+            "waitingAtLeast5s": 983,
+            "movedAtLeast1m": 760,
+            "displacementP90": 5.454
+          },
+          {
+            "name": "southeast",
+            "allOnSidewalk": {
+              "people": 1594,
+              "neighborsMean": 47.287,
+              "neighborsP90": 92,
+              "atLeast25Neighbors": 1237,
+              "densestCellsFor90Percent": 108,
+              "busiestCell": 47
+            },
+            "waiting": {
+              "people": 1212,
+              "neighborsMean": 54.031,
+              "neighborsP90": 94,
+              "atLeast25Neighbors": 1035,
+              "densestCellsFor90Percent": 89,
+              "busiestCell": 44
+            },
+            "waitingAtLeast5s": 1208,
+            "movedAtLeast1m": 807,
+            "displacementP90": 4.925
+          }
+        ]
+      }
+    ],
+    "sidewalkToRoadEntriesDuringRed": [
+      0,
+      0
+    ],
+    "secondGreen": [
+      {
+        "name": "southwest",
+        "queued": 769,
+        "enteredInGreen": 427,
+        "reachedFarBankByNextGreen": 328
+      },
+      {
+        "name": "southeast",
+        "queued": 1116,
+        "enteredInGreen": 722,
+        "reachedFarBankByNextGreen": 495
+      }
+    ]
+  }
+}

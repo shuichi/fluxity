@@ -113,7 +113,7 @@ export class Controls {
               <button class="simulation-control" data-signal-mode="northSouth" aria-pressed="false" title="Request north–south vehicle traffic">N–S</button>
               <button class="simulation-control" data-signal-mode="allRed" aria-pressed="false" title="Request all signals red">All red</button>
             </div>
-            <p class="signal-help">Auto follows a ${SIGNAL_CYCLE_SECONDS}s cycle. Before each change of right of way, all signals stay red until the intersection clears. Manual requests use the same sequence.</p>
+            <p class="signal-help">Auto repeats every ${SIGNAL_CYCLE_SECONDS}s. After the warning and all-red intervals, the next signal turns green even if people are still crossing. Vehicles yield to pedestrians in their path.</p>
           </details>
           <section class="control-section population-section">
             <div class="field-row"><span class="field-label" id="population-label">Population</span><span class="field-unit">AGENTS</span></div>

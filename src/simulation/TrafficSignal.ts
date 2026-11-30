@@ -1,6 +1,6 @@
 import type { SignalMode, SignalService, SignalState } from '../types';
 
-// Shibuya Station, 25 August 2020 at about 18:00. Clearance is a minimum.
+// Shibuya Station, 25 August 2020 at about 18:00. Durations are in simulation seconds.
 // https://www.shingou-saikuru.com/2019/01/shibuya-sta.html
 export const SIGNAL_TIMINGS = {
   pedestrian: { green: 37, warning: 10, clearance: 4 },
@@ -15,13 +15,9 @@ const NEXT_SERVICE: Record<SignalService, SignalService> = {
 };
 type Stage = 'green' | 'warning' | 'clearance';
 
-/** Accept the original single-signal names when replaying older configurations. */
 export function parseSignalMode(value: unknown): SignalMode | undefined {
   switch (value) {
     case 'auto': case 'pedestrian': case 'eastWest': case 'northSouth': case 'allRed': return value;
-    case 'green': return 'pedestrian';
-    case 'red': return 'eastWest'; // The original traffic model only served the east–west lanes.
-    case 'yellow': return 'allRed'; // Request closure through the normal warning sequence.
     default: return undefined;
   }
 }
@@ -32,29 +28,29 @@ export class TrafficSignal {
   private service: SignalService;
   private stage: Stage;
   private startedAt = 0;
-  private clearanceHeld = false;
+  private holdingAllRed: boolean;
 
   constructor(mode: SignalMode = 'auto') {
     // A fresh, empty scene can start directly on its selected service.
     this.service = mode === 'auto' ? 'pedestrian' : mode === 'allRed' ? 'northSouth' : mode;
     this.stage = mode === 'allRed' ? 'clearance' : 'green';
-    this.clearanceHeld = mode === 'allRed';
+    this.holdingAllRed = mode === 'allRed';
     this.state = { mode, pedestrian: 'red', eastWest: 'red', northSouth: 'red', remaining: null, waiting: 0, crossing: 0 };
     this.update(0);
   }
 
-  setMode(mode: SignalMode, time: number, vehiclesInCrossing = false, pedestriansInCrossing = false): void {
-    this.update(time, vehiclesInCrossing, pedestriansInCrossing);
+  setMode(mode: SignalMode, time: number): void {
+    this.update(time);
     if (this.state.mode === mode) return;
     this.state.mode = mode;
     if (this.stage === 'green') {
       if (mode !== 'auto' && mode !== this.service) this.stage = 'warning';
       this.startedAt = time;
     }
-    this.update(time, vehiclesInCrossing, pedestriansInCrossing);
+    this.update(time);
   }
 
-  update(time: number, vehiclesInCrossing = false, pedestriansInCrossing = false): void {
+  update(time: number): void {
     if (!Number.isFinite(time)) throw new RangeError('Signal time must be finite.');
     const state = this.state;
     while (true) {
@@ -63,21 +59,21 @@ export class TrafficSignal {
         state.remaining = null;
         break;
       }
-      if (!this.clearanceHeld && time + 1e-9 < end) {
+      if (!this.holdingAllRed && time + 1e-9 < end) {
         state.remaining = end - time;
         break;
       }
       if (this.stage === 'clearance') {
-        if (state.mode === 'allRed' || vehiclesInCrossing || pedestriansInCrossing) {
-          this.clearanceHeld = true;
+        if (state.mode === 'allRed') {
+          this.holdingAllRed = true;
           state.remaining = null;
           break;
         }
         this.service = state.mode === 'auto' ? NEXT_SERVICE[this.service] : state.mode;
         this.stage = 'green';
-        // After a hold, grant a full green interval starting when the junction is observed clear.
-        this.startedAt = this.clearanceHeld ? time : end;
-        this.clearanceHeld = false;
+        // Releasing an operator's All red request starts a new green at the request time.
+        this.startedAt = this.holdingAllRed ? time : end;
+        this.holdingAllRed = false;
       } else {
         this.stage = this.stage === 'green' ? 'warning' : 'clearance';
         this.startedAt = end;

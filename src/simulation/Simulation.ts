@@ -26,6 +26,7 @@ import { CrosswalkFlow } from './CrosswalkFlow';
 import { ForecourtFlow } from './ForecourtFlow';
 import { ForecourtQueue } from './ForecourtQueue';
 import { SignalQueue } from './SignalQueue';
+import { SignalWaitingSpace } from './SignalWaitingSpace';
 import { ShibuyaActivities } from './ShibuyaActivities';
 import { VehicleTraffic } from './VehicleTraffic';
 import { sidewalkSpawnPlaces } from './SidewalkSpawn';
@@ -70,6 +71,7 @@ export class Simulation {
   readonly forecourt?: ForecourtFlow;
   private readonly forecourtQueue?: ForecourtQueue;
   private readonly signalQueue?: SignalQueue;
+  private readonly waitingSpace?: SignalWaitingSpace;
   private readonly holdingContext = { holdingAtSignal: true };
   private readonly portals: PortalFlow | undefined;
   private readonly tripDemand?: PortalTripDemand;
@@ -126,6 +128,9 @@ export class Simulation {
       this.crosswalkFlow = new CrosswalkFlow(this.navigation, count, config.seed,
         this.enhancedCrossing && (config.densityGuidance ?? DEFAULT_CONFIG.densityGuidance), this.enhancedCrossing, this.vehicles, this.waypoints);
       this.signalQueue = new SignalQueue(this.agents, this.grid, this.navigation);
+      if (mappedShibuya && this.navigation.urban) {
+        this.waitingSpace = new SignalWaitingSpace(this.agents, this.grid, this.navigation, this.crosswalkFlow);
+      }
     }
     if (this.scenario.forecourtRouting && this.navigation.urban && this.crosswalkFlow) {
       this.forecourt = new ForecourtFlow(this.navigation, this.agents, config.seed);
@@ -158,7 +163,7 @@ export class Simulation {
     if (settings.avoidanceStrength !== undefined) this.settings.avoidanceStrength = finite(settings.avoidanceStrength, 1, 0, 3);
     if (settings.signalMode !== undefined) {
       this.settings.signalMode = parseSignalMode(settings.signalMode) ?? 'auto';
-      this.traffic?.setMode(this.settings.signalMode, this.time, this.vehicles?.occupiesCrossing, (this.signal?.crossing ?? 0) > 0);
+      this.traffic?.setMode(this.settings.signalMode, this.time);
     }
     for (let i = 0; i < this.agents.count; i++) this.agents.preferredSpeed[i] = this.agents.speedFactor[i] * this.settings.walkingSpeed;
     if (settings.walkingSpeed !== undefined || settings.avoidanceStrength !== undefined) this.configureRecovery();
@@ -203,6 +208,7 @@ export class Simulation {
     const a = this.agents;
     this.stallRecovery?.cancel(i);
     if (this.signalQueue) this.signalQueue.route[i] = 0;
+    this.waitingSpace?.reset(i);
     this.forecourt?.reset(i);
     this.forecourtQueue?.reset(i);
     this.sidewalkPassing?.reset(i);
@@ -301,6 +307,7 @@ export class Simulation {
   }
   private assignTarget(id: number, targetId: number): void {
     if (this.signalQueue) this.signalQueue.route[id] = this.signalQueue.previous[id] = 0;
+    this.waitingSpace?.reset(id);
     this.forecourt?.reset(id);
     this.forecourtQueue?.reset(id);
     this.sidewalkPassing?.reset(id);
@@ -392,7 +399,7 @@ export class Simulation {
   step(dt = FIXED_DT): void {
     if (!Number.isFinite(dt) || dt <= 0 || dt > 0.1) throw new RangeError('Simulation step must be between 0 and 0.1 seconds.');
     const a = this.agents, read = a.current;
-    this.traffic?.update(this.time + dt, this.vehicles?.occupiesCrossing, (this.signal?.crossing ?? 0) > 0);
+    this.traffic?.update(this.time + dt);
     const scramble = this.navigation.scramble;
     const pedestrian = this.signal?.pedestrian;
     const crossingClosed = pedestrian === 'red' || pedestrian === 'flashingGreen';
@@ -453,6 +460,7 @@ export class Simulation {
         if (passageAllowed && !yielding && (!clearRoad || this.portals.inPassage(i)) && this.portals.move(i, dt, this.stepCount, this.grid, this.projected)) {
           if (stallRecovery) { this.intentionalWait[i] = 1; stallRecovery.cancel(i); }
           this.crosswalkFlow?.reset(i);
+          this.waitingSpace?.reset(i);
           this.forecourtQueue?.reset(i);
           this.forecourt?.reset(i);
           this.sidewalkPassing?.reset(i);
@@ -476,6 +484,7 @@ export class Simulation {
       if (!onOrdinaryTrip) queue?.reset(i);
       const staging = !heldRoute && sidewalkOnly && onOrdinaryTrip && queue?.guide(i, this.stepCount, this.direction);
       const queuedRoute = !crossingClosed && queue ? queue.route[i] : 0;
+      const shiftedRoute = pedestrian === 'green' && onOrdinaryTrip ? this.waitingSpace?.shiftedRoute[i] ?? 0 : 0;
       const startingClearance = clearance && !clearance.clearing[i];
       const runningLanding = startingClearance && pedestrian === 'flashingGreen'
         ? this.crosswalkFlow?.runningLanding(i, read.x[i], read.z[i], a.targetId[i]) : undefined;
@@ -486,10 +495,11 @@ export class Simulation {
       if ((clearance && !greenReturn) || dispersing) this.crosswalkFlow?.reset(i);
       const followingTrack = !leavingCrossing && !dispersing && !heldRoute && !staging && !clearance && this.crosswalkFlow?.guide(i, a.generation[i],
         read.x[i], read.z[i], a.targetId[i], radius, this.direction,
-        this.enhancedCrossing ? activities?.groupTrackKey[i] : undefined, activities?.groupSlot[i], queuedRoute || previousRoute,
+        this.enhancedCrossing ? activities?.groupTrackKey[i] : undefined, activities?.groupSlot[i], shiftedRoute || queuedRoute || previousRoute,
         pedestrian === 'green' && onOrdinaryTrip, greenEnding);
       if (queuedRoute && followingTrack) queue!.reset(i);
-      const returningToCrossing = queuedRoute && !followingTrack && queue!.approach(i, this.direction);
+      const returningFromSpace = !!shiftedRoute && !followingTrack && this.waitingSpace!.approach(i, this.direction);
+      const returningToCrossing = returningFromSpace || (queuedRoute && !followingTrack && queue!.approach(i, this.direction));
       if (heldRoute) {
         // Keep the approach bearing for a natural glance while the feet are at rest.
         this.direction.x = Math.sin(read.heading[i]); this.direction.z = Math.cos(read.heading[i]);
@@ -529,13 +539,16 @@ export class Simulation {
         else if (intendedRoute && signalQueue.hasArrived(i, this.stepCount, intendedRoute, curbDistance, routeX, routeZ)) waitingRoute = intendedRoute;
         signalQueue.route[i] = waitingRoute;
       }
-      const holdingAtSignal = waitingRoute !== 0;
-      const waitingAtSignal = holdingAtSignal || (Number.isFinite(curbDistance) && (!!intendedRoute || !this.crosswalkFlow));
+      const waitingAtSignal = waitingRoute !== 0 || (Number.isFinite(curbDistance) && (!!intendedRoute || !this.crosswalkFlow));
+      const shiftingAtSignal = !returningFromSpace && this.waitingSpace?.guide(i,
+        pedestrian === 'red' && socialAvoidance && a.preferredSpeed[i] > 0 ? waitingRoute : 0, this.stepCount, this.direction);
+      if (shiftingAtSignal && queue?.route[i]) queue.reset(i);
+      const holdingAtSignal = waitingRoute !== 0 && !shiftingAtSignal;
       if (waitingAtSignal) waiting++;
       if (holdingAtSignal) { this.direction.x = 0; this.direction.z = 0; }
       const allowHesitation = !leavingCrossing && !dispersing && !clearRoad && !waitingAtSignal && !staging && !waitingAtMouth && !this.doorways?.cells[this.grid.cells[i]];
       const freeToAct = allowHesitation && !order && !yielding && !steppingAside;
-      const activityPace = activities && freeToAct ? activities.guide(i, this.direction, this.enhancedCrossing) : 1;
+      const activityPace = shiftingAtSignal ? 0.6 : activities && freeToAct ? activities.guide(i, this.direction, this.enhancedCrossing) : 1;
       const takingPhoto = freeToAct && !!activities?.stationary[i];
       if (stallRecovery) {
         // A red queue can extend behind the curb. Walkers on its approach need a
@@ -549,7 +562,7 @@ export class Simulation {
       const speedScale = crossingPace * activityPace * this.attention.update(i, dt, waitingAtSignal, routeX, routeZ, allowHesitation, passer, passSide);
       const desiredSpeed = a.preferredSpeed[i] * speedScale;
       a.preferredVX[i] = this.direction.x * desiredSpeed; a.preferredVZ[i] = this.direction.z * desiredSpeed;
-      const stayOnSidewalk = sidewalkOnly || leavingCrossing || !!order || !!dispersing;
+      const stayOnSidewalk = sidewalkOnly || returningFromSpace || leavingCrossing || !!order || !!dispersing;
       const maxSpeed = a.preferredSpeed[i] * crossingPace * Math.max(1, activityPace) * 1.12;
       const speedLimit = Math.max(maxSpeed, Math.hypot(read.vx[i], read.vz[i]) - PEDESTRIAN_ACCELERATION * dt);
       this.encounterContext.speedLimit = speedLimit;
@@ -604,7 +617,7 @@ export class Simulation {
         // Let ordinary walkers beside an active retreat take their own collision-checked steps.
         const nearDispersal = stallRecovery?.dispersalNeighborhood[this.grid.cells[i]] && !a.portalStage[i]
           && (sidewalkOnly || this.navigation.urban!.isSidewalk(read.x[i], read.z[i], radius));
-        this.doorways.limit(i, x, z, dt, this.projected, stayOnSidewalk, !!dispersing || !!nearDispersal, roadAccess);
+        this.doorways.limit(i, x, z, dt, this.projected, stayOnSidewalk, !!dispersing || !!nearDispersal || !!shiftingAtSignal, roadAccess);
         x = this.projected.x; z = this.projected.z;
       }
       const stepX = Math.fround(x), stepZ = Math.fround(z);
@@ -630,8 +643,7 @@ export class Simulation {
     stallRecovery?.update(this.time, this.eligibleForDispersal);
     // Use accepted pedestrian trajectories while both endpoints still belong to
     // the same life. A portal replacement has no path across the intervening map.
-    const vehicleSignals = this.signal?.crossing === 0 && crossing === 0 ? this.signal : undefined;
-    this.vehicles?.step(dt, vehicleSignals ?? VEHICLES_STOPPED);
+    this.vehicles?.step(dt, this.signal ?? VEHICLES_STOPPED);
     if (this.portals && this.portals.transferCount) {
       this.arrivals += this.portals.replaceArrivals(id => {
         this.newPerson(id);

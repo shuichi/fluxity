@@ -128,7 +128,7 @@ class LaneTraffic {
     this.spawnIn = random.range(3.8, 6.5);
   }
 
-  step(dt: number, signal: VehicleSignal, agents: AgentData, random: Random): void {
+  step(dt: number, signal: VehicleSignal, crossTraffic: boolean, agents: AgentData, random: Random): void {
     if (signal === 'yellow' && this.lastSignal !== 'yellow') {
       // Only cars already too close to stop safely at the instant of yellow qualify.
       for (const car of this.queue) {
@@ -150,7 +150,7 @@ class LaneTraffic {
         target = Math.min(target, gap / car.headway);
       }
       const stopGap = this.lane.stop - (car.distance + HALF_LENGTH);
-      const mayEnter = signal === 'green' || signal === 'yellow' && car.passOnYellow && car.speed > 0;
+      const mayEnter = !crossTraffic && (signal === 'green' || signal === 'yellow' && car.passOnYellow && car.speed > 0);
       if (!car.entered) {
         if (!mayEnter) hardGap = Math.min(hardGap, Math.max(0, stopGap));
         if (signal === 'yellow') target = Math.min(target, car.speed);
@@ -190,8 +190,9 @@ export class VehicleTraffic {
     this.random = new Random(seed ^ 0x4c414e45);
   }
 
-  get occupiesCrossing(): boolean {
-    return this.lanes.some(lane => lane.queue.some(car => car.entered && car.distance - HALF_LENGTH < lane.lane.clear));
+  occupiesCrossing(axis: TrafficAxis): boolean {
+    return this.lanes.some(lane => lane.lane.axis === axis &&
+      lane.queue.some(car => car.entered && car.distance - HALF_LENGTH < lane.lane.clear));
   }
 
   blocksWalker(id: number, x: number, z: number, tx: number, tz: number): boolean {
@@ -205,7 +206,14 @@ export class VehicleTraffic {
 
   /** Called after all walking proposals, before replacing people at portals. */
   step(dt: number, signals: Readonly<Record<TrafficAxis, VehicleSignal>>): void {
-    for (const lane of this.lanes) lane.step(dt, signals[lane.lane.axis], this.agents, this.random);
+    // A car already past its stop line can finish even after its light changes.
+    // Hold conflicting entries until its rear clears, sampling both axes before moving either.
+    const eastWestOccupied = this.occupiesCrossing('eastWest');
+    const northSouthOccupied = this.occupiesCrossing('northSouth');
+    for (const lane of this.lanes) {
+      const axis = lane.lane.axis;
+      lane.step(dt, signals[axis], axis === 'eastWest' ? northSouthOccupied : eastWestOccupied, this.agents, this.random);
+    }
   }
 
   writeSnapshot(out: Float32Array): void {

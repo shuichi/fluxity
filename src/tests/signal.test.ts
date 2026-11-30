@@ -16,6 +16,18 @@ function pedestrian(mode: SignalMode, z = -19): Simulation {
 }
 
 describe('scramble pedestrian signal', () => {
+  it('runs both vehicle greens and the next pedestrian green on time with a stationary crosser', () => {
+    const sim = pedestrian('auto', 0);
+    sim.updateSettings({ walkingSpeed: 0 });
+    sim.agents.current.vz[0] = 0;
+    for (const [time, green] of [[51, 'eastWest'], [101, 'northSouth'], [140, 'pedestrian']] as const) {
+      while (sim.stepCount < time * 30 - 1) sim.step();
+      expect(sim.signal).toMatchObject({ pedestrian: 'red', eastWest: 'red', northSouth: 'red', crossing: 1 });
+      sim.step();
+      expect(sim.signal!.crossing).toBe(1);
+      expect(sim.signal![green]).toBe('green');
+    }
+  });
   it('stops new road entry through flashing green and red and releases the queue on green', () => {
     const simulation = pedestrian('pedestrian'), a = simulation.agents;
     simulation.updateSettings({ signalMode: 'allRed' });

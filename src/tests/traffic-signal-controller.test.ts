@@ -3,11 +3,9 @@ import { parseSignalMode, SIGNAL_CYCLE_SECONDS, TrafficSignal } from '../simulat
 import type { PedestrianSignal, VehicleSignal } from '../types';
 
 describe('Shibuya intersection signal controller', () => {
-  it('normalizes the original saved signal names before initializing a scene', () => {
-    expect(parseSignalMode('green')).toBe('pedestrian');
-    expect(parseSignalMode('red')).toBe('eastWest');
-    expect(parseSignalMode('yellow')).toBe('allRed');
-    expect(parseSignalMode('invalid')).toBeUndefined();
+  it('accepts the five signal modes', () => {
+    for (const mode of ['auto', 'pedestrian', 'eastWest', 'northSouth', 'allRed']) expect(parseSignalMode(mode)).toBe(mode);
+    for (const invalid of ['green', 'red', 'yellow', 'invalid', undefined]) expect(parseSignalMode(invalid)).toBeUndefined();
   });
 
   it('repeats the observed 140-second cycle with independent indications', () => {
@@ -35,22 +33,6 @@ describe('Shibuya intersection signal controller', () => {
     }
   });
 
-  it('delays both vehicle waves and the next crossing until the last occupant has left', () => {
-    const signal = new TrafficSignal();
-    signal.update(51, false, true);
-    expect(signal.state).toMatchObject({ pedestrian: 'red', eastWest: 'red', northSouth: 'red', remaining: null });
-    signal.update(71, false, false);
-    expect(signal.state).toMatchObject({ eastWest: 'green', remaining: 44 });
-    signal.update(121, true, false);
-    expect(signal.state).toMatchObject({ pedestrian: 'red', eastWest: 'red', northSouth: 'red', remaining: null });
-    signal.update(124, false, false);
-    expect(signal.state).toMatchObject({ northSouth: 'green', remaining: 33 });
-    signal.update(163, true, false);
-    expect(signal.state).toMatchObject({ pedestrian: 'red', eastWest: 'red', northSouth: 'red', remaining: null });
-    signal.update(183, false, false);
-    expect(signal.state).toMatchObject({ pedestrian: 'green', remaining: 37 });
-  });
-
   it('applies only the latest manual request after full warning and clearance', () => {
     const signal = new TrafficSignal('eastWest');
     signal.setMode('pedestrian', 20);
@@ -64,9 +46,7 @@ describe('Shibuya intersection signal controller', () => {
     signal.setMode('allRed', 25);
     signal.update(26);
     expect(signal.state.remaining).toBeNull();
-    signal.setMode('northSouth', 90, true);
-    expect(signal.state.northSouth).toBe('red');
-    signal.update(91);
+    signal.setMode('northSouth', 90);
     expect(signal.state).toMatchObject({ northSouth: 'green', remaining: null });
     signal.setMode('auto', 100);
     expect(signal.state).toMatchObject({ northSouth: 'green', remaining: 33 });
@@ -82,18 +62,14 @@ describe('Shibuya intersection signal controller', () => {
     expect(signal.state).toMatchObject({ pedestrian: 'flashingGreen', eastWest: 'red', northSouth: 'red', remaining: 10 });
     signal.update(10);
     expect(signal.state).toMatchObject({ pedestrian: 'red', eastWest: 'red', northSouth: 'red', remaining: 4 });
-    signal.update(14, false, true);
-    expect(signal.state.northSouth).toBe('red');
-    signal.update(20);
+    signal.update(14);
     expect(signal.state).toMatchObject({ pedestrian: 'red', eastWest: 'red', northSouth: 'green', remaining: null });
   });
 
-  it('can start on all-red and admit its first request when the new scene is clear', () => {
+  it('can start on all-red and grant its first manual request immediately', () => {
     const signal = new TrafficSignal('allRed');
     expect(signal.state).toMatchObject({ pedestrian: 'red', eastWest: 'red', northSouth: 'red', remaining: null });
-    signal.setMode('pedestrian', 0, true);
-    expect(signal.state.pedestrian).toBe('red');
-    signal.update(1);
+    signal.setMode('pedestrian', 0);
     expect(signal.state).toMatchObject({ pedestrian: 'green', remaining: null });
   });
 });

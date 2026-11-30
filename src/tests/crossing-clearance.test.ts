@@ -70,16 +70,16 @@ describe('crossing clearance after the light turns red', () => {
     const sim = atWarning(sign, 0.2), a = sim.agents;
     expect(sim.signal!.pedestrian).toBe('flashingGreen');
     expect(sign * a.preferredVZ[0]).toBeGreaterThan(2.2);
-    // Hold the crosser through the full warning and minimum all-red.
+    // Hold the crosser through the warning and timed all-red interval.
     sim.updateSettings({ walkingSpeed: 0 });
     for (let step = 0; step < 15 / FIXED_DT; step++) sim.step();
-    expect(sim.signal).toMatchObject({ pedestrian: 'red', eastWest: 'red', crossing: 1 });
+    expect(sim.signal).toMatchObject({ pedestrian: 'red', eastWest: 'green', crossing: 1 });
     sim.updateSettings({ walkingSpeed: 1.35 });
     const snapshot = new Float32Array(SNAPSHOT_STRIDE);
     let ran = false;
     for (let step = 0; step < 30 / FIXED_DT && !onSidewalk(sim); step++) {
       sim.step();
-      expect(sim.signal!.eastWest).toBe('red');
+      expect(sim.signal!.eastWest).toBe('green');
       sim.writeSnapshot(snapshot);
       if (snapshot[7] === 2 && sign * a.current.vz[0] > 2.2) ran = true;
     }
@@ -160,7 +160,6 @@ describe('crossing clearance after the light turns red', () => {
     sim.updateSettings({ signalMode: 'eastWest' });
     for (let tick = 0; tick < 900 && !onSidewalk(sim); tick++) {
       sim.step();
-      expect(sim.signal!.eastWest).toBe('red');
       expect(sim.crossingWaypoints()).toHaveLength(onSidewalk(sim) ? 0 : 4);
     }
     expect(onSidewalk(sim)).toBe(true);
