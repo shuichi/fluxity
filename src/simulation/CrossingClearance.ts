@@ -1,10 +1,11 @@
 import type { Point2 } from '../types';
 import type { Direction, Navigation } from './Navigation';
 import type { SpatialGrid } from './SpatialGrid';
+import type { VehicleTraffic } from './VehicleTraffic';
 import { CrossingExits } from './CrossingExits';
 
 const PROGRESS_INTERVAL = 2;
-const NEAREST_CURB = 1, RUN_TO_EXIT = 2;
+const NEAREST_CURB = 1, RUN_TO_EXIT = 2, GREEN_RETURN = 3;
 
 /** A temporary destination for one crossing. The person's underlying trip is kept intact. */
 export class CrossingClearance {
@@ -20,11 +21,14 @@ export class CrossingClearance {
   private readonly previousDistance: Float32Array;
   private readonly fromMargin: Uint8Array;
   private readonly exits: CrossingExits;
+  private currentWalker = 0;
   private readonly candidate = { x: 0, z: 0 };
   private readonly approach = { x: 0, z: 0 };
 
-  constructor(private readonly navigation: Navigation, grid: SpatialGrid, count: number) {
-    this.exits = new CrossingExits(navigation, grid);
+  constructor(private readonly navigation: Navigation, grid: SpatialGrid, count: number,
+    vehicles?: VehicleTraffic, private readonly onWaypointChange?: (id: number, leg?: Float32Array) => void) {
+    this.exits = new CrossingExits(navigation, grid, vehicles &&
+      ((x, z, tx, tz) => vehicles.blocksWalker(this.currentWalker, x, z, tx, tz)));
     this.clearing = new Uint8Array(count);
     this.roadAccess = new Uint8Array(count);
     this.blocked = new Uint8Array(count);
@@ -38,11 +42,14 @@ export class CrossingClearance {
   }
 
   reset(id: number): void {
+    if (this.clearing[id]) this.onWaypointChange?.(id);
     this.clearing[id] = this.roadAccess[id] = 0;
     this.blocked[id] = this.fromMargin[id] = 0;
     this.landingX[id] = this.landingZ[id] = NaN;
     this.waypointX[id] = this.waypointZ[id] = NaN;
   }
+
+  returningOnGreen(id: number): boolean { return this.clearing[id] === GREEN_RETURN; }
 
   observeStep(id: number, landed: boolean): void {
     if (landed && this.clearing[id]) this.reset(id);
@@ -50,13 +57,14 @@ export class CrossingClearance {
 
   /** Choose a side when the crossing first closes, then review progress toward it. */
   guide(id: number, x: number, z: number, radius: number, dt: number, pace: number, direction: Direction,
-    roadRoute?: boolean, runningLanding?: Point2): number {
+    roadRoute?: boolean, intendedLanding?: Point2, greenReturn = false): number {
+    this.currentWalker = id;
     if (!this.clearing[id]) {
-      this.clearing[id] = runningLanding ? RUN_TO_EXIT : NEAREST_CURB;
-      this.roadAccess[id] = Number(roadRoute ?? !!this.navigation.urban?.needsDetourClearance(x, z, radius));
+      this.clearing[id] = greenReturn ? GREEN_RETURN : intendedLanding ? RUN_TO_EXIT : NEAREST_CURB;
+      this.roadAccess[id] = Number(roadRoute || !!this.navigation.urban?.needsDetourClearance(x, z, radius));
       this.reviewIn[id] = 0;
-      if (runningLanding) {
-        this.landingX[id] = runningLanding.x; this.landingZ[id] = runningLanding.z;
+      if (intendedLanding) {
+        this.landingX[id] = intendedLanding.x; this.landingZ[id] = intendedLanding.z;
       }
     }
     const roadAccess = !!this.roadAccess[id];
@@ -66,10 +74,15 @@ export class CrossingClearance {
     // A line chosen from outside the markings may use the passing margin.
     // Once back inside, continue to the same bank along an ordinary crossing leg.
     const rejoined = this.fromMargin[id] && this.navigation.urban!.isWalkable(x, z, radius);
+    // Local avoidance or a newly arrived vehicle can invalidate a bend before
+    // the next progress review. Replan from the actual position immediately.
+    const obstructed = roadAccess && Number.isFinite(distance)
+      && !this.exits.visible(x, z, this.waypointX[id], this.waypointZ[id], radius, true);
     this.reviewIn[id] -= dt;
-    if (this.reviewIn[id] <= 0 || atBend || rejoined) {
+    if (this.reviewIn[id] <= 0 || atBend || rejoined || obstructed) {
+      const previousX = this.waypointX[id], previousZ = this.waypointZ[id];
       const hasLanding = Number.isFinite(this.landingX[id]);
-      const stalled = hasLanding && !runningLanding && !atBend && !rejoined && pace > 0 && (!Number.isFinite(distance)
+      const stalled = hasLanding && !intendedLanding && !atBend && !rejoined && !obstructed && pace > 0 && (!Number.isFinite(distance)
         || this.previousDistance[id] - distance < Math.min(0.4, pace * PROGRESS_INTERVAL * 0.25));
       this.blocked[id] = Number(stalled);
       if ((!hasLanding && this.exits.choose(x, z, radius, this.candidate, this.approach, undefined, roadAccess))
@@ -78,7 +91,7 @@ export class CrossingClearance {
         this.landingZ[id] = this.candidate.z;
         this.waypointX[id] = hasLanding ? this.candidate.x : this.approach.x;
         this.waypointZ[id] = hasLanding ? this.candidate.z : this.approach.z;
-      } else if (runningLanding || atBend || stalled || rejoined) {
+      } else if (intendedLanding || atBend || stalled || rejoined || obstructed) {
         const found = this.exits.recoverLanding(x, z, radius, this.landingX[id], this.landingZ[id], this.candidate, this.approach, roadAccess);
         if (found) {
           this.landingX[id] = this.candidate.x;
@@ -89,6 +102,15 @@ export class CrossingClearance {
       }
       dx = this.waypointX[id] - x;
       dz = this.waypointZ[id] - z;
+      if (Number.isFinite(dx + dz) && (this.waypointX[id] !== previousX || this.waypointZ[id] !== previousZ)) {
+        // Show only the next checked leg. Connecting directly to the final curb
+        // would draw a path through the island when the walker must go around it.
+        this.onWaypointChange?.(id, new Float32Array([x, z, this.waypointX[id], this.waypointZ[id]]));
+      } else if (!Number.isFinite(dx + dz)) {
+        // A temporarily closed passage has no traversable leg. Mark the waiting
+        // position while keeping the landing and retrying the route.
+        this.onWaypointChange?.(id, new Float32Array([x, z, x, z]));
+      }
       distance = Math.hypot(dx, dz);
       this.fromMargin[id] = Number(!!this.navigation.urban && !this.navigation.urban.isWalkable(x, z, radius));
       this.previousDistance[id] = distance;
@@ -97,6 +119,7 @@ export class CrossingClearance {
     if (distance > 0) { direction.x = dx / distance; direction.z = dz / distance; }
     else { direction.x = 0; direction.z = 0; }
     // Preserve the walking-speed setting and acceleration limits for both paces.
+    if (this.clearing[id] === GREEN_RETURN) return 1;
     if (this.clearing[id] === RUN_TO_EXIT && pace > 0) return Math.max(1, Math.min(2.1, 3.2 / pace));
     return pace > 0 ? Math.max(1, Math.min(1.25, 2.8 / pace)) : 1;
   }

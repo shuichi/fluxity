@@ -20,6 +20,7 @@ import { EncounterState } from './EncounterState';
 import { SidewalkPassing } from './SidewalkPassing';
 import { SidewalkStallRecovery } from './SidewalkStallRecovery';
 import { CrossingClearance } from './CrossingClearance';
+import { CrossingWaypoints } from './CrossingWaypoints';
 import { CrossingTraffic } from './CrossingTraffic';
 import { CrosswalkFlow } from './CrosswalkFlow';
 import { ForecourtFlow } from './ForecourtFlow';
@@ -90,12 +91,9 @@ export class Simulation {
 
   get signal(): SignalState | undefined { return this.traffic?.state; }
 
-  private readonly emptyCrossingWaypoints = new Float32Array(0);
+  private readonly waypoints = new CrossingWaypoints();
 
-  crossingWaypoints(): Float32Array {
-    const pairs = this.signal?.pedestrian === 'green' ? this.crosswalkFlow?.crossingWaypoints() : undefined;
-    return pairs?.length ? pairs : this.emptyCrossingWaypoints;
-  }
+  crossingWaypoints(): Float32Array { return this.waypoints.read(); }
   get vehicleCapacity(): number { return this.vehicles?.capacity ?? 0; }
   get sidewalkRecovery(): SidewalkStallRecovery | undefined { return this.stallRecovery; }
   isPortalDeadlockActive(target: number): boolean { return this.recoveryByTarget[target]?.active ?? false; }
@@ -121,10 +119,10 @@ export class Simulation {
     this.settings = { simulationSpeed: 1, walkingSpeed: 1.35, avoidanceStrength: 1, signalMode: 'auto' };
     this.traffic = this.navigation.scramble ? new TrafficSignal(parseSignalMode(config.signalMode)) : undefined;
     if (this.scenario.vehicleLanes?.length) this.vehicles = new VehicleTraffic(config.seed, this.agents, this.scenario.vehicleLanes);
-    if (this.traffic) this.crossings = new CrossingClearance(this.navigation, this.grid, count);
+    if (this.traffic) this.crossings = new CrossingClearance(this.navigation, this.grid, count, this.vehicles, this.waypoints.update);
     if (this.scenario.scramble?.crosswalks.length) {
       this.crosswalkFlow = new CrosswalkFlow(this.navigation, count, config.seed,
-        this.enhancedCrossing && (config.densityGuidance ?? DEFAULT_CONFIG.densityGuidance), this.enhancedCrossing, this.vehicles);
+        this.enhancedCrossing && (config.densityGuidance ?? DEFAULT_CONFIG.densityGuidance), this.enhancedCrossing, this.vehicles, this.waypoints);
       this.signalQueue = new SignalQueue(this.agents, this.grid, this.navigation);
     }
     if (this.scenario.forecourtRouting && this.navigation.urban && this.crosswalkFlow) {
@@ -409,7 +407,15 @@ export class Simulation {
       const sidewalkOnly = !!scramble && crossingClosed && scramble.isSidewalk(read.x[i], read.z[i], radius);
       // At the first flashing step, choose a reachable curb. Keep that decision
       // until the person lands, including through a red or a later green.
-      const clearance = this.crossings && (this.crossings.clearing[i] || (crossingClosed && !sidewalkOnly))
+      const wasReturning = this.crossings?.returningOnGreen(i);
+      if (wasReturning && crossingClosed) this.crossings!.reset(i);
+      const roadDetour = this.crosswalkFlow?.usesDetourSurface(i);
+      if (!crossingClosed && roadDetour && a.stalledTime[i] >= 2 && !wasReturning) {
+        this.crosswalkFlow!.returnFromBlockedDetour(i, read.x[i], read.z[i]);
+      }
+      const greenReturn = !crossingClosed && !!this.navigation.urban && (wasReturning || this.crosswalkFlow?.needsRoadReturn(i)
+        || (!roadDetour && this.navigation.urban.needsDetourClearance(read.x[i], read.z[i], radius)));
+      const clearance = this.crossings && (this.crossings.clearing[i] || greenReturn || (crossingClosed && !sidewalkOnly))
         ? this.crossings : undefined;
       const clearRoad = !!clearance;
       const recovery = this.recoveryByTarget[a.targetId[i]];
@@ -452,7 +458,9 @@ export class Simulation {
         ? this.crosswalkFlow?.runningLanding(i, read.x[i], read.z[i], a.targetId[i]) : undefined;
       const clearanceRoadRoute = startingClearance && (this.crosswalkFlow?.usesDetourSurface(i)
         || (runningLanding && this.needsRoadToFinish(i, radius, runningLanding)));
-      if (clearance || dispersing) this.crosswalkFlow?.reset(i);
+      // Keep the selected track during a green recovery. If flashing starts
+      // before landing, its original curb-to-curb progress still decides the bank.
+      if ((clearance && !greenReturn) || dispersing) this.crosswalkFlow?.reset(i);
       const followingTrack = !dispersing && !heldRoute && !staging && !clearance && this.crosswalkFlow?.guide(i, a.generation[i],
         read.x[i], read.z[i], a.targetId[i], radius, this.direction,
         this.enhancedCrossing ? activities?.groupTrackKey[i] : undefined, activities?.groupSlot[i], queuedRoute || previousRoute,
@@ -468,7 +476,8 @@ export class Simulation {
       } else this.forecourt?.reset(i);
       const crossingPace = clearance
         ? clearance.guide(i, read.x[i], read.z[i], radius, dt, a.preferredSpeed[i], this.direction,
-          clearanceRoadRoute || undefined, runningLanding) : 1;
+          greenReturn || clearanceRoadRoute || undefined,
+          startingClearance && greenReturn ? this.crosswalkFlow?.destinationLanding(i) : runningLanding, greenReturn) : 1;
       if (this.sidewalkPassing) {
         if (socialAvoidance && onOrdinaryTrip && !followingTrack && !staging && !heldRoute) {
           this.sidewalkPassing.guide(i, this.stepCount, this.direction);
@@ -576,12 +585,13 @@ export class Simulation {
         x = this.projected.x; z = this.projected.z;
       }
       if (this.vehicles?.blocksPedestrian(read.x[i], read.z[i], Math.fround(x), Math.fround(z), a.scale[i])) {
-        this.crosswalkFlow?.returnFromBlockedDetour(i);
+        this.crosswalkFlow?.returnFromBlockedDetour(i, read.x[i], read.z[i]);
         x = read.x[i]; z = read.z[i];
       }
       if (scramble) {
         const onSidewalk = scramble.isSidewalk(Math.fround(x), Math.fround(z), radius);
         if (!onSidewalk && (!this.navigation.urban || this.navigation.urban.occupiesCrossing(Math.fround(x), Math.fround(z), radius))) crossing++;
+        if (onSidewalk && greenReturn) this.crosswalkFlow?.reset(i);
         this.crossings!.observeStep(i, onSidewalk);
       }
       const speed = this.writeMotion(i, dt, x, z, holdingAtSignal);

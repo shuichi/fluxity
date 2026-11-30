@@ -46,6 +46,26 @@ function atWarning(sign: number, progress: number, acquireTrack = true): Simulat
 }
 
 describe('crossing clearance after the light turns red', () => {
+  it('keeps the current leg visible through flashing and red until the whole body is on the sidewalk', () => {
+    const sim = atWarning(1, 0.25);
+    const first = sim.crossingWaypoints();
+    expect(first).toHaveLength(4);
+    expect(first.every(Number.isFinite)).toBe(true);
+    expect(first[3]).toBeGreaterThan(first[1]);
+    expect(sim.crossingWaypoints()).toBe(first);
+    sim.updateSettings({ walkingSpeed: 0 });
+    for (let tick = 0; tick < 15 / FIXED_DT; tick++) sim.step();
+    expect(sim.signal!.pedestrian).toBe('red');
+    expect(sim.crossingWaypoints()).toHaveLength(4);
+    sim.updateSettings({ walkingSpeed: 1.35 });
+    for (let tick = 0; tick < 30 / FIXED_DT && !onSidewalk(sim); tick++) {
+      expect(sim.crossingWaypoints()).toHaveLength(4);
+      sim.step();
+    }
+    expect(onSidewalk(sim)).toBe(true);
+    expect(sim.crossingWaypoints()).toHaveLength(0);
+  });
+
   it.each([-1, 1])('commits to the far bank at exactly 20 percent in direction %i and keeps running through red', sign => {
     const sim = atWarning(sign, 0.2), a = sim.agents;
     expect(sim.signal!.pedestrian).toBe('flashingGreen');
@@ -105,6 +125,46 @@ describe('crossing clearance after the light turns red', () => {
     for (let step = 0; step < 900 && !onSidewalk(sim); step++) sim.step();
     expect(onSidewalk(sim)).toBe(true);
     expect(urban.sidewalks.lineInside(a.current.x[0], a.current.z[0], far.x, far.z, radius)).toBe(true);
+  });
+
+  it.each(['pedestrian', 'allRed'] as const)('recovers an unassigned pedestrian behind the south terminal island under %s', signalMode => {
+    const sim = new Simulation({ ...DEFAULT_CONFIG, count: 1, signalMode, crowdPreset: 'none' });
+    const a = sim.agents, urban = sim.navigation.urban!, radius = a.radius[0] + 0.015;
+    a.current.x[0] = -13; a.current.z[0] = 25;
+    a.current.vx[0] = a.current.vz[0] = 0;
+    const target = a.targetId[0];
+    expect(urban.needsDetourClearance(-13, 25, radius)).toBe(true);
+    for (let tick = 0; tick < 900 && !onSidewalk(sim); tick++) {
+      const x = a.current.x[0], z = a.current.z[0];
+      sim.step();
+      expect(urban.detourLine(x, z, a.current.x[0], a.current.z[0], radius)).toBe(true);
+      expect(Math.hypot(a.current.x[0] - x, a.current.z[0] - z)).toBeLessThan(3.3 * FIXED_DT);
+      expect(sim.signal!.crossing).toBe(Number(!onSidewalk(sim)));
+      expect(sim.crossingWaypoints()).toHaveLength(onSidewalk(sim) ? 0 : 4);
+    }
+    expect(onSidewalk(sim)).toBe(true);
+    expect(a.targetId[0]).toBe(target);
+  });
+
+  it.each([-2, 2])('retains the directed crossing when a green recovery behind the island encounters flashing (route %i)', route => {
+    const sim = new Simulation({ ...DEFAULT_CONFIG, count: 1, signalMode: 'pedestrian', crowdPreset: 'none' });
+    const a = sim.agents, flow = sim['crosswalkFlow']!, urban = sim.navigation.urban!;
+    const mark = sim.scenario.scramble!.crosswalks[1], radius = a.radius[0] + 0.015;
+    const x = (mark.from.x + mark.to.x) / 2, z = (mark.from.z + mark.to.z) / 2;
+    expect(flow.guide(0, 0, x, z, a.targetId[0], radius, { x: 0, z: 0 }, -1, 0, route)).toBe(true);
+    a.current.x[0] = -13; a.current.z[0] = 25;
+    a.current.vx[0] = a.current.vz[0] = 0;
+    for (let tick = 0; tick < 15; tick++) sim.step();
+    const far = flow.runningLanding(0, a.current.x[0], a.current.z[0], a.targetId[0]);
+    expect(far).toBeDefined();
+    sim.updateSettings({ signalMode: 'eastWest' });
+    for (let tick = 0; tick < 900 && !onSidewalk(sim); tick++) {
+      sim.step();
+      expect(sim.signal!.eastWest).toBe('red');
+      expect(sim.crossingWaypoints()).toHaveLength(onSidewalk(sim) ? 0 : 4);
+    }
+    expect(onSidewalk(sim)).toBe(true);
+    expect(urban.sidewalks.lineInside(a.current.x[0], a.current.z[0], far!.x, far!.z, radius)).toBe(true);
   });
 
   it('returns a recent entrant to the original curb, holds them there, and resumes their trip on green', () => {

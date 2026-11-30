@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest';
 import { shibuya } from '../scenarios/shibuya';
-import type { Point2, Polygon2, Scenario } from '../types';
+import { FIXED_DT, type Point2, type Polygon2, type Scenario } from '../types';
+import { AgentData } from '../simulation/AgentData';
 import { CrossingExits } from '../simulation/CrossingExits';
 import { Navigation } from '../simulation/Navigation';
 import { SpatialGrid } from '../simulation/SpatialGrid';
 import { PolygonRegion } from '../simulation/UrbanGeometry';
+import { VehicleTraffic } from '../simulation/VehicleTraffic';
 import { syntheticShibuya } from './fixtures/synthetic-shibuya';
 
 function polygon(vertices: [number, number][]): Polygon2 {
@@ -33,6 +35,43 @@ it.each(crossings)('provides a reachable curb from the road beside crossing $ind
     expect(urban.isSidewalk(landing.x, landing.z, radius)).toBe(true);
     expect(nav.lineOfSight(shoulder.x, shoulder.z, next.x, next.z, radius, true)).toBe(true);
     expect(exits.waypoint(shoulder.x, shoulder.z, radius, landing.x, landing.z, next)).toBe(true);
+  }
+});
+
+it('finds a sidewalk from the asphalt behind the south terminal island and keeps a committed bank past a stopped car', () => {
+  const nav = new Navigation(shibuya), urban = nav.urban!, people = new AgentData(1);
+  const x = -13, z = 25, radius = 0.28;
+  people.current.x[0] = people.next.x[0] = x; people.current.z[0] = people.next.z[0] = z;
+  people.scale[0] = 1.06;
+  const traffic = new VehicleTraffic(42, people, shibuya.vehicleLanes!);
+  for (let step = 0; step < 900; step++) traffic.step(FIXED_DT, { eastWest: 'red', northSouth: 'red' });
+  const blocked = (sx: number, sz: number, tx: number, tz: number) => traffic.blocksWalker(0, sx, sz, tx, tz);
+  const exits = new CrossingExits(nav, new SpatialGrid(shibuya.bounds, 1), blocked);
+  const surface = new PolygonRegion(shibuya.scramble!.detourSurface!);
+  expect(urban.occupiesCrossing(x, z, radius)).toBe(true);
+  expect(urban.needsDetourClearance(x, z, radius)).toBe(true);
+  const committed = { x: -26.2, z: 19.8 };
+  // From the eastern tip of the island the direct line to this bank clips a bumper.
+  expect(surface.lineInside(0.625, 22.375, committed.x, committed.z, radius)).toBe(true);
+  expect(blocked(0.625, 22.375, committed.x, committed.z)).toBe(true);
+
+  for (const landing of [{ x: 0, z: 0 }, committed]) {
+    const next = { x: 0, z: 0 };
+    let px = x, pz = z;
+    const found = landing === committed
+      ? exits.waypoint(px, pz, radius, landing.x, landing.z, next, true)
+      : exits.choose(px, pz, radius, landing, next, undefined, true);
+    expect(found).toBe(true);
+    expect(surface.lineInside(px, pz, landing.x, landing.z, radius)).toBe(false);
+    for (let leg = 0; leg < 12; leg++) {
+      expect(surface.lineInside(px, pz, next.x, next.z, radius)).toBe(true);
+      expect(blocked(px, pz, next.x, next.z)).toBe(false);
+      expect(Math.hypot(next.x - px, next.z - pz)).toBeGreaterThan(0.05);
+      px = next.x; pz = next.z;
+      if (urban.isSidewalk(px, pz, radius)) break;
+      expect(exits.waypoint(px, pz, radius, landing.x, landing.z, next, true)).toBe(true);
+    }
+    expect(urban.sidewalks.lineInside(px, pz, landing.x, landing.z, radius)).toBe(true);
   }
 });
 

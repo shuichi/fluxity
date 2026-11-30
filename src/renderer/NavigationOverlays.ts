@@ -73,7 +73,8 @@ function crossingWaypoints(points: Float32Array): Float32Array<ArrayBuffer> {
   for (let i = 0; i < points.length; i += 4) {
     const x = points[i], z = points[i + 1], tx = points[i + 2], tz = points[i + 3];
     link(quads, x, z, tx, tz, true);
-    node(quads, x, z, true); node(quads, tx, tz, true);
+    node(quads, x, z, true);
+    if (x !== tx || z !== tz) node(quads, tx, tz, true);
   }
   return Float32Array.from(quads);
 }

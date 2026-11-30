@@ -43,7 +43,8 @@ export class CrossingExits {
   private readonly intermediate = { x: 0, z: 0 };
   private search?: { parent: Int32Array; depth: Uint32Array; queue: Int32Array };
 
-  constructor(private readonly nav: Navigation, private readonly grid: SpatialGrid) {
+  constructor(private readonly nav: Navigation, private readonly grid: SpatialGrid,
+    private readonly blockedByVehicle?: (x: number, z: number, tx: number, tz: number) => boolean) {
     this.sidewalks = nav.scenario.urbanMap?.sidewalks.map(p => new PolygonRegion([p]));
     this.rings = nav.scenario.urbanMap?.sidewalks.flatMap(p => p.rings.map((r, i) => insetRing(r, i > 0))) ?? [];
     const geometry = nav.scramble!;
@@ -71,6 +72,10 @@ export class CrossingExits {
         this.landings.push({ x, z, sidewalk: this.sidewalkAt(x, z), cell: grid.cellAt(x, z) });
       }
     }
+  }
+
+  visible(x: number, z: number, tx: number, tz: number, radius: number, roadAccess?: boolean): boolean {
+    return this.nav.lineOfSight(x, z, tx, tz, radius, true, roadAccess) && !this.blockedByVehicle?.(x, z, tx, tz);
   }
 
   private sidewalkAt(x: number, z: number): number {
@@ -111,7 +116,7 @@ export class CrossingExits {
     const closest = this.candidates[nearest];
     if (closest && (requiredSide === undefined || this.sidewalkAt(closest.x, closest.z) === requiredSide)
       && this.nav.scramble!.isSidewalk(closest.x, closest.z, radius)
-      && this.nav.lineOfSight(x, z, closest.x, closest.z, radius, true, roadAccess)) {
+      && this.visible(x, z, closest.x, closest.z, radius, roadAccess)) {
       out.x = firstWaypoint.x = closest.x;
       out.z = firstWaypoint.z = closest.z;
       return true;
@@ -123,7 +128,7 @@ export class CrossingExits {
       if (requiredSide !== undefined && this.sidewalkAt(c.x, c.z) !== requiredSide) continue;
       if (!this.nav.scramble!.isSidewalk(c.x, c.z, radius)) continue;
       let distance = c.distance;
-      if (this.nav.lineOfSight(x, z, c.x, c.z, radius, true, roadAccess)) {
+      if (this.visible(x, z, c.x, c.z, radius, roadAccess)) {
         this.intermediate.x = c.x; this.intermediate.z = c.z;
       } else {
         if (!searched) { hasTree = this.exploreCrossing(x, z, radius, roadAccess); searched = true; }
@@ -149,7 +154,7 @@ export class CrossingExits {
       const shift = Math.hypot(landing.x - landingX, landing.z - landingZ);
       if (shift <= 0.2 || shift > 12) continue;
       const dx = landing.x - x, dz = landing.z - z, distance = Math.hypot(dx, dz);
-      if (!distance || !this.nav.lineOfSight(x, z, landing.x, landing.z, radius, true, roadAccess)) continue;
+      if (!distance || !this.visible(x, z, landing.x, landing.z, radius, roadAccess)) continue;
       let samples = 0, occupants = 0, peak = 0;
       // Include the first stride on the sidewalk as well as the way to the curb.
       for (let d = 0.65; d <= distance + 1.2; d += 0.75) {
@@ -179,7 +184,7 @@ export class CrossingExits {
       const px = x + this.curb.x * travel, pz = z + this.curb.z * travel;
       // A failed attempt at this same patch of sidewalk should reopen the other landing choices.
       if (Math.hypot(px - landingX, pz - landingZ) > 0.05 && polygon.contains(px, pz, radius)
-        && this.nav.lineOfSight(x, z, px, pz, radius, true, roadAccess)) {
+        && this.visible(x, z, px, pz, radius, roadAccess)) {
         out.x = px; out.z = pz;
         return true;
       }
@@ -193,7 +198,7 @@ export class CrossingExits {
       const approach = Math.min(distance, 1.6) / Math.max(distance, 0.001);
       const ahead = this.grid.cellAt(x + dx * approach, z + dz * approach);
       const score = distance + shift * 0.15 + this.grid.counts[landing.cell] * 0.75 + this.grid.counts[ahead] * 0.4;
-      if (score < best && this.nav.lineOfSight(x, z, landing.x, landing.z, radius, true, roadAccess)
+      if (score < best && this.visible(x, z, landing.x, landing.z, radius, roadAccess)
         && (!this.nav.urban || this.nav.urban.sidewalks.lineInside(landingX, landingZ, landing.x, landing.z, radius))) {
         best = score; chosen = landing;
       }
@@ -206,7 +211,7 @@ export class CrossingExits {
   /** Avoidance may push someone around a corner of the painted surface. Find a
    * visible point on the route around that corner, retaining their chosen exit. */
   waypoint(x: number, z: number, radius: number, landingX: number, landingZ: number, out: Point2, roadAccess?: boolean): boolean {
-    if (this.nav.lineOfSight(x, z, landingX, landingZ, radius, true, roadAccess)) {
+    if (this.visible(x, z, landingX, landingZ, radius, roadAccess)) {
       out.x = landingX; out.z = landingZ; return true;
     }
     return this.exploreCrossing(x, z, radius, roadAccess) && Number.isFinite(this.routeToLanding(x, z, radius, landingX, landingZ, out, roadAccess));
@@ -227,28 +232,49 @@ export class CrossingExits {
 
   /** Build one road-only search tree, shared by every landing considered in this decision. */
   private exploreCrossing(x: number, z: number, radius: number, roadAccess?: boolean): boolean {
-    const nav = this.nav, start = nav.nearestVisibleCell(x, z, radius, roadAccess);
-    if (start < 0) return false;
-    const size = nav.walkable.length;
+    const nav = this.nav, size = nav.walkable.length;
     this.search ??= { parent: new Int32Array(size), depth: new Uint32Array(size), queue: new Int32Array(size) };
     const { queue, parent, depth } = this.search;
-    parent.fill(-1); parent[start] = start; depth[start] = 0; queue[0] = start;
     const { minX, minZ } = nav.scenario.bounds;
-    let tail = 1;
+    parent.fill(-1);
+    let tail = 0;
+    if (roadAccess && nav.urban) {
+      // A body behind the traffic island may have no view of any ordinary
+      // navigation cell. Start the search on the asphalt at its actual position.
+      const start = nav.cellAt(x, z), cx = start % nav.columns, cz = Math.floor(start / nav.columns);
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        const col = cx + dx, row = cz + dz;
+        if (col < 0 || row < 0 || col >= nav.columns || row >= nav.rows) continue;
+        const px = minX + (col + 0.5) * nav.cellSize, pz = minZ + (row + 0.5) * nav.cellSize;
+        if (nav.urban.isSidewalk(px, pz, radius) || !this.visible(x, z, px, pz, radius, true)) continue;
+        const cell = row * nav.columns + col;
+        parent[cell] = cell; depth[cell] = 0; queue[tail++] = cell;
+      }
+    } else {
+      const start = nav.nearestVisibleCell(x, z, radius, roadAccess);
+      if (start >= 0) {
+        parent[start] = start; depth[start] = 0; queue[tail++] = start;
+      }
+    }
     for (let head = 0; head < tail; head++) {
-      const cell = queue[head];
+      const cell = queue[head], cx = cell % nav.columns, cz = Math.floor(cell / nav.columns);
+      const px = minX + (cx + 0.5) * nav.cellSize, pz = minZ + (cz + 0.5) * nav.cellSize;
       for (const [dx, dz] of CARDINAL) {
-        const next = nav.cardinalNeighbor(cell, dx, dz);
-        if (next < 0 || parent[next] >= 0) continue;
-        const nx = minX + (next % nav.columns + 0.5) * nav.cellSize;
-        const nz = minZ + (Math.floor(next / nav.columns) + 0.5) * nav.cellSize;
-        // A detour may turn at a zebra junction, but may not lead across a
-        // third sidewalk and start another crossing during red.
+        const col = cx + dx, row = cz + dz;
+        if (col < 0 || row < 0 || col >= nav.columns || row >= nav.rows) continue;
+        const next = row * nav.columns + col;
+        if (parent[next] >= 0) continue;
+        const nx = px + dx * nav.cellSize, nz = pz + dz * nav.cellSize;
+        // Permit a turn on authorized asphalt, without traversing a third
+        // sidewalk and beginning another crossing during the red phase.
         if (nav.scramble!.isSidewalk(nx, nz, radius)) continue;
+        if (roadAccess && nav.urban) {
+          if (!this.visible(px, pz, nx, nz, radius, true)) continue;
+        } else if (nav.cardinalNeighbor(cell, dx, dz) < 0 || this.blockedByVehicle?.(px, pz, nx, nz)) continue;
         parent[next] = cell; depth[next] = depth[cell] + 1; queue[tail++] = next;
       }
     }
-    return true;
+    return tail > 0;
   }
 
   private routeToLanding(x: number, z: number, radius: number, landingX: number, landingZ: number, out: Point2, roadAccess?: boolean): number {
@@ -263,7 +289,7 @@ export class CrossingExits {
         if (parent[cell] < 0) continue;
         const px = minX + (nx + 0.5) * nav.cellSize, pz = minZ + (nz + 0.5) * nav.cellSize;
         const cost = depth[cell] * nav.cellSize + Math.hypot(landingX - px, landingZ - pz);
-        if (cost < best && nav.lineOfSight(px, pz, landingX, landingZ, radius, true, roadAccess)) {
+        if (cost < best && this.visible(px, pz, landingX, landingZ, radius, roadAccess)) {
           best = cost; approach = cell;
         }
       }
@@ -272,7 +298,7 @@ export class CrossingExits {
     for (let cell = approach; ; cell = parent[cell]) {
       const px = minX + (cell % nav.columns + 0.5) * nav.cellSize;
       const pz = minZ + (Math.floor(cell / nav.columns) + 0.5) * nav.cellSize;
-      if (nav.lineOfSight(x, z, px, pz, radius, true, roadAccess)) {
+      if (this.visible(x, z, px, pz, radius, roadAccess)) {
         out.x = px; out.z = pz;
         return Math.hypot(px - x, pz - z) + best - depth[cell] * nav.cellSize;
       }

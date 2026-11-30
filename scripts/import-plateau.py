@@ -649,7 +649,7 @@ def write_json(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, separators=(',', ':')) + '\n')
 
 
-def crossing_maneuvers(marks, map_data):
+def crossing_maneuvers(marks, map_data, road_markings):
     """A local motion surface. Only surveyed carriageway may extend the painted sides."""
     if not marks:
         return []
@@ -659,7 +659,9 @@ def crossing_maneuvers(marks, map_data):
     widened = union([crossing_polygon({**mark, 'width': mark['width'] + 2 * 0.8}) for mark in marks])
     # Include nearby portions of both banks so a radius sweep across the seam
     # can land fully on the sidewalk. No new sidewalk is introduced.
-    return json_polygons(clean(union([widened.intersection(road), walkable]).intersection(widened.buffer(5))))
+    surface = union([widened.intersection(road), walkable]).intersection(widened.buffer(5))
+    islands = union([Polygon(feature['points']) for feature in road_markings['surfaces'] if feature['kind'] == 'island'])
+    return json_polygons(clean(surface.difference(islands)))
 
 
 def main():
@@ -675,6 +677,8 @@ def main():
     args.cache_dir.mkdir(parents=True, exist_ok=True)
     sources = load_sources(args.cache_dir, args.download)
     layout = json.loads(args.layout.read_text()) if args.layout.exists() else {}
+    markings_path = ROOT / 'data/shibuya/road-markings.json'
+    road_markings = json.loads(markings_path.read_text())
     previous_path = args.output_dir / 'manifest.json'
     if not previous_path.exists():
         # A clean output directory still verifies against the repository's
@@ -736,7 +740,7 @@ def main():
             'mesh': {'vertices': 'data/shibuya/vertices.bin', 'indices': 'data/shibuya/indices.bin',
                      'vertexCount': len(mesh.vertices) // 10, 'indexCount': len(mesh.indices)},
             'statistics': statistics}
-    data['crossingManeuvers'] = crossing_maneuvers(layout.get('crosswalks', []), data)
+    data['crossingManeuvers'] = crossing_maneuvers(layout.get('crosswalks', []), data, road_markings)
     assert walkable.difference(SIMULATION).area < 1e-6
     assert walkable.intersection(footprints).area < 1e-6
     assert walkable.is_valid and sidewalks.is_valid and road.is_valid
@@ -772,7 +776,8 @@ def main():
                            'Source photo UVs retained, V flipped to top-left image coordinates',
                            'Distance-prioritized photo resizing and padded 2048px JPEG atlases',
                            'Semantic road polygons unioned; untextured surfaces retain material colors',
-                           'Pedestrian calibration and crossing overlays from layout.json'],
+                           'Pedestrian calibration and crossing overlays from layout.json',
+                           'Marked traffic islands excluded from crossing passing margins'],
             'limitations': ['Single ground floor; not a surveyed present-day reconstruction',
                             'Edition year is not geometry acquisition year',
                             'Source sidewalk polygons include planting; curated blockedAreas may refine them',
@@ -786,6 +791,7 @@ def main():
             'layout': {'file': str(args.layout.relative_to(ROOT)) if args.layout.is_relative_to(ROOT) else args.layout.name,
                        'sha256': digest(args.layout) if args.layout.exists() else None,
                        'referenceSources': layout.get('calibrationSources', layout.get('referenceSources', []))},
+            'roadMarkings': {'file': str(markings_path.relative_to(ROOT)), 'sha256': digest(markings_path)},
             'sources': [{k: v for k, v in source.items() if k != 'path'} for source in sources],
             'mesh': {'vertexStrideBytes': 40, 'vertexLayout': 'float32 position3,normal3,color3,material1',
                      'indexFormat': 'uint32', 'byteOrder': 'little',

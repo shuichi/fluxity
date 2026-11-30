@@ -29,15 +29,21 @@ class ConversionTests(unittest.TestCase):
         root = Path(__file__).resolve().parent.parent
         layout = json.loads((root / 'data/shibuya/layout.json').read_text())
         data = json.loads((root / 'src/scenarios/data/shibuya-map.json').read_text())
-        actual = plateau.crossing_maneuvers(layout['crosswalks'], data)
+        markings = json.loads((root / 'data/shibuya/road-markings.json').read_text())
+        actual = plateau.crossing_maneuvers(layout['crosswalks'], data, markings)
         self.assertEqual(actual, data['crossingManeuvers'])
+        surface = plateau.from_json(actual)
+        for feature in markings['surfaces']:
+            if feature['kind'] == 'island':
+                # Polygons are stored to 0.1 mm. Their interiors must remain disjoint.
+                self.assertTrue(surface.disjoint(Polygon(feature['points']).buffer(-0.0001)))
 
     def test_crossing_margin_stops_at_missing_carriageway(self):
         mark = {'from': {'x': 0, 'z': 0}, 'to': {'x': 10, 'z': 0}, 'width': 2}
         paint = plateau.crossing_polygon(mark)
         road = plateau.box(0, -3, 10, 3).difference(plateau.box(2, 1, 4, 2))
         data = {'walkable': plateau.json_polygons(paint), 'roads': plateau.json_polygons(road)}
-        surface = plateau.from_json(plateau.crossing_maneuvers([mark], data))
+        surface = plateau.from_json(plateau.crossing_maneuvers([mark], data, {'surfaces': []}))
         self.assertTrue(surface.covers(plateau.Point(5, 1.75)))
         self.assertFalse(surface.covers(plateau.Point(5, 1.81)))
         self.assertFalse(surface.covers(plateau.Point(3, 1.2)))

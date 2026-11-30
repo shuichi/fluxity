@@ -178,7 +178,7 @@ export interface InfluenceMap extends GridLayout {
 }
 export interface OverlayData {
   waypoints?: WaypointNetwork;
-  /** First and second waypoints (x1, z1, x2, z2) of each active outside crossing route. */
+  /** A detour's waypoint pair or the current leg toward a sidewalk (x1, z1, x2, z2). */
   crossingWaypoints?: Float32Array;
   influence?: InfluenceMap;
   grid?: GridLayout;

@@ -181,5 +181,8 @@ describe('world-space navigation overlays', () => {
     expect(writeBuffer).toHaveBeenCalledTimes(2);
     expect(overlays.draw(pass, { waypoints, crossingWaypoints: new Float32Array(0) })).toEqual({ drawCalls: 1, triangles: 2 });
     expect(writeBuffer).toHaveBeenCalledTimes(2);
+    // Identical endpoints mark a temporary stop before the next safe leg opens.
+    expect(overlays.draw(pass, { crossingWaypoints: new Float32Array([1, 2, 1, 2]) }))
+      .toEqual({ drawCalls: 1, triangles: 2 });
   });
 });

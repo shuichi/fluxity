@@ -147,9 +147,12 @@ it.each([
 
 it('keeps all five carriageway margins out of the trip graph and clips the full body on both edges', () => {
   const nav = new Navigation(shibuya), urban = nav.urban!, radius = 0.265;
-  for (const crossing of shibuya.scramble!.crosswalks) {
+  for (const [index, crossing] of shibuya.scramble!.crosswalks.entries()) {
     const dx = crossing.to.x - crossing.from.x, dz = crossing.to.z - crossing.from.z;
-    const distance = Math.hypot(dx, dz), centerX = crossing.from.x + dx / 2, centerZ = crossing.from.z + dz / 2;
+    const distance = Math.hypot(dx, dz);
+    // Sample the full south margin east of the terminal island.
+    const along = index === 1 ? 0.7 : 0.5;
+    const centerX = crossing.from.x + dx * along, centerZ = crossing.from.z + dz * along;
     for (const sign of [-1, 1]) {
       const nx = sign * dz / distance, nz = -sign * dx / distance;
       const at = (outside: number) => ({
@@ -165,6 +168,19 @@ it('keeps all five carriageway margins out of the trip graph and clips the full 
       expect(outside + radius).toBeCloseTo(0.8, 3);
     }
   }
+});
+
+it('keeps the body clear of the south terminal island where it narrows the passing margin', () => {
+  const urban = new Navigation(shibuya).urban!, radius = 0.265;
+  const start = { x: -4.402, z: 21.876 }, edge = { x: -4.496, z: 22.671 }, result = { ...start };
+  // The center fits in front of the island, but the outer shoulder would overlap its nose.
+  expect(urban.crossingLine(start.x, start.z, edge.x, edge.z, 0)).toBe(true);
+  expect(urban.crossingLine(start.x, start.z, edge.x, edge.z, radius)).toBe(false);
+  expect(urban.canPassOnCrossing(-4.5, 23.4, 0)).toBe(false);
+  urban.constrain(start.x, start.z, -4.5, 23.4, radius, false, result, true);
+  expect(result.z).toBeGreaterThan(start.z);
+  expect(result.z).toBeLessThan(edge.z);
+  expect(urban.crossingLine(start.x, start.z, result.x, result.z, radius)).toBe(true);
 });
 
 it('approaches the diagonal on the forecourt sidewalk without stepping onto the adjacent south zebra', () => {

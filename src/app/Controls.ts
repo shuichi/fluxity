@@ -6,7 +6,7 @@ import { pedestrianLamp } from '../renderer/TrafficLights';
 const signalGroups = { pedestrian: 'Pedestrians', eastWest: 'Cars E–W', northSouth: 'Cars N–S' } as const;
 const signalColors = { red: 'Red', green: 'Green', flashingGreen: 'Flashing green', yellow: 'Yellow' } as const;
 const overlayChoices = [
-  { key: 'waypoints', name: 'Waypoints', hint: 'Cyan forecourt network · Orange active crossing detours' },
+  { key: 'waypoints', name: 'Waypoints', hint: 'Cyan forecourt network · Orange crossing detours and paths to the sidewalk' },
   { key: 'influence', name: 'Influence map', hint: 'Shibuya-wide · density and flow' },
   { key: 'grid', name: 'Uniform grid', hint: 'Neighbor search · 2.4 m cells' },
 ] as const;

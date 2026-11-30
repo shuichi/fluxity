@@ -137,12 +137,15 @@ it('reaches the far curb when cars queue before or after the north crossing deto
       const outside = x * uz - z * ux - mark.width / 2;
       if (!onSidewalk(sim)) maxOutside = Math.max(maxOutside, outside);
       if (sim.crossingWaypoints().length) selected = true;
-      else if (selected && outside > 0.5) lostPlanOutside = true;
+      else if (selected && !onSidewalk(sim) && outside > 0.5) lostPlanOutside = true;
       landed = x * ux + z * uz > length / 2 && onSidewalk(sim);
     }
     if (traffic === 'empty') expect(maxOutside).toBeGreaterThan(1);
     if (traffic === 'queued') expect(selected).toBe(false);
-    if (traffic === 'arriving') expect(lostPlanOutside).toBe(true);
+    if (traffic === 'arriving') {
+      expect(selected).toBe(true);
+      expect(lostPlanOutside).toBe(false);
+    }
     expect(landed).toBe(true);
   }
 });

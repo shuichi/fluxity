@@ -14,8 +14,6 @@ interface Route {
   outside: boolean; returning: boolean;
 }
 
-const RETURN_STEPS = [[0.8, 0.45], [0.8, 0], [0.8, -0.45], [0.2, 0.8], [0.2, -0.8], [0, 0.8], [0, -0.8]] as const;
-
 function interpolate(from: number, to: number, fraction: number): number {
   return from + (to - from) * fraction * fraction * (3 - 2 * fraction);
 }
@@ -58,7 +56,7 @@ export class CrossingDetours {
 
   reset(id: number): void {
     const route = this.routes[id];
-    if (route?.outside && !route.returning) this.onOutsideRoute(id);
+    if (route?.outside) this.onOutsideRoute(id);
     this.routes[id] = undefined;
     this.reviewAt[id] = this.reviewRevision[id] = this.reviewedUrgent[id] = 0;
   }
@@ -76,33 +74,15 @@ export class CrossingDetours {
 
   usingOutsideRoute(id: number): boolean { return this.routes[id]?.outside ?? false; }
 
-  /** Remove the abandoned waypoints but retain road access until the
-   * pedestrian's whole body is back inside the paint. */
-  returnToPaint(id: number): void {
+  /** Mark the safe stopping point until clearance supplies the next route leg. */
+  requestReturn(id: number, x: number, z: number): void {
     const route = this.routes[id];
     if (!route?.outside || route.returning) return;
     route.returning = true;
-    this.onOutsideRoute(id);
+    this.onOutsideRoute(id, new Float32Array([x, z, x, z]));
   }
 
-  private guideReturn(id: number, route: Route, sign: number, across: number, x: number, z: number,
-    radius: number, direction: Point2): boolean {
-    if (this.geometry.isWalkable(x, z, radius)) {
-      this.reset(id); return false;
-    }
-    const inward = Math.sign(route.track - across);
-    // Step back toward the stripe, skirting a stopped bumper if it blocks the direct return.
-    for (const [side, ahead] of RETURN_STEPS) {
-      const dx = inward * side * this.uz + sign * ahead * this.ux;
-      const dz = -inward * side * this.ux + sign * ahead * this.uz;
-      if (!this.geometry.detourLine(x, z, x + dx, z + dz, radius)
-        || this.vehicles?.blocksWalker(id, x, z, x + dx, z + dz)) continue;
-      const length = Math.hypot(dx, dz);
-      if (length > 0) { direction.x = dx / length; direction.z = dz / length; return true; }
-    }
-    direction.x = direction.z = 0;
-    return true;
-  }
+  needsReturn(id: number): boolean { return !!this.routes[id]?.returning; }
 
   private cost(id: number, route: Route, sign: number, radius: number, roadPenalty = 0.12) {
     const samples = Math.ceil((route.end - route.start) / 1.6);
@@ -249,17 +229,16 @@ export class CrossingDetours {
     const lookahead = 1.8;
     const aimProgress = route.landing ? Math.min(progress + lookahead, route.end) : progress + lookahead;
     const aimAcross = offsetAt(route, aimProgress), aimAlong = sign > 0 ? aimProgress : this.length - aimProgress;
-    let aimX = this.from.x + aimAlong * this.ux + aimAcross * this.uz;
-    let aimZ = this.from.z + aimAlong * this.uz - aimAcross * this.ux;
-    if (route.outside && !route.returning && this.vehicles?.blocksWalker(id, x, z, aimX, aimZ)) this.returnToPaint(id);
-    if (route.returning) return this.guideReturn(id, route, sign, across, x, z, radius, direction);
+    const aimX = this.from.x + aimAlong * this.ux + aimAcross * this.uz;
+    const aimZ = this.from.z + aimAlong * this.uz - aimAcross * this.ux;
+    if (route.outside && !route.returning && this.vehicles?.blocksWalker(id, x, z, aimX, aimZ)) this.requestReturn(id, x, z);
+    if (route.returning) return false;
     if (!this.geometry.detourLine(x, z, aimX, aimZ, radius)) {
-      // A neighbor may push the walker against the edge of the authorized surface.
-      const inward = Math.sign(route.track - across);
-      if (!inward || this.geometry.isWalkable(x, z, radius)) {
-        this.reset(id); return false;
-      }
-      aimX = x + inward * this.uz; aimZ = z - inward * this.ux;
+      // Hand a blocked, off-stripe trip to the road search. The shortest
+      // safe first leg may temporarily lead away from the painted stripe.
+      if (route.outside) this.requestReturn(id, x, z);
+      else this.reset(id);
+      return false;
     }
     const distance = Math.hypot(aimX - x, aimZ - z);
     direction.x = distance ? (aimX - x) / distance : 0; direction.z = distance ? (aimZ - z) / distance : 0;
