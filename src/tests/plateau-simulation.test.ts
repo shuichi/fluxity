@@ -12,8 +12,9 @@ function invalidPositions(simulation: Simulation): number {
   let invalid = 0;
   for (let i = 0; i < a.count; i++) {
     const x = a.current.x[i], z = a.current.z[i];
-    if (!simulation.navigation.isFree(x, z, a.radius[i]) && !simulation.isInPortalLane(i) &&
-      !simulation.navigation.urban!.canPassOnCrossing(x, z, a.radius[i])) invalid++;
+    const urban = simulation.navigation.urban!;
+    if (!simulation.navigation.isFree(x, z, a.radius[i]) && !simulation.isInPortalLane(i)
+      && !urban.canPassOnCrossing(x, z, a.radius[i]) && !urban.needsDetourClearance(x, z, a.radius[i])) invalid++;
     if (!Number.isFinite(a.current.x[i] + a.current.z[i] + a.current.heading[i])) invalid++;
     let cap = a.preferredSpeed[i] * 1.12;
     const activities = simulation.activities, role = activities?.role[i];

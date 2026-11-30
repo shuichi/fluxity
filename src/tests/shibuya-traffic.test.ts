@@ -104,6 +104,35 @@ function onSidewalk(sim: Simulation): boolean {
   return sim.navigation.urban!.isSidewalk(a.current.x[0], a.current.z[0], a.radius[0] + 0.015);
 }
 
+it.each([-1, 1])('holds cars until a pedestrian clears side %i of the diagonal detour', side => {
+  const sim = new Simulation({ ...DEFAULT_CONFIG, count: 1, crowdPreset: 'none', signalMode: 'pedestrian', walkingSpeed: 0 });
+  const mark = shibuya.scramble!.crosswalks.find(c => c.centralDetourWidth)!;
+  const dx = mark.to.x - mark.from.x, dz = mark.to.z - mark.from.z;
+  const offset = side * (mark.width / 2 + 2) / Math.hypot(dx, dz);
+  const a = sim.agents;
+  a.current.x[0] = mark.from.x + dx / 2 + offset * dz;
+  a.current.z[0] = mark.from.z + dz / 2 - offset * dx;
+  a.current.vx[0] = a.current.vz[0] = 0;
+  const urban = sim.navigation.urban!, radius = a.radius[0] + 0.015;
+  expect(urban.needsDetourClearance(a.current.x[0], a.current.z[0], radius)).toBe(true);
+  const step = observeTraffic(sim);
+  sim.updateSettings({ signalMode: 'eastWest' });
+  expect(sim.signal!.pedestrian).toBe('flashingGreen');
+  // Outlast both the pedestrian warning and minimum all-red time, well outside the ordinary 0.8 m margin.
+  for (let tick = 0; tick < 16 / FIXED_DT; tick++) step();
+  expect(sim.signal).toMatchObject({ pedestrian: 'red', eastWest: 'red', northSouth: 'red', crossing: 1 });
+
+  sim.updateSettings({ walkingSpeed: 1.35 });
+  for (let tick = 0; tick < 60 / FIXED_DT && !onSidewalk(sim); tick++) {
+    step();
+    expect(sim.signal!.eastWest).toBe('red');
+  }
+  expect(onSidewalk(sim)).toBe(true);
+  expect(sim.signal!.crossing).toBe(0);
+  step();
+  expect(sim.signal!.eastWest).toBe('green');
+});
+
 it('checks continuous body clearance as a car steers around a bend toward a crossing pedestrian', () => {
   const lane = { axis: 'eastWest' as const, start: { x: 0, z: 0 }, via: [{ x: 25, z: 0 }, { x: 40, z: 10 }],
     end: { x: 63, z: 10 }, stop: 14, clear: 48 };

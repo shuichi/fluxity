@@ -7,7 +7,7 @@ const signalGroups = { pedestrian: 'Pedestrians', eastWest: 'Cars E–W', northS
 const signalColors = { red: 'Red', green: 'Green', flashingGreen: 'Flashing green', yellow: 'Yellow' } as const;
 const overlayChoices = [
   { key: 'waypoints', name: 'Waypoints', hint: 'Hachikō forecourt · nodes and links' },
-  { key: 'influence', name: 'Influence map', hint: 'Hachikō forecourt · density and flow' },
+  { key: 'influence', name: 'Influence map', hint: 'Shibuya-wide · density and flow' },
   { key: 'grid', name: 'Uniform grid', hint: 'Neighbor search · 2.4 m cells' },
 ] as const;
 

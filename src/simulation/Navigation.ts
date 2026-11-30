@@ -341,7 +341,8 @@ export class Navigation {
       const field = this.fields[targetId], bounds = this.scenario.bounds;
       const start = this.cellAt(x, z);
       let cell = this.visibleTripCell(x, z, start, field, radius, false, surface);
-      if (cell < 0 && !sidewalkOnly && !this.urban!.isWalkable(x, z, radius) && this.urban!.canPassOnCrossing(x, z, radius)) {
+      if (cell < 0 && !sidewalkOnly && !this.urban!.isWalkable(x, z, radius)
+        && (this.urban!.canPassOnCrossing(x, z, radius) || this.urban!.needsDetourClearance(x, z, radius))) {
         cell = this.visibleTripCell(x, z, start, field, radius, true);
         if (cell < 0) cell = this.nearestVisibleCell(x, z, radius);
       }

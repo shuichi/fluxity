@@ -54,6 +54,7 @@ describe('worker transfer ownership and clock', () => {
     const scope = globalThis as unknown as { onmessage(event: { data: WorkerInput }): void };
     const send = (data: WorkerInput): void => scope.onmessage({ data });
     const config = { ...DEFAULT_CONFIG, count: 256 };
+    const sampleWindowMs = 320;
     const all = { waypoints: true, influence: true, grid: true };
     send({ type: 'init', config, generation: 1, paused: true });
     send({ type: 'overlays', generation: 0, options: all });
@@ -62,32 +63,58 @@ describe('worker transfer ownership and clock', () => {
     expect(snapshots).toHaveLength(1);
     expect(layers).toHaveLength(1);
     expect(layers[0]).toMatchObject({ generation: 1, step: 0, data: { grid: { cellSize: 2.4 }, influence: { cellSize: 1.6 } } });
-    const { waypoints, influence } = layers[0].data;
+    const { grid, waypoints, influence } = layers[0].data;
     expect(waypoints!.nodes.length).toBeGreaterThan(1);
     expect(waypoints!.edges.length).toBeGreaterThan(0);
     expect(waypoints!.edges.every(([from, to]) => from < to && !!waypoints!.nodes[from] && !!waypoints!.nodes[to])).toBe(true);
+    expect(influence!.bounds).toEqual(grid!.bounds);
+    const { minX, maxX, minZ, maxZ } = grid!.bounds;
+    expect(influence!.columns).toBe(Math.ceil((maxX - minX) / influence!.cellSize));
+    expect(influence!.rows).toBe(Math.ceil((maxZ - minZ) / influence!.cellSize));
     expect(influence!.values).toHaveLength(influence!.columns * influence!.rows * 3);
     expect(influence!.values.every(value => value === 0)).toBe(true);
 
     send({ type: 'pause', paused: false });
-    vi.advanceTimersByTime(300);
+    vi.advanceTimersByTime(sampleWindowMs);
     // One crowd buffer now becomes available to publish the latest numerical step.
     send({ type: 'recycle', buffer: snapshots[0].buffer, generation: 1 });
     expect(layers).toHaveLength(2);
     expect(layers[1].step).toBe(snapshots.at(-1)!.step);
     expect(Object.keys(layers[1].data)).toEqual(['influence']);
-    expect(layers[1].data.influence!.values.some((value, i) => i % 3 === 0 && value > 0)).toBe(true);
+    const sample = layers[1].data.influence!;
+    // The northern half of Shibuya is entirely outside the Hachikō forecourt.
+    const northRows = Math.floor(-minZ / sample.cellSize);
+    const north = sample.values.subarray(0, northRows * sample.columns * 3);
+    expect(north.some((value, i) => i % 3 === 0 && value > 0)).toBe(true);
+    expect(north.some((value, i) => i % 3 !== 0 && value !== 0)).toBe(true);
     expect(influence!.values.every(value => value === 0)).toBe(true);
     send({ type: 'overlays', generation: 1, options: { grid: true, waypoints: false, influence: false } });
-    vi.advanceTimersByTime(350);
+    vi.advanceTimersByTime(sampleWindowMs);
     send({ type: 'recycle', buffer: snapshots[1].buffer, generation: 1 });
     expect(layers).toHaveLength(3);
     expect(Object.keys(layers[2].data)).toEqual(['grid']);
-
-    send({ type: 'init', config: { ...config, scenario: 'plaza' }, generation: 2, paused: true, overlays: all });
+    send({ type: 'pause', paused: true });
     send({ type: 'overlays', generation: 1, options: all });
-    expect(layers).toHaveLength(4);
-    expect(layers[3]).toMatchObject({ generation: 2, step: 0 });
-    expect(Object.keys(layers[3].data)).toEqual(['grid']);
+    const pausedSample = layers[3].data.influence!;
+    expect(pausedSample.values.some((value, i) => value !== sample.values[i])).toBe(true);
+    const pausedFrame = snapshots.at(-1)!;
+    expect(layers[3].step).toBe(pausedFrame.step);
+
+    // Replay the same elapsed time with all overlays disabled. Walking and traffic history must match.
+    send({ type: 'init', config, generation: 2, paused: false });
+    const replayStart = snapshots.at(-1)!;
+    vi.advanceTimersByTime(2 * sampleWindowMs);
+    send({ type: 'recycle', buffer: replayStart.buffer, generation: 2 });
+    const replayFrame = snapshots.at(-1)!;
+    expect(replayFrame.step).toBe(pausedFrame.step);
+    expect(new Uint8Array(replayFrame.buffer)).toEqual(new Uint8Array(pausedFrame.buffer));
+    send({ type: 'overlays', generation: 2, options: all });
+    expect(layers[4].data.influence!.values).toEqual(pausedSample.values);
+
+    send({ type: 'init', config: { ...config, scenario: 'plaza' }, generation: 3, paused: true, overlays: all });
+    send({ type: 'overlays', generation: 1, options: all });
+    expect(layers).toHaveLength(6);
+    expect(layers[5]).toMatchObject({ generation: 3, step: 0 });
+    expect(Object.keys(layers[5].data)).toEqual(['grid']);
   });
 });

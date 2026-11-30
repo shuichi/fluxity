@@ -16,24 +16,25 @@ export const OVERLAY_VERTEX_LAYOUT: GPUVertexBufferLayout = {
 // These glyph identifiers are also used by overlays.wgsl.
 const GRID = 0, FIELD_BORDER = 1, DENSITY = 2, EDGE = 3, NODE = 4;
 
-function gridQuad(grid: GridLayout, glyph: number, width: number, depth: number): number[] {
-  return [grid.bounds.minX, grid.bounds.minZ, width, 0, 0, depth,
-    glyph, width / grid.cellSize, depth / grid.cellSize, 0];
+function gridQuad(grid: GridLayout, glyph: number): number[] {
+  const { minX, maxX, minZ, maxZ } = grid.bounds;
+  const width = maxX - minX, depth = maxZ - minZ;
+  return [minX, minZ, width, 0, 0, depth, glyph, width / grid.cellSize, depth / grid.cellSize, 0];
 }
 
 function uniformGrid(grid: GridLayout): Float32Array<ArrayBuffer> {
-  const { minX, maxX, minZ, maxZ } = grid.bounds;
-  return Float32Array.from(gridQuad(grid, GRID, maxX - minX, maxZ - minZ));
+  return Float32Array.from(gridQuad(grid, GRID));
 }
 
 function influenceMap(field: InfluenceMap): Float32Array<ArrayBuffer> {
   const { rows, columns, cellSize, bounds, values } = field;
-  const quads = gridQuad(field, FIELD_BORDER, columns * cellSize, rows * cellSize);
+  const quads = gridQuad(field, FIELD_BORDER);
   for (let row = 0; row < rows; row++) for (let col = 0; col < columns; col++) {
     const index = (row * columns + col) * 3;
     if (values[index] <= 0) continue;
-    quads.push(bounds.minX + col * cellSize, bounds.minZ + row * cellSize,
-      cellSize, 0, 0, cellSize, DENSITY, values[index], values[index + 1], values[index + 2]);
+    const x = bounds.minX + col * cellSize, z = bounds.minZ + row * cellSize;
+    quads.push(x, z, Math.min(cellSize, bounds.maxX - x), 0, 0, Math.min(cellSize, bounds.maxZ - z),
+      DENSITY, values[index], values[index + 1], values[index + 2]);
   }
   return Float32Array.from(quads);
 }

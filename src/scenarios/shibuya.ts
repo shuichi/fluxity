@@ -46,6 +46,11 @@ export function createShibuyaScenario(shopLayout: 'five' | 'expanded', streetLay
   if (streetLayout === 'all') selected.push(...extraStreets);
   return {
     ...legacyShibuya,
+    scramble: {
+      ...legacyShibuya.scramble!,
+      // The fifth marking runs diagonally across the middle of the intersection.
+      crosswalks: layout.crosswalks.map((mark, index) => index === 4 ? { ...mark, centralDetourWidth: 3 } : mark),
+    },
     roadMarkings: 'shibuya',
     forecourtRouting: true,
     vehicleLanes: SHIBUYA_VEHICLE_LANES,

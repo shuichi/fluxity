@@ -2,6 +2,7 @@ import { Random } from '../math/random';
 import type { Point2, Scenario } from '../types';
 import type { AgentData } from './AgentData';
 import { CrossingTraffic } from './CrossingTraffic';
+import { DiagonalDetours } from './DiagonalDetours';
 import type { Direction, Navigation } from './Navigation';
 
 type Marking = NonNullable<Scenario['scramble']>['crosswalks'][number];
@@ -13,6 +14,7 @@ interface GroupTrack { center: number; members: number }
 interface Crossing {
   markIndex: number; from: Point2; ux: number; uz: number; length: number; width: number; tracks: Track[];
   forward: number; reverse: number;
+  detours?: DiagonalDetours;
   forwardGroups: Map<number, GroupTrack>; reverseGroups: Map<number, GroupTrack>;
 }
 const APPROACH = 12; // Begin spreading across the mouth while still on the sidewalk.
@@ -45,7 +47,8 @@ export class CrosswalkFlow {
   /** Counts committed entries whose track changed because of measured traffic. */
   densityDiversions = 0;
 
-  constructor(private readonly nav: Navigation, count: number, private readonly seed: number, densityGuidance = false) {
+  constructor(private readonly nav: Navigation, count: number, private readonly seed: number,
+    private readonly densityGuidance = false, centralDetours = false) {
     this.midlines = new Int16Array(nav.walkable.length);
     this.nearby = new Uint8Array(nav.walkable.length);
     this.crossings = nav.scenario.scramble!.crosswalks.map((mark, i) => this.buildCrossing(mark, i)).filter(c => c !== undefined);
@@ -54,13 +57,18 @@ export class CrosswalkFlow {
     this.active = new Int16Array(count);
     this.selected = new Array(count);
     this.groups = new Int32Array(count).fill(-1);
-    if (densityGuidance && this.crossings.length) {
+    if ((densityGuidance || centralDetours) && this.crossings.length) {
       const ends = this.crossings.flatMap(c => [c.from, { x: c.from.x + c.ux * c.length, z: c.from.z + c.uz * c.length }]);
       const margin = APPROACH + Math.max(...this.crossings.map(c => c.width / 2));
       this.traffic = new CrossingTraffic({
         minX: Math.min(...ends.map(p => p.x)) - margin, maxX: Math.max(...ends.map(p => p.x)) + margin,
         minZ: Math.min(...ends.map(p => p.z)) - margin, maxZ: Math.max(...ends.map(p => p.z)) + margin,
       });
+      if (centralDetours && nav.urban) for (const crossing of this.crossings) {
+        const mark = nav.scenario.scramble!.crosswalks[crossing.markIndex];
+        if (mark.centralDetourWidth) crossing.detours = new DiagonalDetours(nav.urban, this.traffic,
+          mark.from, mark.to, mark.width, mark.centralDetourWidth, seed, count);
+      }
     }
     const { minX, minZ } = nav.scenario.bounds;
     for (let i = 0; i < this.crossings.length; i++) {
@@ -109,7 +117,7 @@ export class CrosswalkFlow {
   /** Refresh entry costs from the previous tick's read-only motion state, before choosing tracks. */
   updateTraffic(agents: AgentData, dt: number): void {
     const traffic = this.traffic;
-    if (!traffic || !traffic.update(agents, dt)) return;
+    if (!traffic || !traffic.update(agents, dt) || !this.densityGuidance) return;
     for (const c of this.crossings) {
       for (const track of c.tracks) {
         const x = c.from.x + c.uz * track.offset, z = c.from.z - c.ux * track.offset;
@@ -135,6 +143,11 @@ export class CrosswalkFlow {
 
   /** Metres along the marking's fixed lateral axis, independent of the trip direction. */
   trackOffset(id: number): number | undefined { return this.active[id] ? this.selected[id].offset : undefined; }
+
+  usingCentralDetour(id: number): boolean {
+    const route = this.active[id];
+    return !!route && !!this.crossings[Math.abs(route) - 1].detours?.usingOutsideRoute(id);
+  }
 
   /** The intended crossing before a walker joins the queue, including its travel direction. */
   plannedRoute(id: number, x: number, z: number, target: number): number {
@@ -190,6 +203,7 @@ export class CrosswalkFlow {
     const route = this.active[id];
     if (!route) return;
     const c = this.crossings[Math.abs(route) - 1];
+    c.detours?.reset(id);
     if (route > 0) c.forward--; else c.reverse--;
     const key = this.groups[id];
     if (key >= 0) {
@@ -225,11 +239,12 @@ export class CrosswalkFlow {
   }
 
   guide(id: number, generation: number, x: number, z: number, target: number, radius: number, out: Direction,
-    groupKey = -1, groupOffset = 0, queuedRoute = 0): boolean {
+    groupKey = -1, groupOffset = 0, queuedRoute = 0, allowDetour = false): boolean {
     const activeCrossing = this.active[id];
     const signedCrossing = queuedRoute || this.plannedRoute(id, x, z, target);
     if (!signedCrossing) return false;
     const crossing = this.crossings[Math.abs(signedCrossing) - 1], sign = Math.sign(signedCrossing);
+    if (!allowDetour) crossing.detours?.reset(id);
     const along = (x - crossing.from.x) * crossing.ux + (z - crossing.from.z) * crossing.uz;
     const positionAcross = (x - crossing.from.x) * crossing.uz - (z - crossing.from.z) * crossing.ux;
     // Keep the current trip direction when a different marking is still underfoot.
@@ -254,7 +269,7 @@ export class CrosswalkFlow {
       const tracks = crossing.tracks;
       const seedTrack = tracks[Math.min(tracks.length - 1, Math.floor(rank * tracks.length))];
       const assigned = groupKey >= 0 ? groups.get(groupKey) : undefined;
-      track = this.traffic && !assigned ? this.trafficTrack(crossing, seedTrack, sign, share, x, z, radius) : seedTrack;
+      track = this.densityGuidance && !assigned ? this.trafficTrack(crossing, seedTrack, sign, share, x, z, radius) : seedTrack;
       diverted = track !== seedTrack;
       if (groupKey >= 0) {
         center = assigned?.center ?? groupCenter(tracks, track.offset);
@@ -263,6 +278,8 @@ export class CrosswalkFlow {
       }
       if (!this.canApproach(crossing, track, sign, x, z, radius)) return false;
     }
+    if (allowDetour && activeCrossing && crossing.detours?.guide(id, generation, sign, along, positionAcross, track.offset,
+      x, z, radius, groupKey >= 0, out)) return true;
     const trackX = crossing.from.x + crossing.uz * track.offset, trackZ = crossing.from.z - crossing.ux * track.offset;
     // Merge gradually when arriving on a different track, maintaining forward progress.
     const lateralError = (x - trackX) * crossing.uz - (z - trackZ) * crossing.ux;

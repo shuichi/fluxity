@@ -22,7 +22,7 @@ let influenceRevision = 0;
 function publishOverlays(includeStatic: boolean): void {
   if (!simulation || !overlays) return;
   const forecourt = simulation.forecourt;
-  const traffic = overlays.influence ? forecourt?.traffic : undefined;
+  const traffic = overlays.influence ? simulation.influence : undefined;
   if (!includeStatic && (!traffic || traffic.revision === influenceRevision)) return;
   const data: OverlayData = {};
   if (includeStatic && overlays.grid) {

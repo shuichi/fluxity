@@ -5,7 +5,7 @@ const CELL = 1.6; // metres
 const SAMPLE_PERIOD = 0.25;
 const HALF_LIFE = 0.8;
 
-/** Time-smoothed people/m² and pedestrian momentum on the local crossing grid. */
+/** Time-smoothed people/m² and pedestrian flux on a fixed 1.6 m grid. */
 export class CrossingTraffic {
   private readonly columns: number;
   private readonly rows: number;

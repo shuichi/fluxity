@@ -145,8 +145,9 @@ describe('world-space navigation overlays', () => {
     expect(overlays.draw(pass, {})).toEqual({ drawCalls: 0, triangles: 0 });
     expect(overlays.draw(pass, { grid, influence, waypoints })).toEqual({ drawCalls: 3, triangles: 12 });
     const [fieldUpload, gridUpload] = writeBuffer.mock.calls.map(call => call[2]);
-    // Last field sample is centered on its full cell. The uniform grid ends at maxX.
-    expect([...fieldUpload.slice(10)]).toEqual([-1, 10, 2, 0, 0, 2, 2, 0.75, -0.25, 0.5]);
+    // Both the field outline and its last density cell end at the scenario boundary.
+    expect([...fieldUpload.slice(0, 6)]).toEqual([-3, 8, 3, 0, 0, 4]);
+    expect([...fieldUpload.slice(10)]).toEqual([-1, 10, 1, 0, 0, 2, 2, 0.75, -0.25, 0.5]);
     expect([...gridUpload]).toEqual([-3, 8, 3, 0, 0, 4, 0, 1.5, 2, 0]);
     expect(overlays.draw(pass, { grid, waypoints })).toEqual({ drawCalls: 2, triangles: 8 });
     expect(writeBuffer).toHaveBeenCalledTimes(3);

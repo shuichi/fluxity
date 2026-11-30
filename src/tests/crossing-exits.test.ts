@@ -11,6 +11,34 @@ function polygon(vertices: [number, number][]): Polygon2 {
   return { rings: [vertices.map(([x, z]) => ({ x, z }))] };
 }
 
+it('bounds both central detours by body radius and gives each shoulder a route back to a curb', () => {
+  const nav = new Navigation(shibuya), urban = nav.urban!, exits = new CrossingExits(nav, new SpatialGrid(shibuya.bounds, 1));
+  const mark = shibuya.scramble!.crosswalks.find(c => c.centralDetourWidth)!;
+  const dx = mark.to.x - mark.from.x, dz = mark.to.z - mark.from.z, length = Math.hypot(dx, dz);
+  const point = (fraction: number, offset: number) => ({
+    x: mark.from.x + fraction * dx + offset * dz / length,
+    z: mark.from.z + fraction * dz - offset * dx / length,
+  });
+  const radius = 0.3, landing = { x: 0, z: 0 }, next = { x: 0, z: 0 };
+  for (const sign of [-1, 1]) {
+    const painted = point(0.5, sign * 4.5), shoulder = point(0.5, sign * 7.8);
+    const edge = point(0.5, sign * 8.4), approach = point(0.24, sign * 7.8);
+    expect(urban.detourLine(painted.x, painted.z, shoulder.x, shoulder.z, radius)).toBe(true);
+    expect(urban.crossingLine(painted.x, painted.z, shoulder.x, shoulder.z, radius)).toBe(false);
+    expect(urban.detourLine(shoulder.x, shoulder.z, edge.x, edge.z, 0)).toBe(true);
+    expect(urban.detourLine(shoulder.x, shoulder.z, edge.x, edge.z, radius)).toBe(false);
+    expect(urban.detourLine(shoulder.x, shoulder.z, approach.x, approach.z, radius)).toBe(false);
+    urban.constrain(shoulder.x, shoulder.z, edge.x, edge.z, radius, false, next, false, true);
+    expect(Math.hypot(next.x - edge.x, next.z - edge.z)).toBeCloseTo(0.2, 2);
+    expect(urban.needsDetourClearance(shoulder.x, shoulder.z, radius)).toBe(true);
+    expect(urban.occupiesCrossing(shoulder.x, shoulder.z, radius)).toBe(true);
+    expect(exits.choose(shoulder.x, shoulder.z, radius, landing, next)).toBe(true);
+    expect(urban.isSidewalk(landing.x, landing.z, radius)).toBe(true);
+    expect(nav.lineOfSight(shoulder.x, shoulder.z, next.x, next.z, radius, true)).toBe(true);
+    expect(exits.waypoint(shoulder.x, shoulder.z, radius, landing.x, landing.z, next)).toBe(true);
+  }
+});
+
 it('finishes a stalled crossing in one stride when a shoulder is still over the curb', () => {
   const nav = new Navigation(shibuya), exits = new CrossingExits(nav, new SpatialGrid(shibuya.bounds, 1));
   const x = 19.2, z = 12.5, radius = 0.27;

@@ -5,6 +5,15 @@ import { PolygonRegion, UrbanGeometry } from '../simulation/UrbanGeometry';
 import { Simulation } from '../simulation/Simulation';
 import { shibuya } from '../scenarios/shibuya';
 
+it('rejects a central detour containing a traffic island even if its perimeter is on the road', () => {
+  const map = shibuya.urbanMap!, middle = { x: 4.5, z: 0.5 };
+  const roadIndex = map.roads.findIndex(p => new PolygonRegion([p]).contains(middle.x, middle.z));
+  expect(roadIndex).toBeGreaterThanOrEqual(0);
+  const island = [{ x: 4, z: 0 }, { x: 5, z: 0 }, { x: 5, z: 1 }, { x: 4, z: 1 }];
+  const roads = map.roads.map((p, i) => i === roadIndex ? { rings: [...p.rings, island] } : p);
+  expect(() => new UrbanGeometry({ ...shibuya, urbanMap: { ...map, roads } })).toThrow('mapped carriageway');
+});
+
 it('rejoins the trip field after avoidance carries part or all of a walker beyond a painted edge', () => {
   const nav = new Navigation(shibuya), urban = nav.urban!;
   // Positions and body clearances sampled from the 5,000-person seed 42 run.

@@ -104,7 +104,8 @@ export interface Scenario {
   /** Shared geometry for navigation, stop lines, zebra markings and signal fixtures. */
   scramble?: {
     roadHalfWidth: number;
-    crosswalks: { from: Point2; to: Point2; width: number }[];
+    /** Optional extra width on each side of the middle of the marked diagonal, in metres. */
+    crosswalks: { from: Point2; to: Point2; width: number; centralDetourWidth?: number }[];
     signalPositions: (Point2 & { direction?: Point2 })[];
   };
 }

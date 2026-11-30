@@ -20,6 +20,7 @@ import { EncounterState } from './EncounterState';
 import { SidewalkPassing } from './SidewalkPassing';
 import { SidewalkStallRecovery } from './SidewalkStallRecovery';
 import { CrossingClearance } from './CrossingClearance';
+import { CrossingTraffic } from './CrossingTraffic';
 import { CrosswalkFlow } from './CrosswalkFlow';
 import { ForecourtFlow } from './ForecourtFlow';
 import { ForecourtQueue } from './ForecourtQueue';
@@ -56,12 +57,14 @@ export class Simulation {
   readonly activities?: ShibuyaActivities;
   private readonly enhancedCrossing: boolean;
   private readonly encounterContext = {
-    reciprocal: true, speedLimit: 0, dt: FIXED_DT, stationary: undefined as Uint8Array | undefined,
+    reciprocal: false, centralDetour: false, speedLimit: 0, dt: FIXED_DT, stationary: undefined as Uint8Array | undefined,
   };
   private readonly traffic: TrafficSignal | undefined;
   private readonly vehicles?: VehicleTraffic;
   private readonly crossings?: CrossingClearance;
   private readonly crosswalkFlow?: CrosswalkFlow;
+  /** Shibuya-wide observations. Routing samples its own local grids. */
+  readonly influence?: CrossingTraffic;
   readonly forecourt?: ForecourtFlow;
   private readonly forecourtQueue?: ForecourtQueue;
   private readonly signalQueue?: SignalQueue;
@@ -104,6 +107,7 @@ export class Simulation {
     this.intentionalWait = new Uint8Array(count);
     this.random = new Random(config.seed); this.navigation = new Navigation(this.scenario);
     this.grid = new SpatialGrid(this.scenario.bounds, count);
+    if (this.scenario.id === 'shibuya') this.influence = new CrossingTraffic(this.scenario.bounds);
     if (this.navigation.urban) this.sidewalkPassing = new SidewalkPassing(this.navigation, this.grid, this.agents);
     this.attention = new PedestrianAttention(config.seed, this.agents, this.navigation, this.grid);
     this.encounters = new EncounterState(count, config.seed);
@@ -113,7 +117,7 @@ export class Simulation {
     if (this.traffic) this.crossings = new CrossingClearance(this.navigation, this.grid, count);
     if (this.scenario.scramble?.crosswalks.length) {
       this.crosswalkFlow = new CrosswalkFlow(this.navigation, count, config.seed,
-        this.enhancedCrossing && (config.densityGuidance ?? DEFAULT_CONFIG.densityGuidance));
+        this.enhancedCrossing && (config.densityGuidance ?? DEFAULT_CONFIG.densityGuidance), this.enhancedCrossing);
       this.signalQueue = new SignalQueue(this.agents, this.grid, this.navigation);
     }
     if (this.scenario.forecourtRouting && this.navigation.urban && this.crosswalkFlow) {
@@ -365,6 +369,7 @@ export class Simulation {
     const stallRecovery = this.stallRecovery;
     stallRecovery?.updateDispersalNeighborhood();
     if (activities && this.signal) activities.beginStep(dt, this.signal);
+    this.influence?.update(a, dt);
     this.crosswalkFlow?.updateTraffic(a, dt);
     this.forecourt?.update(dt);
     this.encounterContext.dt = dt;
@@ -427,7 +432,8 @@ export class Simulation {
       if (clearance || dispersing) this.crosswalkFlow?.reset(i);
       const followingTrack = !dispersing && !heldRoute && !staging && !clearance && this.crosswalkFlow?.guide(i, a.generation[i],
         read.x[i], read.z[i], a.targetId[i], radius, this.direction,
-        this.enhancedCrossing ? activities?.groupTrackKey[i] : undefined, activities?.groupSlot[i], queuedRoute || previousRoute);
+        this.enhancedCrossing ? activities?.groupTrackKey[i] : undefined, activities?.groupSlot[i], queuedRoute || previousRoute,
+        pedestrian === 'green' && onOrdinaryTrip);
       if (queuedRoute && followingTrack) queue!.reset(i);
       const returningToCrossing = queuedRoute && !followingTrack && queue!.approach(i, this.direction);
       if (heldRoute) {
@@ -492,8 +498,13 @@ export class Simulation {
       const speedLimit = Math.max(maxSpeed, Math.hypot(read.vx[i], read.vz[i]) - PEDESTRIAN_ACCELERATION * dt);
       this.encounterContext.speedLimit = speedLimit;
       const reciprocal = this.enhancedCrossing && followingTrack && !crossingClosed && freeToAct && !takingPhoto;
+      const centralDetour = clearRoad
+        ? !!this.navigation.urban?.needsDetourClearance(read.x[i], read.z[i], radius)
+        : !!followingTrack && !!this.crosswalkFlow?.usingCentralDetour(i);
+      this.encounterContext.reciprocal = !!reciprocal;
+      this.encounterContext.centralDetour = centralDetour;
       this.avoidance.compute(i, a, this.grid, this.direction, this.settings, this.velocity, speedScale, stayOnSidewalk,
-        holdingAtSignal ? this.holdingContext : reciprocal ? this.encounterContext : undefined);
+        holdingAtSignal ? this.holdingContext : (reciprocal || centralDetour) ? this.encounterContext : undefined);
       if (takingPhoto || (order === 'wait' && !this.avoidance.yieldingAtCurb)) {
         this.velocity.x = 0; this.velocity.z = 0;
       } else if (!holdingAtSignal && !this.avoidance.resolvedNextVelocity && !dispersing && !order && !clearRoad && !yielding && !steppingAside && !this.avoidance.yieldingAtCurb) {
@@ -530,7 +541,8 @@ export class Simulation {
         }
       }
       if (scramble) {
-        scramble.constrain(read.x[i], read.z[i], x, z, radius, stayOnSidewalk, this.projected, this.avoidance.allowCrossingMargin);
+        scramble.constrain(read.x[i], read.z[i], x, z, radius, stayOnSidewalk, this.projected,
+          this.avoidance.allowCrossingMargin, centralDetour);
         x = this.projected.x; z = this.projected.z;
       }
       if (this.doorways) {
