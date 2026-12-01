@@ -1,9 +1,12 @@
 import { Random } from '../math/random';
 import { VEHICLE_LENGTH, VEHICLE_SNAPSHOT_STRIDE, VEHICLE_WIDTH } from '../types';
-import type { TrafficAxis, VehicleSignal } from '../types';
-import type { AgentData } from './AgentData';
+import type { Scenario, TrafficAxis, VehicleSignal } from '../types';
+import { MAX_PERSON_SCALE, type AgentData } from './AgentData';
+import { crossingLength } from './ScrambleGeometry';
 import type { VehicleLane } from './VehicleLanes';
 import { VehiclePath } from './VehiclePath';
+
+type Crosswalk = NonNullable<Scenario['scramble']>['crosswalks'][number];
 
 const HALF_LENGTH = VEHICLE_LENGTH / 2;
 const HALF_WIDTH = VEHICLE_WIDTH / 2;
@@ -29,6 +32,7 @@ interface Car {
 
 class LaneTraffic {
   readonly path: VehiclePath;
+  readonly crossingEnds: number[];
   private readonly bounds: { minX: number; minZ: number; maxX: number; maxZ: number };
   readonly slots: Car[];
   /** Active cars in front-to-back order. Slots keep their IDs across publications. */
@@ -42,17 +46,36 @@ class LaneTraffic {
   private firstArrival = true;
   private lastSignal: VehicleSignal = 'red';
 
-  constructor(readonly lane: VehicleLane, count: number) {
+  constructor(readonly lane: VehicleLane, count: number, crossings: readonly Crosswalk[]) {
     this.path = new VehiclePath(lane);
     const points = [lane.start, ...(lane.via ?? []), lane.end];
     const pad = Math.hypot(HALF_LENGTH, HALF_WIDTH) + Math.max(...this.path.segments.map(s => s.turnAllowance));
     this.bounds = { minX: Math.min(...points.map(p => p.x)) - pad, maxX: Math.max(...points.map(p => p.x)) + pad,
       minZ: Math.min(...points.map(p => p.z)) - pad, maxZ: Math.max(...points.map(p => p.z)) + pad };
+    this.crossingEnds = crossings.map(mark => this.lastCrossingStation(mark));
     this.obstacleStarts = new Float64Array(count);
     this.obstacleEnds = new Float64Array(count);
     this.slots = Array.from({ length: SLOTS_PER_LANE }, () => ({
       distance: 0, speed: 0, cruise: 0, acceleration: 0, headway: 0, life: 0, active: false, entered: false, passOnYellow: false,
     }));
+  }
+
+  /** Last car-center station whose body can obstruct this marking. Project walking
+   * sweeps across its width; adjacent sweeps overlap even for the narrow end of a car. */
+  private lastCrossingStation(mark: Crosswalk): number {
+    const length = crossingLength(mark);
+    if (!length) return -Infinity;
+    const dx = mark.to.x - mark.from.x, dz = mark.to.z - mark.from.z;
+    const intervals = Math.ceil(mark.width);
+    let last = -Infinity;
+    for (let i = 0; i <= intervals; i++) {
+      const offset = mark.width * (i / intervals - 0.5) / length;
+      const ox = dz * offset, oz = -dx * offset;
+      if (this.projectSweep(mark.from.x + ox, mark.from.z + oz, mark.to.x + ox, mark.to.z + oz, MAX_PERSON_SCALE)) {
+        last = Math.max(last, this.exit);
+      }
+    }
+    return last;
   }
 
   /** Range of car-center arc lengths that could overlap the complete pedestrian sweep.
@@ -141,8 +164,12 @@ class LaneTraffic {
     this.spawnIn -= dt;
     if (this.spawnIn <= 0) this.spawn(random);
     let leader: Car | undefined;
+    let availableUntil = Infinity;
     for (const car of this.queue) {
       let hardGap = Math.max(0, this.pedestrianGap(car.distance) - 0.10);
+      // If pedestrians block the lane, reserve downstream standing room for
+      // each car ahead. An unobstructed platoon can enter at normal headway.
+      availableUntil = Math.min(car.distance + hardGap, availableUntil - VEHICLE_LENGTH - STANDSTILL_GAP);
       let target = car.cruise;
       if (leader) {
         const gap = Math.max(0, leader.distance - car.distance - VEHICLE_LENGTH - STANDSTILL_GAP);
@@ -150,7 +177,8 @@ class LaneTraffic {
         target = Math.min(target, gap / car.headway);
       }
       const stopGap = this.lane.stop - (car.distance + HALF_LENGTH);
-      const mayEnter = !crossTraffic && (signal === 'green' || signal === 'yellow' && car.passOnYellow && car.speed > 0);
+      const mayEnter = !crossTraffic && availableUntil >= this.lane.clear + HALF_LENGTH &&
+        (signal === 'green' || signal === 'yellow' && car.passOnYellow && car.speed > 0);
       if (!car.entered) {
         if (!mayEnter) hardGap = Math.min(hardGap, Math.max(0, stopGap));
         if (signal === 'yellow') target = Math.min(target, car.speed);
@@ -184,10 +212,27 @@ export class VehicleTraffic {
   private readonly lanes: LaneTraffic[];
   private readonly random: Random;
 
-  constructor(seed: number, private readonly agents: AgentData, lanes: readonly VehicleLane[]) {
-    this.lanes = lanes.map(lane => new LaneTraffic(lane, agents.count));
+  constructor(seed: number, private readonly agents: AgentData, lanes: readonly VehicleLane[], crossings: readonly Crosswalk[] = []) {
+    this.lanes = lanes.map(lane => new LaneTraffic(lane, agents.count, crossings));
     this.capacity = this.lanes.length * SLOTS_PER_LANE;
     this.random = new Random(seed ^ 0x4c414e45);
+  }
+
+  protectedCrossings(): number {
+    let mask = 0;
+    for (const lane of this.lanes) {
+      // The last committed car sets the markings this lane still has to pass.
+      let car: Car | undefined;
+      for (const queued of lane.queue) {
+        if (!queued.entered) break;
+        if (queued.distance - HALF_LENGTH < lane.lane.clear) car = queued;
+      }
+      if (!car) continue;
+      for (let i = 0; i < lane.crossingEnds.length; i++) {
+        if (car.distance <= lane.crossingEnds[i]) mask |= 1 << i;
+      }
+    }
+    return mask;
   }
 
   occupiesCrossing(axis: TrafficAxis): boolean {

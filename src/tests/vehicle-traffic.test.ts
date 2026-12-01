@@ -244,6 +244,42 @@ it('rejects a swept pedestrian crossing a stationary car and checks the sweep ag
   expect(localDistance(frame[0], frame[1])).toBeGreaterThan(obstacle + 4);
 });
 
+it('admits only as many cars as can stand beyond the exit when a pedestrian blocks the lane', () => {
+  const people = new AgentData(1), traffic = new VehicleTraffic(41, people, [east]);
+  const frame = new Float32Array(traffic.capacity * VEHICLE_SNAPSHOT_STRIDE);
+  people.scale[0] = 1;
+  const place = (distance: number, side = 0) => {
+    people.current.x[0] = people.next.x[0] = localX(distance, side);
+    people.current.z[0] = people.next.z[0] = localZ(distance, side);
+  };
+  const fronts = () => {
+    traffic.writeSnapshot(frame);
+    const bumpers: number[] = [];
+    for (let i = 0; i < frame.length; i += VEHICLE_SNAPSHOT_STRIDE) {
+      if (frame[i + 3]) bumpers.push(localDistance(frame[i], frame[i + 1]) + VEHICLE_LENGTH / 2);
+    }
+    return bumpers.sort((a, b) => b - a);
+  };
+  place(east.clear - 3);
+  for (let i = 0; i < 30 * 60; i++) traffic.step(FIXED_DT, signals('green'));
+  expect(fronts()[0]).toBeCloseTo(east.stop, 4);
+  // There is now room for exactly one complete car beyond the far crossing.
+  place(east.clear + VEHICLE_LENGTH + 2);
+  for (let i = 0; i < 30 * 30; i++) traffic.step(FIXED_DT, signals('green'));
+  const queued = fronts();
+  expect(queued[0] - VEHICLE_LENGTH).toBeGreaterThan(east.clear);
+  expect(queued[1]).toBeCloseTo(east.stop, 4);
+  expect(traffic.occupiesCrossing('eastWest')).toBe(false);
+  // Once the pedestrian leaves, following traffic can travel through as a platoon.
+  place(east.clear, 10);
+  let peak = 0;
+  for (let i = 0; i < 30 * 30; i++) {
+    traffic.step(FIXED_DT, signals('green'));
+    peak = Math.max(peak, fronts().filter(front => front > east.stop && front - VEHICLE_LENGTH < east.clear).length);
+  }
+  expect(peak).toBeGreaterThan(1);
+});
+
 it('protects the outstretched running heel at every LOD and scales its clearance with the person', () => {
   const traffic = new VehicleTraffic(9, new AgentData(0), [east]);
   traffic.step(FIXED_DT, signals('green'));

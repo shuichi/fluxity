@@ -189,7 +189,8 @@ it('checks continuous body clearance as a car steers around a bend toward a cros
   for (let tick = 0; tick < 700 && !resumed; tick++) {
     // Crossing repeatedly from side to side exercises the full sweep, including clear endpoints.
     const offset = tick % 2 ? 4 : -4;
-    const from = tick < 350 ? offset : 16, to = tick < 350 ? -offset : 16;
+    const crossing = traffic.occupiesCrossing('eastWest') && tick < 350;
+    const from = crossing ? offset : 16, to = crossing ? -offset : 16;
     people.current.x[0] = conflict.x + from * conflict.uz; people.current.z[0] = conflict.z - from * conflict.ux;
     people.next.x[0] = conflict.x + to * conflict.uz; people.next.z[0] = conflict.z - to * conflict.ux;
     traffic.step(0.1, aspect); traffic.writeSnapshot(after);
@@ -271,7 +272,82 @@ it('serves a manual pedestrian request after the vehicle yellow and all-red whil
   expect(entered).toBe(true);
 }, 15000);
 
-it('lets one lane pass while the other yields to a stationary pedestrian on the diagonal', () => {
+it.each(['baseline', 'enhanced'] as const)('yields only the affected green curb to a departing car with %s walking', crowdModel => {
+  const scene = { ...shibuya, vehicleLanes: [shibuya.vehicleLanes![3]] }; // Northbound through the south and north zebras.
+  const sim = new Simulation({ ...DEFAULT_CONFIG, count: 3, crowdPreset: 'none', crowdModel, signalMode: 'allRed' }, undefined, scene);
+  const a = sim.agents, cars = sim['vehicles']!, urban = sim.navigation.urban!;
+  const onBank = (id: number) => urban.isSidewalk(a.current.x[id], a.current.z[id], a.radius[id] + 0.015);
+  function place(id: number, x: number, z: number, destination: string) {
+    const target = scene.portals!.findIndex(portal => portal.id === destination);
+    a.current.x[id] = x; a.current.z[id] = z;
+    a.current.vx[id] = a.current.vz[id] = 0;
+    a.targetId[id] = target; a.targetX[id] = scene.targets[target].x; a.targetZ[id] = scene.targets[target].z;
+  }
+  place(0, 3.81255, -19.26071, 'east-shop');    // North curb in the car's path.
+  place(1, -26.8912, -12.0840, 'north-shop');  // West curb on an independent crossing.
+  place(2, -42, -40, 'northwest-shop');
+  for (let tick = 0; tick < 150; tick++) sim.step();
+  expect(sim.signal!.waiting).toBe(2);
+  expect(cars.protectedCrossings()).toBe(0); // A car queued before its stripe grants walkers both curbs.
+  // Stage the handoff with one car already past its stripe and one pedestrian already on the road.
+  for (let tick = 0; tick < 1200 && !cars.occupiesCrossing('northSouth'); tick++) {
+    cars.step(FIXED_DT, { eastWest: 'red', northSouth: 'green' });
+  }
+  place(2, 8.75857, -18.52796, 'east-shop');
+  sim.updateSettings({ signalMode: 'pedestrian' });
+  expect(sim.signal).toMatchObject({ pedestrian: 'green', waiting: 1 });
+  let westEntered = false, crosserMoved = false, northEntered = false;
+  for (let tick = 0; tick < 650 && !northEntered; tick++) {
+    const mask = cars.protectedCrossings(), northHeld = !!(mask & 1 << 3);
+    const x = a.current.x[2], z = a.current.z[2];
+    sim.step();
+    if (northHeld) {
+      expect(onBank(0)).toBe(true);
+      if (tick === 0) {
+        // An approach labeled west still cannot enter the protected north marking.
+        expect(sim['crosswalkFlow']!.entryHeld(mask, 8.76, -18.53, a.radius[0], 1)).toBe(true);
+        expect(sim['permitsRoadEntry'](8.76, -18.53, a.radius[0])).toBe(false);
+      }
+      westEntered ||= !onBank(1);
+      crosserMoved ||= !onBank(2) && Math.hypot(a.current.x[2] - x, a.current.z[2] - z) > 0.005;
+      if (tick === 30) {
+        sim.updateSettings({ signalMode: 'auto' }); // Same step and green, including a paused mode change.
+        expect(sim.signal!.waiting).toBe(1);
+      }
+    } else northEntered = !onBank(0);
+  }
+  expect({ westEntered, crosserMoved, northEntered }).toEqual({ westEntered: true, crosserMoved: true, northEntered: true });
+  expect(sim.signal).toMatchObject({ pedestrian: 'green', waiting: 0 });
+});
+
+it('checks the accepted step where the diagonal approach clips the north zebra at a fast pace', () => {
+  for (const withCar of [false, true]) {
+    const scene = { ...shibuya, vehicleLanes: [shibuya.vehicleLanes![3]] };
+    const sim = new Simulation({ ...DEFAULT_CONFIG, count: 1, walkingSpeed: 4, crowdPreset: 'none', signalMode: 'pedestrian' }, {
+      resolvedNextVelocity: true, allowCrossingMargin: true,
+      compute(_id, _agents, _grid, _direction, _settings, out) { out.x = 1.664; out.z = 4.017; },
+    }, scene);
+    const a = sim.agents, cars = sim['vehicles']!, flow = sim['crosswalkFlow']!;
+    // Position a northbound car after the diagonal but before the north zebra.
+    if (withCar) {
+      a.current.x[0] = a.next.x[0] = a.current.z[0] = a.next.z[0] = -100;
+      for (let tick = 0; tick < 1000 && cars.protectedCrossings() !== 1 << 3; tick++) {
+        cars.step(FIXED_DT, { eastWest: 'red', northSouth: 'green' });
+      }
+      expect(cars.protectedCrossings()).toBe(1 << 3);
+    }
+    a.current.x[0] = 5.44; a.current.z[0] = -24.44;
+    const target = scene.portals!.findIndex(portal => portal.id === 'northwest-shop');
+    a.targetId[0] = target; a.targetX[0] = scene.targets[target].x; a.targetZ[0] = scene.targets[target].z;
+    const radius = a.radius[0] + 0.015, route = flow.plannedRoute(0, a.current.x[0], a.current.z[0], target);
+    expect(Math.abs(route)).toBe(5);
+    expect(flow.entryHeld(cars.protectedCrossings(), a.current.x[0], a.current.z[0], radius + 0.3, route)).toBe(false);
+    sim.step(0.1);
+    expect(sim.navigation.urban!.occupiesCrossing(a.current.x[0], a.current.z[0], radius)).toBe(!withCar);
+  }
+});
+
+it('lets one lane pass while a committed car yields to a pedestrian on the diagonal', () => {
   const sim = new Simulation({ ...DEFAULT_CONFIG, count: 1, seed: 137, walkingSpeed: 0,
     avoidanceStrength: 0, signalMode: 'pedestrian' });
   const a = sim.agents, diagonal = shibuya.scramble!.crosswalks[4];
@@ -285,12 +361,19 @@ it('lets one lane pass while the other yields to a stationary pedestrian on the 
     if (distance < distanceToDiagonal) { x = Math.fround(p.x); z = Math.fround(p.z); distanceToDiagonal = distance; }
   }
   expect(distanceToDiagonal).toBeLessThan(0.1);
-  a.current.x[0] = x; a.current.z[0] = z;
-  a.current.vx[0] = a.current.vz[0] = 0;
   expect(sim.navigation.isFree(x, z, a.radius[0])).toBe(true);
-  expect(onSidewalk(sim)).toBe(false);
   sim.updateSettings({ signalMode: 'eastWest' });
   const step = observeTraffic(sim);
+  // Move the pedestrian into this lane after its leading car crosses the stripe.
+  let committed = false;
+  for (let tick = 0; tick < 350 && !committed; tick++) {
+    const cars = step(0.1);
+    committed = !!cars[3] && path.distanceAt(cars[0], cars[1]) + VEHICLE_LENGTH / 2 > SHIBUYA_VEHICLE_LANES[0].entry!;
+  }
+  expect(committed).toBe(true);
+  a.current.x[0] = x; a.current.z[0] = z;
+  a.current.vx[0] = a.current.vz[0] = 0;
+  expect(onSidewalk(sim)).toBe(false);
   const blockedAt = path.distanceAt(x, z);
   let yielded = false, oppositePassed = false;
   for (let tick = 0; tick < 350; tick++) {

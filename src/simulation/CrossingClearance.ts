@@ -125,9 +125,17 @@ export class CrossingClearance {
         this.landingZ[id] = this.candidate.z;
         this.waypointX[id] = hasLanding ? this.candidate.x : this.approach.x;
         this.waypointZ[id] = hasLanding ? this.candidate.z : this.approach.z;
-      } else if (intendedLanding || atBend || retryLanding || rejoined || obstructed
-        || (hasLanding && !Number.isFinite(distance))) {
-        const found = this.exits.recoverLanding(x, z, radius, this.landingX[id], this.landingZ[id], this.candidate, this.approach, roadAccess);
+      } else if (!hasLanding || intendedLanding || atBend || retryLanding || rejoined || obstructed || !Number.isFinite(distance)) {
+        let found = hasLanding && this.exits.recoverLanding(x, z, radius, this.landingX[id], this.landingZ[id],
+          this.candidate, this.approach, roadAccess);
+        // A queue of cars can sever the stripe. Both walking models can finish
+        // an ongoing crossing over the mapped road when no painted route reaches a curb.
+        if (!found && !roadAccess && this.navigation.urban && this.navigation.scenario.scramble?.detourSurface?.length) {
+          found = hasLanding
+            ? this.exits.recoverLanding(x, z, radius, this.landingX[id], this.landingZ[id], this.candidate, this.approach, true)
+            : this.exits.choose(x, z, radius, this.candidate, this.approach, undefined, true);
+          if (found) this.roadAccess[id] = 1;
+        }
         if (found) {
           if (this.candidate.x !== this.landingX[id] || this.candidate.z !== this.landingZ[id]) this.usingBypass[id] = 0;
           this.landingX[id] = this.candidate.x;

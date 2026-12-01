@@ -6,16 +6,20 @@ import type { SpatialGrid } from './SpatialGrid';
 export class SignalQueue {
   readonly route: Int16Array;
   readonly previous: Int16Array;
+  /** Includes walkers braking toward the curb who are counted before joining a row. */
+  readonly waitingRoute: Int16Array;
 
   constructor(private readonly agents: AgentData, private readonly grid: SpatialGrid, private readonly navigation: Navigation) {
     this.route = new Int16Array(agents.count);
     this.previous = new Int16Array(agents.count);
+    this.waitingRoute = new Int16Array(agents.count);
   }
 
   beginStep(): void {
     // Read last step's row while building this one, so a queue grows independently of slot order.
     this.previous.set(this.route);
     this.route.fill(0);
+    this.waitingRoute.fill(0);
   }
 
   /** Reach the stop line or the back of a queue. Only the latter needs a periodic neighbor check. */

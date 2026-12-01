@@ -113,7 +113,7 @@ export class Controls {
               <button class="simulation-control" data-signal-mode="northSouth" aria-pressed="false" title="Request north–south vehicle traffic">N–S</button>
               <button class="simulation-control" data-signal-mode="allRed" aria-pressed="false" title="Request all signals red">All red</button>
             </div>
-            <p class="signal-help">Auto repeats every ${SIGNAL_CYCLE_SECONDS}s. After the warning and all-red intervals, the next signal turns green even if people are still crossing. Vehicles yield to pedestrians in their path.</p>
+            <p class="signal-help">Auto repeats every ${SIGNAL_CYCLE_SECONDS}s. Signals change on schedule. Cars yield to pedestrians and wait for room to exit. On green, pedestrians let cars already in the junction pass their crossing.</p>
           </details>
           <section class="control-section population-section">
             <div class="field-row"><span class="field-label" id="population-label">Population</span><span class="field-unit">AGENTS</span></div>

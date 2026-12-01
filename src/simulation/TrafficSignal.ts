@@ -82,7 +82,6 @@ export class TrafficSignal {
     state.pedestrian = state.eastWest = state.northSouth = 'red';
     if (this.stage === 'green') {
       state[this.service] = 'green';
-      if (this.service === 'pedestrian') state.waiting = 0;
     } else if (this.stage === 'warning') {
       if (this.service === 'pedestrian') state.pedestrian = 'flashingGreen';
       else state[this.service] = 'yellow';

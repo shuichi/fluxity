@@ -94,6 +94,38 @@ it('finishes a stalled crossing in one stride when a shoulder is still over the 
   expect(nav.scramble!.isSidewalk(alternate.x, alternate.z, radius)).toBe(true);
 });
 
+it('waits without a landing, then finds a sidewalk through a gap beside two stopped queues', () => {
+  const nav = new Navigation(shibuya), grid = new SpatialGrid(shibuya.bounds, 1), people = new AgentData(1);
+  let x = -27, z = -2.65;
+  const radius = 0.28, direction = { x: 0, z: 0 };
+  people.scale[0] = 1;
+  people.current.x[0] = people.next.x[0] = x; people.current.z[0] = people.next.z[0] = z;
+  const lanes = [-5.6, 0.3].map(z => ({ axis: 'eastWest' as const, start: { x: -54.45, z }, end: { x: 40, z },
+    stop: 33.2, clear: 55 }));
+  const cars = new VehicleTraffic(42, people, lanes);
+  for (let step = 0; step < 900; step++) cars.step(FIXED_DT, { eastWest: 'red', northSouth: 'red' });
+  const clearance = new CrossingClearance(nav, grid, 1, cars);
+  const guide = () => clearance.guide(0, x, z, radius, FIXED_DT, 1.35, direction);
+  const closed = vi.spyOn(cars, 'blocksWalker').mockReturnValue(true);
+  for (let step = 0; step < 3 / FIXED_DT; step++) {
+    guide();
+    expect(direction).toEqual({ x: 0, z: 0 });
+    expect(clearance.landingX[0]).toBeNaN();
+  }
+  closed.mockRestore();
+  // Both queues still cut across the painted stripe. The opening lies out on the road.
+  for (let step = 0; step < 3 / FIXED_DT && !Number.isFinite(clearance.waypointX[0]); step++) guide();
+  expect(clearance.roadAccess[0]).toBe(1);
+  for (let leg = 0; leg < 12 && !nav.urban!.isSidewalk(x, z, radius); leg++) {
+    const tx = clearance.waypointX[0], tz = clearance.waypointZ[0];
+    expect(nav.urban!.detourLine(x, z, tx, tz, radius)).toBe(true);
+    expect(cars.blocksWalker(0, x, z, tx, tz)).toBe(false);
+    x = tx; z = tz;
+    guide();
+  }
+  expect(nav.urban!.isSidewalk(x, z, radius)).toBe(true);
+});
+
 it('backs away from a blocked queue, then takes a car-clear route to the same southwest sidewalk', () => {
   const nav = new Navigation(shibuya), grid = new SpatialGrid(shibuya.bounds, 1);
   const start = { x: -20.4858093, z: 20.2595882 }, curb = { x: -22.625, z: 18.625 };

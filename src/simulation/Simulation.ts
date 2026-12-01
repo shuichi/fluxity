@@ -2,7 +2,7 @@ import { DEFAULT_CONFIG, FIXED_DT, MAX_AGENTS, SNAPSHOT_STRIDE } from '../types'
 import type { Point2, Scenario, SignalState, SimulationConfig, SimulationSettings } from '../types';
 import { Random } from '../math/random';
 import { getScenario } from '../scenarios';
-import { AgentData } from './AgentData';
+import { AgentData, MAX_PERSON_SCALE } from './AgentData';
 import { Navigation } from './Navigation';
 import { SpatialGrid } from './SpatialGrid';
 import { PortalFlow } from './PortalFlow';
@@ -33,8 +33,8 @@ import { sidewalkSpawnPlaces } from './SidewalkSpawn';
 
 const TAU = Math.PI * 2;
 const VEHICLES_STOPPED = { eastWest: 'red', northSouth: 'red' } as const;
-const MAX_SCALE = 1.13;
 const RADIUS_AT_UNIT_SCALE = 0.25;
+const CURB_APPROACH_MARGIN = 0.3;
 const PALETTE = [
   [0.20, 0.35, 0.34], [0.79, 0.43, 0.30], [0.88, 0.76, 0.55], [0.33, 0.43, 0.55],
   [0.71, 0.72, 0.61], [0.35, 0.29, 0.29], [0.87, 0.85, 0.76], [0.55, 0.63, 0.48],
@@ -64,6 +64,7 @@ export class Simulation {
   };
   private readonly traffic: TrafficSignal | undefined;
   private readonly vehicles?: VehicleTraffic;
+  private heldCrossings = 0;
   private readonly crossings?: CrossingClearance;
   private readonly crosswalkFlow?: CrosswalkFlow;
   /** Shibuya-wide observations. Routing samples its own local grids. */
@@ -123,7 +124,7 @@ export class Simulation {
     this.encounters = new EncounterState(count, config.seed);
     this.settings = { simulationSpeed: 1, walkingSpeed: 1.35, avoidanceStrength: 1, signalMode: 'auto' };
     this.traffic = this.navigation.scramble ? new TrafficSignal(parseSignalMode(config.signalMode)) : undefined;
-    if (this.scenario.vehicleLanes?.length) this.vehicles = new VehicleTraffic(config.seed, this.agents, this.scenario.vehicleLanes);
+    if (this.scenario.vehicleLanes?.length) this.vehicles = new VehicleTraffic(config.seed, this.agents, this.scenario.vehicleLanes, this.scenario.scramble?.crosswalks);
     if (this.traffic) this.crossings = new CrossingClearance(this.navigation, this.grid, count, this.vehicles,
       this.waypoints.update, this.enhancedCrossing);
     if (this.scenario.scramble?.crosswalks.length) {
@@ -165,8 +166,21 @@ export class Simulation {
     if (settings.walkingSpeed !== undefined) this.settings.walkingSpeed = finite(settings.walkingSpeed, 1.35, 0, 4);
     if (settings.avoidanceStrength !== undefined) this.settings.avoidanceStrength = finite(settings.avoidanceStrength, 1, 0, 3);
     if (settings.signalMode !== undefined) {
+      const previous = this.signal?.pedestrian;
       this.settings.signalMode = parseSignalMode(settings.signalMode) ?? 'auto';
       this.traffic?.setMode(this.settings.signalMode, this.time);
+      if (previous !== 'green' && this.signal?.pedestrian === 'green') {
+        // A paused release publishes immediately, before another walking step.
+        const mask = this.vehicles?.protectedCrossings() ?? 0, a = this.agents;
+        this.signal.waiting = 0;
+        if (mask && this.signalQueue && this.crosswalkFlow) for (let i = 0; i < a.count; i++) {
+          const route = this.signalQueue.waitingRoute[i];
+          const radius = a.radius[i] + 0.015;
+          if (route && this.crosswalkFlow.entryHeld(mask, a.current.x[i], a.current.z[i], radius + CURB_APPROACH_MARGIN, route)) {
+            this.signal.waiting++;
+          }
+        }
+      }
     }
     for (let i = 0; i < this.agents.count; i++) this.agents.preferredSpeed[i] = this.agents.speedFactor[i] * this.settings.walkingSpeed;
     if (settings.walkingSpeed !== undefined || settings.avoidanceStrength !== undefined) this.configureRecovery();
@@ -210,12 +224,12 @@ export class Simulation {
   private readonly newPerson = (i: number): void => {
     const a = this.agents;
     this.stallRecovery?.cancel(i);
-    if (this.signalQueue) this.signalQueue.route[i] = 0;
+    if (this.signalQueue) this.signalQueue.waitingRoute[i] = this.signalQueue.route[i] = 0;
     this.waitingSpace?.reset(i);
     this.forecourt?.reset(i);
     this.forecourtQueue?.reset(i);
     this.sidewalkPassing?.reset(i);
-    a.scale[i] = this.random.range(0.89, MAX_SCALE);
+    a.scale[i] = this.random.range(0.89, MAX_PERSON_SCALE);
     a.radius[i] = a.scale[i] * RADIUS_AT_UNIT_SCALE; a.speedFactor[i] = this.random.range(0.8, 1.2);
     a.preferredSpeed[i] = a.speedFactor[i] * this.settings.walkingSpeed;
     a.appearance[i] = this.random.int(65535);
@@ -237,7 +251,7 @@ export class Simulation {
       return !doorways.cells[this.grid.cellAt(x, z)];
     }) : this.navigation.spawnCells;
     const fallbackCells = openCells.length ? openCells : this.navigation.spawnCells;
-    const shoulderSpacing = 2 * doorwayRadius(MAX_SCALE) + 0.02;
+    const shoulderSpacing = 2 * doorwayRadius(MAX_PERSON_SCALE) + 0.02;
     const sidewalkPlaces = this.scenario.spawnZones.map((zone, index) => zone.sidewalkAnchor
       ? sidewalkSpawnPlaces(this.navigation, zone, zone.sidewalkAnchor,
         Math.ceil((a.count - index) / this.scenario.spawnZones.length), shoulderSpacing) : undefined);
@@ -352,22 +366,25 @@ export class Simulation {
   isInPassage(id: number): boolean { return this.portals?.inPassage(id) ?? false; }
   isInPortalLane(id: number): boolean { return this.portals?.inLane(id) ?? false; }
 
+  private permitsRoadEntry(x: number, z: number, radius: number): boolean {
+    return !this.navigation.urban?.occupiesCrossing(x, z, radius) || (this.signal?.pedestrian === 'green'
+      && !this.crosswalkFlow?.entryHeld(this.heldCrossings, x, z, radius));
+  }
+
   private readonly permitsPortalStep = (id: number, x: number, z: number): boolean => {
     const a = this.agents, fromX = a.current.x[id], fromZ = a.current.z[id], radius = a.radius[id];
     x = Math.fround(x); z = Math.fround(z);
     if (this.vehicles!.blocksPedestrian(fromX, fromZ, x, z, a.scale[id])) return false;
-    const urban = this.navigation.urban;
-    return this.signal?.pedestrian === 'green' || !urban?.occupiesCrossing(x, z, radius + 0.015)
-      || urban.occupiesCrossing(fromX, fromZ, radius + 0.015);
+    return this.permitsRoadEntry(x, z, radius + 0.015) || !!this.navigation.urban?.occupiesCrossing(fromX, fromZ, radius + 0.015);
   };
 
   private readonly permitsSpawn = (x: number, z: number): boolean => {
     x = Math.fround(x); z = Math.fround(z);
-    const radius = MAX_SCALE * RADIUS_AT_UNIT_SCALE;
+    const radius = MAX_PERSON_SCALE * RADIUS_AT_UNIT_SCALE;
     // Portal replacement creates a new person after car movement. Check the new
     // location with the largest possible radius before changing the slot's life.
-    return !this.vehicles!.blocksPedestrian(x, z, x, z, MAX_SCALE)
-      && (this.signal?.pedestrian === 'green' || !this.navigation.urban?.occupiesCrossing(x, z, radius + 0.015));
+    return !this.vehicles!.blocksPedestrian(x, z, x, z, MAX_PERSON_SCALE)
+      && this.permitsRoadEntry(x, z, radius + 0.015);
   };
 
   private writeMotion(i: number, dt: number, x: number, z: number, holdingAtSignal = false): number {
@@ -405,7 +422,8 @@ export class Simulation {
     this.traffic?.update(this.time + dt);
     const scramble = this.navigation.scramble;
     const pedestrian = this.signal?.pedestrian;
-    const crossingClosed = pedestrian === 'red' || pedestrian === 'flashingGreen';
+    this.heldCrossings = pedestrian === 'green' ? this.vehicles?.protectedCrossings() ?? 0 : 0;
+    const signalClosed = pedestrian === 'red' || pedestrian === 'flashingGreen';
     const greenRemaining = this.signal?.remaining;
     const greenEnding = pedestrian === 'green' && greenRemaining != null && greenRemaining <= 6;
     this.signalQueue?.beginStep();
@@ -433,7 +451,13 @@ export class Simulation {
       // Use one clearance for classification, routing and integration. A person who
       // has only partly cleared the exit curb must keep moving onto the sidewalk.
       const radius = a.radius[i] + 0.015;
-      const sidewalkOnly = !!scramble && crossingClosed && scramble.isSidewalk(read.x[i], read.z[i], radius);
+      const onSidewalkAtStart = !!scramble && (signalClosed || !!this.heldCrossings) && scramble.isSidewalk(read.x[i], read.z[i], radius);
+      const curbRoute = onSidewalkAtStart && this.heldCrossings && this.crosswalkFlow
+        ? this.waitingSpace?.shiftedRoute[i] || this.forecourtQueue?.route[i] || this.signalQueue?.previous[i] ||
+          this.crosswalkFlow.plannedRoute(i, read.x[i], read.z[i], a.targetId[i]) : 0;
+      const crossingClosed = signalClosed || (onSidewalkAtStart &&
+        !!this.crosswalkFlow?.entryHeld(this.heldCrossings, read.x[i], read.z[i], radius + CURB_APPROACH_MARGIN, curbRoute));
+      const sidewalkOnly = crossingClosed && onSidewalkAtStart;
       // At the first flashing step, choose a reachable curb. Keep that decision
       // until the person lands, including through a red or a later green.
       const wasReturning = this.crossings?.returningOnGreen(i);
@@ -487,7 +511,7 @@ export class Simulation {
       if (!onOrdinaryTrip) queue?.reset(i);
       const staging = !heldRoute && sidewalkOnly && onOrdinaryTrip && queue?.guide(i, this.stepCount, this.direction);
       const queuedRoute = !crossingClosed && queue ? queue.route[i] : 0;
-      const shiftedRoute = pedestrian === 'green' && onOrdinaryTrip ? this.waitingSpace?.shiftedRoute[i] ?? 0 : 0;
+      const shiftedRoute = !crossingClosed && pedestrian === 'green' && onOrdinaryTrip ? this.waitingSpace?.shiftedRoute[i] ?? 0 : 0;
       const startingClearance = clearance && !clearance.clearing[i];
       const runningLanding = startingClearance && pedestrian === 'flashingGreen'
         ? this.crosswalkFlow?.runningLanding(i, read.x[i], read.z[i], a.targetId[i]) : undefined;
@@ -499,7 +523,7 @@ export class Simulation {
       const followingTrack = !leavingCrossing && !dispersing && !heldRoute && !staging && !clearance && this.crosswalkFlow?.guide(i, a.generation[i],
         read.x[i], read.z[i], a.targetId[i], radius, this.direction,
         this.enhancedCrossing ? activities?.groupTrackKey[i] : undefined, activities?.groupSlot[i], shiftedRoute || queuedRoute || previousRoute,
-        pedestrian === 'green' && onOrdinaryTrip, greenEnding);
+        !crossingClosed && pedestrian === 'green' && onOrdinaryTrip, greenEnding);
       if (queuedRoute && followingTrack) queue!.reset(i);
       const returningFromSpace = !!shiftedRoute && !followingTrack && this.waitingSpace!.approach(i, this.direction);
       const returningToCrossing = returningFromSpace || (queuedRoute && !followingTrack && queue!.approach(i, this.direction));
@@ -547,7 +571,10 @@ export class Simulation {
         pedestrian === 'red' && socialAvoidance && a.preferredSpeed[i] > 0 ? waitingRoute : 0, this.stepCount, this.direction);
       if (shiftingAtSignal && queue?.route[i]) queue.reset(i);
       const holdingAtSignal = waitingRoute !== 0 && !shiftingAtSignal;
-      if (waitingAtSignal) waiting++;
+      if (waitingAtSignal) {
+        waiting++;
+        if (signalQueue) signalQueue.waitingRoute[i] = waitingRoute || intendedRoute;
+      }
       if (holdingAtSignal) { this.direction.x = 0; this.direction.z = 0; }
       const allowHesitation = !leavingCrossing && !dispersing && !clearRoad && !waitingAtSignal && !staging && !waitingAtMouth && !this.doorways?.cells[this.grid.cells[i]];
       const freeToAct = allowHesitation && !order && !yielding && !steppingAside;
@@ -629,6 +656,9 @@ export class Simulation {
       const vehicleBlocked = !!this.vehicles?.blocksPedestrian(read.x[i], read.z[i], stepX, stepZ, a.scale[i]);
       if (vehicleBlocked) {
         this.crosswalkFlow?.returnFromBlockedDetour(i, read.x[i], read.z[i]);
+        x = read.x[i]; z = read.z[i];
+      } else if (this.heldCrossings && onSidewalkAtStart && !sidewalkOnly && !this.permitsRoadEntry(stepX, stepZ, radius)) {
+        // A step toward an open marking may actually enter its neighbor at a shared curb.
         x = read.x[i]; z = read.z[i];
       }
       if (scramble) {

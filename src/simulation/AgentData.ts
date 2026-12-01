@@ -1,3 +1,5 @@
+export const MAX_PERSON_SCALE = 1.13;
+
 /** Structure of arrays, with stable appearance/intent and two interchangeable motion states. */
 export class MotionState {
   readonly x: Float32Array;

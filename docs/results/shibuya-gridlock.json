@@ -1,0 +1,1870 @@
+{
+  "baseCommit": "60df94d6b324c6496c83db9740b11c50597d5114",
+  "measuredSimulationDiffSha256": "5f2f82ca8b91d94a5c42ea5b91cf88dd3b99d2d7b58de57667d3a8243928014c",
+  "sampleSeconds": 1,
+  "cycleSeconds": 140,
+  "fixedStepHz": 30,
+  "slowSpeedThresholdMetersPerSecond": 0.1,
+  "before": {
+    "config": {
+      "count": 1000,
+      "seed": 42,
+      "scenario": "shibuya",
+      "crowdPreset": "mixed",
+      "crowdModel": "enhanced",
+      "densityGuidance": true,
+      "simulationSpeed": 1,
+      "walkingSpeed": 1.35,
+      "avoidanceStrength": 1,
+      "signalMode": "auto"
+    },
+    "cycles": [
+      {
+        "fromSecond": 0,
+        "toSecond": 140,
+        "completedTrips": 409,
+        "sidewalkLandings": 722,
+        "onRoad": 8,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 16,
+          "south": 9,
+          "north": 9
+        }
+      },
+      {
+        "fromSecond": 140,
+        "toSecond": 280,
+        "completedTrips": 510,
+        "sidewalkLandings": 903,
+        "onRoad": 6,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 13,
+          "north": 1
+        }
+      },
+      {
+        "fromSecond": 280,
+        "toSecond": 420,
+        "completedTrips": 383,
+        "sidewalkLandings": 672,
+        "onRoad": 150,
+        "onRoadAtLeastOneCycle": 2,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 2,
+          "north": 3
+        }
+      },
+      {
+        "fromSecond": 420,
+        "toSecond": 560,
+        "completedTrips": 241,
+        "sidewalkLandings": 363,
+        "onRoad": 361,
+        "onRoadAtLeastOneCycle": 141,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 560,
+        "toSecond": 700,
+        "completedTrips": 89,
+        "sidewalkLandings": 264,
+        "onRoad": 472,
+        "onRoadAtLeastOneCycle": 348,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 700,
+        "toSecond": 840,
+        "completedTrips": 54,
+        "sidewalkLandings": 166,
+        "onRoad": 529,
+        "onRoadAtLeastOneCycle": 462,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 840,
+        "toSecond": 980,
+        "completedTrips": 21,
+        "sidewalkLandings": 156,
+        "onRoad": 553,
+        "onRoadAtLeastOneCycle": 514,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 980,
+        "toSecond": 1120,
+        "completedTrips": 17,
+        "sidewalkLandings": 154,
+        "onRoad": 555,
+        "onRoadAtLeastOneCycle": 535,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 1120,
+        "toSecond": 1260,
+        "completedTrips": 9,
+        "sidewalkLandings": 122,
+        "onRoad": 558,
+        "onRoadAtLeastOneCycle": 543,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 1260,
+        "toSecond": 1400,
+        "completedTrips": 7,
+        "sidewalkLandings": 111,
+        "onRoad": 556,
+        "onRoadAtLeastOneCycle": 547,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 1400,
+        "toSecond": 1540,
+        "completedTrips": 2,
+        "sidewalkLandings": 109,
+        "onRoad": 566,
+        "onRoadAtLeastOneCycle": 550,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 1540,
+        "toSecond": 1680,
+        "completedTrips": 5,
+        "sidewalkLandings": 132,
+        "onRoad": 568,
+        "onRoadAtLeastOneCycle": 553,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 1680,
+        "toSecond": 1820,
+        "completedTrips": 3,
+        "sidewalkLandings": 115,
+        "onRoad": 565,
+        "onRoadAtLeastOneCycle": 554,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 1820,
+        "toSecond": 1960,
+        "completedTrips": 1,
+        "sidewalkLandings": 128,
+        "onRoad": 554,
+        "onRoadAtLeastOneCycle": 552,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 1960,
+        "toSecond": 2100,
+        "completedTrips": 0,
+        "sidewalkLandings": 121,
+        "onRoad": 556,
+        "onRoadAtLeastOneCycle": 552,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 2100,
+        "toSecond": 2240,
+        "completedTrips": 1,
+        "sidewalkLandings": 117,
+        "onRoad": 555,
+        "onRoadAtLeastOneCycle": 555,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 2240,
+        "toSecond": 2380,
+        "completedTrips": 2,
+        "sidewalkLandings": 121,
+        "onRoad": 554,
+        "onRoadAtLeastOneCycle": 554,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 2380,
+        "toSecond": 2520,
+        "completedTrips": 2,
+        "sidewalkLandings": 125,
+        "onRoad": 551,
+        "onRoadAtLeastOneCycle": 551,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 2520,
+        "toSecond": 2660,
+        "completedTrips": 2,
+        "sidewalkLandings": 104,
+        "onRoad": 553,
+        "onRoadAtLeastOneCycle": 550,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 2660,
+        "toSecond": 2800,
+        "completedTrips": 0,
+        "sidewalkLandings": 97,
+        "onRoad": 553,
+        "onRoadAtLeastOneCycle": 552,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 2800,
+        "toSecond": 2940,
+        "completedTrips": 0,
+        "sidewalkLandings": 117,
+        "onRoad": 554,
+        "onRoadAtLeastOneCycle": 552,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 2940,
+        "toSecond": 3080,
+        "completedTrips": 0,
+        "sidewalkLandings": 106,
+        "onRoad": 553,
+        "onRoadAtLeastOneCycle": 553,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 3080,
+        "toSecond": 3220,
+        "completedTrips": 1,
+        "sidewalkLandings": 120,
+        "onRoad": 553,
+        "onRoadAtLeastOneCycle": 552,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 3220,
+        "toSecond": 3360,
+        "completedTrips": 0,
+        "sidewalkLandings": 128,
+        "onRoad": 553,
+        "onRoadAtLeastOneCycle": 551,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 3360,
+        "toSecond": 3500,
+        "completedTrips": 0,
+        "sidewalkLandings": 126,
+        "onRoad": 554,
+        "onRoadAtLeastOneCycle": 551,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 3500,
+        "toSecond": 3640,
+        "completedTrips": 0,
+        "sidewalkLandings": 111,
+        "onRoad": 554,
+        "onRoadAtLeastOneCycle": 553,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 3640,
+        "toSecond": 3780,
+        "completedTrips": 0,
+        "sidewalkLandings": 119,
+        "onRoad": 553,
+        "onRoadAtLeastOneCycle": 552,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 3780,
+        "toSecond": 3920,
+        "completedTrips": 0,
+        "sidewalkLandings": 112,
+        "onRoad": 553,
+        "onRoadAtLeastOneCycle": 553,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 3920,
+        "toSecond": 4060,
+        "completedTrips": 2,
+        "sidewalkLandings": 107,
+        "onRoad": 553,
+        "onRoadAtLeastOneCycle": 552,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 4060,
+        "toSecond": 4200,
+        "completedTrips": 0,
+        "sidewalkLandings": 121,
+        "onRoad": 553,
+        "onRoadAtLeastOneCycle": 550,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 4200,
+        "toSecond": 4340,
+        "completedTrips": 0,
+        "sidewalkLandings": 110,
+        "onRoad": 565,
+        "onRoadAtLeastOneCycle": 553,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 4340,
+        "toSecond": 4480,
+        "completedTrips": 0,
+        "sidewalkLandings": 126,
+        "onRoad": 560,
+        "onRoadAtLeastOneCycle": 551,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 4480,
+        "toSecond": 4620,
+        "completedTrips": 1,
+        "sidewalkLandings": 111,
+        "onRoad": 560,
+        "onRoadAtLeastOneCycle": 552,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 4620,
+        "toSecond": 4760,
+        "completedTrips": 2,
+        "sidewalkLandings": 119,
+        "onRoad": 565,
+        "onRoadAtLeastOneCycle": 551,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 4760,
+        "toSecond": 4900,
+        "completedTrips": 0,
+        "sidewalkLandings": 128,
+        "onRoad": 562,
+        "onRoadAtLeastOneCycle": 552,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 4900,
+        "toSecond": 5040,
+        "completedTrips": 0,
+        "sidewalkLandings": 126,
+        "onRoad": 564,
+        "onRoadAtLeastOneCycle": 550,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      },
+      {
+        "fromSecond": 5040,
+        "toSecond": 5180,
+        "completedTrips": 2,
+        "sidewalkLandings": 117,
+        "onRoad": 560,
+        "onRoadAtLeastOneCycle": 551,
+        "vehiclesCleared": {
+          "east": 0,
+          "west": 0,
+          "south": 0,
+          "north": 0
+        }
+      }
+    ],
+    "snapshots": [
+      {
+        "timeSeconds": 595,
+        "onRoad": 572,
+        "onRoadBelowSpeedThreshold": 421,
+        "onRoadAtLeast140s": 353,
+        "vehiclesInJunction": 13
+      },
+      {
+        "timeSeconds": 5075,
+        "onRoad": 610,
+        "onRoadBelowSpeedThreshold": 588,
+        "onRoadAtLeast140s": 550,
+        "vehiclesInJunction": 13
+      }
+    ]
+  },
+  "after": {
+    "config": {
+      "count": 1000,
+      "seed": 42,
+      "scenario": "shibuya",
+      "crowdPreset": "mixed",
+      "crowdModel": "enhanced",
+      "densityGuidance": true,
+      "simulationSpeed": 1,
+      "walkingSpeed": 1.35,
+      "avoidanceStrength": 1,
+      "signalMode": "auto"
+    },
+    "cycles": [
+      {
+        "fromSecond": 0,
+        "toSecond": 140,
+        "completedTrips": 409,
+        "sidewalkLandings": 722,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 16,
+          "south": 9,
+          "north": 9
+        }
+      },
+      {
+        "fromSecond": 140,
+        "toSecond": 280,
+        "completedTrips": 497,
+        "sidewalkLandings": 919,
+        "onRoad": 2,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 15,
+          "west": 16,
+          "south": 11,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 280,
+        "toSecond": 420,
+        "completedTrips": 573,
+        "sidewalkLandings": 855,
+        "onRoad": 1,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 10,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 420,
+        "toSecond": 560,
+        "completedTrips": 538,
+        "sidewalkLandings": 870,
+        "onRoad": 1,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 11,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 560,
+        "toSecond": 700,
+        "completedTrips": 545,
+        "sidewalkLandings": 868,
+        "onRoad": 1,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 11,
+          "north": 12
+        }
+      },
+      {
+        "fromSecond": 700,
+        "toSecond": 840,
+        "completedTrips": 546,
+        "sidewalkLandings": 868,
+        "onRoad": 1,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 11,
+          "north": 9
+        }
+      },
+      {
+        "fromSecond": 840,
+        "toSecond": 980,
+        "completedTrips": 568,
+        "sidewalkLandings": 882,
+        "onRoad": 3,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 15,
+          "west": 17,
+          "south": 10,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 980,
+        "toSecond": 1120,
+        "completedTrips": 570,
+        "sidewalkLandings": 866,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 10,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 1120,
+        "toSecond": 1260,
+        "completedTrips": 589,
+        "sidewalkLandings": 907,
+        "onRoad": 2,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 16,
+          "south": 11,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 1260,
+        "toSecond": 1400,
+        "completedTrips": 543,
+        "sidewalkLandings": 880,
+        "onRoad": 3,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 10,
+          "north": 11
+        }
+      },
+      {
+        "fromSecond": 1400,
+        "toSecond": 1540,
+        "completedTrips": 568,
+        "sidewalkLandings": 875,
+        "onRoad": 1,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 15,
+          "west": 16,
+          "south": 10,
+          "north": 12
+        }
+      },
+      {
+        "fromSecond": 1540,
+        "toSecond": 1680,
+        "completedTrips": 569,
+        "sidewalkLandings": 861,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 11,
+          "north": 9
+        }
+      },
+      {
+        "fromSecond": 1680,
+        "toSecond": 1820,
+        "completedTrips": 524,
+        "sidewalkLandings": 869,
+        "onRoad": 1,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 10,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 1820,
+        "toSecond": 1960,
+        "completedTrips": 561,
+        "sidewalkLandings": 861,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 15,
+          "west": 17,
+          "south": 12,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 1960,
+        "toSecond": 2100,
+        "completedTrips": 539,
+        "sidewalkLandings": 873,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 16,
+          "south": 9,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 2100,
+        "toSecond": 2240,
+        "completedTrips": 554,
+        "sidewalkLandings": 875,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 11,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 2240,
+        "toSecond": 2380,
+        "completedTrips": 546,
+        "sidewalkLandings": 891,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 10,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 2380,
+        "toSecond": 2520,
+        "completedTrips": 579,
+        "sidewalkLandings": 872,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 15,
+          "west": 16,
+          "south": 11,
+          "north": 11
+        }
+      },
+      {
+        "fromSecond": 2520,
+        "toSecond": 2660,
+        "completedTrips": 579,
+        "sidewalkLandings": 901,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 11,
+          "north": 11
+        }
+      },
+      {
+        "fromSecond": 2660,
+        "toSecond": 2800,
+        "completedTrips": 512,
+        "sidewalkLandings": 874,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 15,
+          "west": 17,
+          "south": 11,
+          "north": 11
+        }
+      },
+      {
+        "fromSecond": 2800,
+        "toSecond": 2940,
+        "completedTrips": 556,
+        "sidewalkLandings": 881,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 15,
+          "west": 17,
+          "south": 11,
+          "north": 9
+        }
+      },
+      {
+        "fromSecond": 2940,
+        "toSecond": 3080,
+        "completedTrips": 585,
+        "sidewalkLandings": 874,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 10,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 3080,
+        "toSecond": 3220,
+        "completedTrips": 560,
+        "sidewalkLandings": 880,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 16,
+          "south": 11,
+          "north": 11
+        }
+      },
+      {
+        "fromSecond": 3220,
+        "toSecond": 3360,
+        "completedTrips": 548,
+        "sidewalkLandings": 861,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 10,
+          "north": 9
+        }
+      },
+      {
+        "fromSecond": 3360,
+        "toSecond": 3500,
+        "completedTrips": 548,
+        "sidewalkLandings": 887,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 16,
+          "south": 11,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 3500,
+        "toSecond": 3640,
+        "completedTrips": 572,
+        "sidewalkLandings": 857,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 15,
+          "west": 16,
+          "south": 11,
+          "north": 11
+        }
+      },
+      {
+        "fromSecond": 3640,
+        "toSecond": 3780,
+        "completedTrips": 547,
+        "sidewalkLandings": 851,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 15,
+          "west": 17,
+          "south": 11,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 3780,
+        "toSecond": 3920,
+        "completedTrips": 601,
+        "sidewalkLandings": 854,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 15,
+          "west": 16,
+          "south": 11,
+          "north": 11
+        }
+      },
+      {
+        "fromSecond": 3920,
+        "toSecond": 4060,
+        "completedTrips": 510,
+        "sidewalkLandings": 881,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 10,
+          "north": 8
+        }
+      },
+      {
+        "fromSecond": 4060,
+        "toSecond": 4200,
+        "completedTrips": 531,
+        "sidewalkLandings": 862,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 15,
+          "west": 17,
+          "south": 11,
+          "north": 11
+        }
+      },
+      {
+        "fromSecond": 4200,
+        "toSecond": 4340,
+        "completedTrips": 577,
+        "sidewalkLandings": 871,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 14,
+          "west": 17,
+          "south": 11,
+          "north": 9
+        }
+      },
+      {
+        "fromSecond": 4340,
+        "toSecond": 4480,
+        "completedTrips": 540,
+        "sidewalkLandings": 881,
+        "onRoad": 3,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 11,
+          "north": 12
+        }
+      },
+      {
+        "fromSecond": 4480,
+        "toSecond": 4620,
+        "completedTrips": 547,
+        "sidewalkLandings": 869,
+        "onRoad": 2,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 15,
+          "west": 16,
+          "south": 11,
+          "north": 11
+        }
+      },
+      {
+        "fromSecond": 4620,
+        "toSecond": 4760,
+        "completedTrips": 534,
+        "sidewalkLandings": 857,
+        "onRoad": 2,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 11,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 4760,
+        "toSecond": 4900,
+        "completedTrips": 518,
+        "sidewalkLandings": 873,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 16,
+          "south": 11,
+          "north": 11
+        }
+      },
+      {
+        "fromSecond": 4900,
+        "toSecond": 5040,
+        "completedTrips": 541,
+        "sidewalkLandings": 905,
+        "onRoad": 1,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 11,
+          "north": 9
+        }
+      },
+      {
+        "fromSecond": 5040,
+        "toSecond": 5180,
+        "completedTrips": 561,
+        "sidewalkLandings": 888,
+        "onRoad": 1,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 11,
+          "north": 11
+        }
+      }
+    ],
+    "snapshots": [
+      {
+        "timeSeconds": 595,
+        "onRoad": 445,
+        "onRoadBelowSpeedThreshold": 1,
+        "onRoadAtLeast140s": 0,
+        "vehiclesInJunction": 0
+      },
+      {
+        "timeSeconds": 5075,
+        "onRoad": 447,
+        "onRoadBelowSpeedThreshold": 1,
+        "onRoadAtLeast140s": 0,
+        "vehiclesInJunction": 0
+      }
+    ]
+  },
+  "baselineModelAfter": {
+    "config": {
+      "count": 1000,
+      "seed": 42,
+      "scenario": "shibuya",
+      "crowdPreset": "mixed",
+      "crowdModel": "baseline",
+      "densityGuidance": true,
+      "simulationSpeed": 1,
+      "walkingSpeed": 1.35,
+      "avoidanceStrength": 1,
+      "signalMode": "auto"
+    },
+    "cycles": [
+      {
+        "fromSecond": 0,
+        "toSecond": 140,
+        "completedTrips": 385,
+        "sidewalkLandings": 677,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 16,
+          "south": 9,
+          "north": 9
+        }
+      },
+      {
+        "fromSecond": 140,
+        "toSecond": 280,
+        "completedTrips": 426,
+        "sidewalkLandings": 886,
+        "onRoad": 1,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 16,
+          "south": 11,
+          "north": 11
+        }
+      },
+      {
+        "fromSecond": 280,
+        "toSecond": 420,
+        "completedTrips": 500,
+        "sidewalkLandings": 838,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 10,
+          "north": 9
+        }
+      },
+      {
+        "fromSecond": 420,
+        "toSecond": 560,
+        "completedTrips": 490,
+        "sidewalkLandings": 852,
+        "onRoad": 1,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 12,
+          "north": 11
+        }
+      },
+      {
+        "fromSecond": 560,
+        "toSecond": 700,
+        "completedTrips": 534,
+        "sidewalkLandings": 878,
+        "onRoad": 4,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 11,
+          "north": 9
+        }
+      },
+      {
+        "fromSecond": 700,
+        "toSecond": 840,
+        "completedTrips": 516,
+        "sidewalkLandings": 841,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 11,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 840,
+        "toSecond": 980,
+        "completedTrips": 481,
+        "sidewalkLandings": 829,
+        "onRoad": 3,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 11,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 980,
+        "toSecond": 1120,
+        "completedTrips": 473,
+        "sidewalkLandings": 880,
+        "onRoad": 2,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 10,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 1120,
+        "toSecond": 1260,
+        "completedTrips": 499,
+        "sidewalkLandings": 816,
+        "onRoad": 1,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 10,
+          "north": 11
+        }
+      },
+      {
+        "fromSecond": 1260,
+        "toSecond": 1400,
+        "completedTrips": 534,
+        "sidewalkLandings": 861,
+        "onRoad": 1,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 11,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 1400,
+        "toSecond": 1540,
+        "completedTrips": 489,
+        "sidewalkLandings": 877,
+        "onRoad": 1,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 11,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 1540,
+        "toSecond": 1680,
+        "completedTrips": 550,
+        "sidewalkLandings": 847,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 16,
+          "south": 12,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 1680,
+        "toSecond": 1820,
+        "completedTrips": 506,
+        "sidewalkLandings": 856,
+        "onRoad": 1,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 17,
+          "west": 17,
+          "south": 10,
+          "north": 11
+        }
+      },
+      {
+        "fromSecond": 1820,
+        "toSecond": 1960,
+        "completedTrips": 501,
+        "sidewalkLandings": 851,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 15,
+          "west": 17,
+          "south": 11,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 1960,
+        "toSecond": 2100,
+        "completedTrips": 500,
+        "sidewalkLandings": 843,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 11,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 2100,
+        "toSecond": 2240,
+        "completedTrips": 503,
+        "sidewalkLandings": 856,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 15,
+          "west": 17,
+          "south": 10,
+          "north": 9
+        }
+      },
+      {
+        "fromSecond": 2240,
+        "toSecond": 2380,
+        "completedTrips": 505,
+        "sidewalkLandings": 853,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 15,
+          "west": 17,
+          "south": 11,
+          "north": 12
+        }
+      },
+      {
+        "fromSecond": 2380,
+        "toSecond": 2520,
+        "completedTrips": 479,
+        "sidewalkLandings": 846,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 11,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 2520,
+        "toSecond": 2660,
+        "completedTrips": 541,
+        "sidewalkLandings": 862,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 12,
+          "north": 11
+        }
+      },
+      {
+        "fromSecond": 2660,
+        "toSecond": 2800,
+        "completedTrips": 530,
+        "sidewalkLandings": 831,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 10,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 2800,
+        "toSecond": 2940,
+        "completedTrips": 496,
+        "sidewalkLandings": 863,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 15,
+          "west": 16,
+          "south": 12,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 2940,
+        "toSecond": 3080,
+        "completedTrips": 468,
+        "sidewalkLandings": 854,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 16,
+          "south": 10,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 3080,
+        "toSecond": 3220,
+        "completedTrips": 516,
+        "sidewalkLandings": 890,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 10,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 3220,
+        "toSecond": 3360,
+        "completedTrips": 505,
+        "sidewalkLandings": 812,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 15,
+          "west": 17,
+          "south": 10,
+          "north": 11
+        }
+      },
+      {
+        "fromSecond": 3360,
+        "toSecond": 3500,
+        "completedTrips": 511,
+        "sidewalkLandings": 825,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 10,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 3500,
+        "toSecond": 3640,
+        "completedTrips": 505,
+        "sidewalkLandings": 876,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 15,
+          "west": 17,
+          "south": 10,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 3640,
+        "toSecond": 3780,
+        "completedTrips": 467,
+        "sidewalkLandings": 858,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 11,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 3780,
+        "toSecond": 3920,
+        "completedTrips": 497,
+        "sidewalkLandings": 864,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 10,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 3920,
+        "toSecond": 4060,
+        "completedTrips": 534,
+        "sidewalkLandings": 859,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 15,
+          "west": 17,
+          "south": 10,
+          "north": 8
+        }
+      },
+      {
+        "fromSecond": 4060,
+        "toSecond": 4200,
+        "completedTrips": 449,
+        "sidewalkLandings": 843,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 10,
+          "north": 11
+        }
+      },
+      {
+        "fromSecond": 4200,
+        "toSecond": 4340,
+        "completedTrips": 475,
+        "sidewalkLandings": 836,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 16,
+          "south": 11,
+          "north": 11
+        }
+      },
+      {
+        "fromSecond": 4340,
+        "toSecond": 4480,
+        "completedTrips": 523,
+        "sidewalkLandings": 878,
+        "onRoad": 1,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 11,
+          "north": 8
+        }
+      },
+      {
+        "fromSecond": 4480,
+        "toSecond": 4620,
+        "completedTrips": 479,
+        "sidewalkLandings": 846,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 9,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 4620,
+        "toSecond": 4760,
+        "completedTrips": 505,
+        "sidewalkLandings": 867,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 11,
+          "north": 11
+        }
+      },
+      {
+        "fromSecond": 4760,
+        "toSecond": 4900,
+        "completedTrips": 459,
+        "sidewalkLandings": 837,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 15,
+          "west": 17,
+          "south": 11,
+          "north": 9
+        }
+      },
+      {
+        "fromSecond": 4900,
+        "toSecond": 5040,
+        "completedTrips": 489,
+        "sidewalkLandings": 857,
+        "onRoad": 1,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 18,
+          "south": 9,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 5040,
+        "toSecond": 5180,
+        "completedTrips": 539,
+        "sidewalkLandings": 867,
+        "onRoad": 1,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 10,
+          "north": 10
+        }
+      }
+    ]
+  },
+  "otherSeedAfter": {
+    "config": {
+      "count": 1000,
+      "seed": 137,
+      "scenario": "shibuya",
+      "crowdPreset": "mixed",
+      "crowdModel": "enhanced",
+      "densityGuidance": true,
+      "simulationSpeed": 1,
+      "walkingSpeed": 1.35,
+      "avoidanceStrength": 1,
+      "signalMode": "auto"
+    },
+    "cycles": [
+      {
+        "fromSecond": 0,
+        "toSecond": 140,
+        "completedTrips": 444,
+        "sidewalkLandings": 688,
+        "onRoad": 1,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 16,
+          "south": 9,
+          "north": 9
+        }
+      },
+      {
+        "fromSecond": 140,
+        "toSecond": 280,
+        "completedTrips": 512,
+        "sidewalkLandings": 936,
+        "onRoad": 2,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 16,
+          "south": 10,
+          "north": 9
+        }
+      },
+      {
+        "fromSecond": 280,
+        "toSecond": 420,
+        "completedTrips": 549,
+        "sidewalkLandings": 873,
+        "onRoad": 2,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 11,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 420,
+        "toSecond": 560,
+        "completedTrips": 557,
+        "sidewalkLandings": 880,
+        "onRoad": 1,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 10,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 560,
+        "toSecond": 700,
+        "completedTrips": 542,
+        "sidewalkLandings": 883,
+        "onRoad": 0,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 10,
+          "north": 9
+        }
+      },
+      {
+        "fromSecond": 700,
+        "toSecond": 840,
+        "completedTrips": 564,
+        "sidewalkLandings": 883,
+        "onRoad": 2,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 10,
+          "north": 12
+        }
+      },
+      {
+        "fromSecond": 840,
+        "toSecond": 980,
+        "completedTrips": 544,
+        "sidewalkLandings": 880,
+        "onRoad": 3,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 16,
+          "south": 10,
+          "north": 9
+        }
+      },
+      {
+        "fromSecond": 980,
+        "toSecond": 1120,
+        "completedTrips": 503,
+        "sidewalkLandings": 899,
+        "onRoad": 3,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 15,
+          "west": 17,
+          "south": 11,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 1120,
+        "toSecond": 1260,
+        "completedTrips": 553,
+        "sidewalkLandings": 867,
+        "onRoad": 1,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 10,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 1260,
+        "toSecond": 1400,
+        "completedTrips": 531,
+        "sidewalkLandings": 865,
+        "onRoad": 1,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 16,
+          "west": 17,
+          "south": 11,
+          "north": 10
+        }
+      }
+    ]
+  },
+  "largerCrowdAfter": {
+    "config": {
+      "count": 5000,
+      "seed": 42,
+      "scenario": "shibuya",
+      "crowdPreset": "mixed",
+      "crowdModel": "enhanced",
+      "densityGuidance": true,
+      "simulationSpeed": 1,
+      "walkingSpeed": 1.35,
+      "avoidanceStrength": 1,
+      "signalMode": "auto"
+    },
+    "cycles": [
+      {
+        "fromSecond": 0,
+        "toSecond": 140,
+        "completedTrips": 792,
+        "sidewalkLandings": 1872,
+        "onRoad": 10,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 15,
+          "west": 16,
+          "south": 10,
+          "north": 9
+        }
+      },
+      {
+        "fromSecond": 140,
+        "toSecond": 280,
+        "completedTrips": 822,
+        "sidewalkLandings": 2190,
+        "onRoad": 7,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 14,
+          "west": 15,
+          "south": 11,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 280,
+        "toSecond": 420,
+        "completedTrips": 651,
+        "sidewalkLandings": 2057,
+        "onRoad": 11,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 9,
+          "west": 11,
+          "south": 11,
+          "north": 10
+        }
+      },
+      {
+        "fromSecond": 420,
+        "toSecond": 560,
+        "completedTrips": 568,
+        "sidewalkLandings": 1794,
+        "onRoad": 7,
+        "onRoadAtLeastOneCycle": 0,
+        "vehiclesCleared": {
+          "east": 14,
+          "west": 15,
+          "south": 11,
+          "north": 10
+        }
+      }
+    ]
+  }
+}

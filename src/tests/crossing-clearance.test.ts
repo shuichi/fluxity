@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { shibuya } from '../scenarios/shibuya';
 import { CrossingClearance } from '../simulation/CrossingClearance';
 import { CrosswalkFlow } from '../simulation/CrosswalkFlow';
 import { Navigation } from '../simulation/Navigation';
 import { Simulation } from '../simulation/Simulation';
 import { SpatialGrid } from '../simulation/SpatialGrid';
 import { SIGNAL_TIMINGS } from '../simulation/TrafficSignal';
-import { DEFAULT_CONFIG, FIXED_DT, SNAPSHOT_STRIDE } from '../types';
+import { DEFAULT_CONFIG, FIXED_DT, SNAPSHOT_STRIDE, VEHICLE_LENGTH } from '../types';
 import { syntheticShibuya } from './fixtures/synthetic-shibuya';
 
 function northbound(count = 1): Simulation {
@@ -46,6 +47,36 @@ function atWarning(sign: number, progress: number, acquireTrack = true): Simulat
 }
 
 describe('crossing clearance after the light turns red', () => {
+  it.each(['baseline', 'enhanced'] as const)('%s reaches the far bank around a stopped line of cars spanning the west zebra', crowdModel => {
+    // Keep the queue across the zebra for the entire crossing, including the red phase.
+    const lane = { axis: 'eastWest' as const, start: { x: -54.45, z: -5.6 }, end: { x: 40, z: -5.6 },
+      stop: 31 + VEHICLE_LENGTH / 2, clear: 55 };
+    const sim = new Simulation({ ...DEFAULT_CONFIG, count: 1, crowdModel, crowdPreset: 'none', signalMode: 'pedestrian' },
+      undefined, { ...shibuya, vehicleLanes: [lane] });
+    const a = sim.agents, traffic = sim['vehicles']!, flow = sim['crosswalkFlow']!, urban = sim.navigation.urban!;
+    for (let step = 0; step < 900; step++) traffic.step(FIXED_DT, { eastWest: 'red', northSouth: 'red' });
+    a.current.x[0] = -27; a.current.z[0] = -7.75;
+    a.current.vx[0] = a.current.vz[0] = 0;
+    const radius = a.radius[0] + 0.015, target = a.targetId[0];
+    expect(flow.guide(0, a.generation[0], -27, -7.75, target, radius, { x: 0, z: 0 }, -1, 0, 1)).toBe(true);
+    const far = flow.runningLanding(0, -27, -7.75, target)!;
+    expect(traffic.blocksWalker(0, -27, -7.75, far.x, far.z)).toBe(true);
+    sim.updateSettings({ signalMode: 'allRed' });
+    let leftStripe = false;
+    for (let step = 0; step < 20 / FIXED_DT && !onSidewalk(sim); step++) {
+      const x = a.current.x[0], z = a.current.z[0];
+      sim.step();
+      const nx = a.current.x[0], nz = a.current.z[0];
+      expect(traffic.blocksWalker(0, x, z, nx, nz)).toBe(false);
+      expect(urban.detourLine(x, z, nx, nz, radius)).toBe(true);
+      if (!urban.isWalkable(nx, nz, radius)) leftStripe = true;
+    }
+    expect(leftStripe).toBe(true);
+    expect(onSidewalk(sim)).toBe(true);
+    expect(urban.sidewalks.lineInside(a.current.x[0], a.current.z[0], far.x, far.z, radius)).toBe(true);
+    expect(a.targetId[0]).toBe(target);
+  });
+
   it('keeps the current leg visible through flashing and red until the whole body is on the sidewalk', () => {
     const sim = atWarning(1, 0.25);
     const first = sim.crossingWaypoints();

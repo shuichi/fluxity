@@ -225,6 +225,19 @@ export class CrosswalkFlow {
     return this.active[id] || this.upcoming(this.nav.cellAt(x, z), target);
   }
 
+  /** A green curb can still yield to an exiting car. At shared corners the
+   * physical entrance matters even when the trip uses the adjacent marking. */
+  entryHeld(mask: number, x: number, z: number, radius: number, route = 0): boolean {
+    if (!mask) return false;
+    if (route && (mask & 1 << this.crossings[Math.abs(route) - 1].markIndex)) return true;
+    for (const c of this.crossings) {
+      if (!(mask & 1 << c.markIndex)) continue;
+      const dx = x - c.from.x, dz = z - c.from.z, along = dx * c.ux + dz * c.uz;
+      if (along >= -radius && along <= c.length + radius && Math.abs(dx * c.uz - dz * c.ux) <= c.width / 2 + radius) return true;
+    }
+    return false;
+  }
+
   entrance(route: number): Point2 {
     const c = this.crossings[Math.abs(route) - 1], mark = this.nav.scenario.scramble!.crosswalks[c.markIndex];
     return route > 0 ? mark.from : mark.to;
