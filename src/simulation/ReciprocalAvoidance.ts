@@ -1,8 +1,11 @@
 import type { AgentData } from './AgentData';
+import type { Direction } from './Navigation';
 import type { Velocity } from './Steering';
 
 const MAX_PLANES = 12;
 const EPS = 1e-8;
+// A walker can normally move one body radius across their path per second.
+const LATERAL_STEP_SECONDS = 1;
 export const PEDESTRIAN_ACCELERATION = 3.8;
 
 /** First entry of a relative velocity into the finite-horizon velocity obstacle of two discs. */
@@ -41,9 +44,9 @@ export class ReciprocalAvoidance {
   private count = 0;
   private readonly ids = new Int32Array(MAX_PLANES);
   private readonly ranks = new Float64Array(MAX_PLANES);
-  private readonly nx = new Float64Array(MAX_PLANES);
-  private readonly nz = new Float64Array(MAX_PLANES);
-  private readonly offsets = new Float64Array(MAX_PLANES);
+  private readonly nx = new Float64Array(MAX_PLANES + 1);
+  private readonly nz = new Float64Array(MAX_PLANES + 1);
+  private readonly offsets = new Float64Array(MAX_PLANES + 1);
   private readonly preferred: Velocity = { x: 0, z: 0 };
 
   reset(): void { this.count = 0; }
@@ -96,43 +99,63 @@ export class ReciprocalAvoidance {
     }
   }
 
-  /** The closest feasible point lies on the newly violated line, clipped by both discs and earlier lines. */
+  /** Project onto one active boundary, clipped by both discs and every earlier half-plane. */
+  private projectBoundary(i: number, vx: number, vz: number, speed: number, delta: number, slack: number, out: Velocity): boolean {
+    const nx = this.nx[i], nz = this.nz[i], offset = this.offsets[i] - slack;
+    // Points on the line are offset * normal + t * tangent, with tangent = (-nz, nx).
+    const speedSpan2 = speed * speed - offset * offset;
+    const normalGap = offset - nx * vx - nz * vz;
+    const deltaSpan2 = delta * delta - normalGap * normalGap;
+    if (Math.min(speedSpan2, deltaSpan2) < -EPS) return false;
+    const speedSpan = Math.sqrt(Math.max(0, speedSpan2)), deltaSpan = Math.sqrt(Math.max(0, deltaSpan2));
+    const center = -nz * vx + nx * vz;
+    let lower = Math.max(-speedSpan, center - deltaSpan), upper = Math.min(speedSpan, center + deltaSpan);
+    for (let j = 0; j < i; j++) {
+      const slope = -this.nx[j] * nz + this.nz[j] * nx;
+      const gap = this.offsets[j] - slack - offset * (this.nx[j] * nx + this.nz[j] * nz);
+      if (Math.abs(slope) < EPS) { if (gap > EPS) return false; }
+      else if (slope > 0) lower = Math.max(lower, gap / slope);
+      else upper = Math.min(upper, gap / slope);
+    }
+    if (lower > upper + EPS) return false;
+    const t = Math.max(lower, Math.min(upper, -nz * this.preferred.x + nx * this.preferred.z));
+    out.x = offset * nx - t * nz; out.z = offset * nz + t * nx;
+    return true;
+  }
+
   private project(vx: number, vz: number, speed: number, delta: number, slack: number, out: Velocity): boolean {
     out.x = this.preferred.x; out.z = this.preferred.z;
     for (let i = 0; i < this.count; i++) {
-      const nx = this.nx[i], nz = this.nz[i], offset = this.offsets[i] - slack;
-      if (nx * out.x + nz * out.z >= offset - EPS) continue;
-      // Points on the line are offset * normal + t * tangent, with tangent = (-nz, nx).
-      const speedSpan2 = speed * speed - offset * offset;
-      const normalGap = offset - nx * vx - nz * vz;
-      const deltaSpan2 = delta * delta - normalGap * normalGap;
-      if (Math.min(speedSpan2, deltaSpan2) < -EPS) return false;
-      const speedSpan = Math.sqrt(Math.max(0, speedSpan2)), deltaSpan = Math.sqrt(Math.max(0, deltaSpan2));
-      const center = -nz * vx + nx * vz;
-      let lower = Math.max(-speedSpan, center - deltaSpan), upper = Math.min(speedSpan, center + deltaSpan);
-      for (let j = 0; j < i; j++) {
-        const slope = -this.nx[j] * nz + this.nz[j] * nx;
-        const gap = this.offsets[j] - slack - offset * (this.nx[j] * nx + this.nz[j] * nz);
-        if (Math.abs(slope) < EPS) { if (gap > EPS) return false; }
-        else if (slope > 0) lower = Math.max(lower, gap / slope);
-        else upper = Math.min(upper, gap / slope);
-      }
-      if (lower > upper + EPS) return false;
-      const t = Math.max(lower, Math.min(upper, -nz * this.preferred.x + nx * this.preferred.z));
-      out.x = offset * nx - t * nz; out.z = offset * nz + t * nx;
+      if (this.nx[i] * out.x + this.nz[i] * out.z < this.offsets[i] - slack - EPS
+        && !this.projectBoundary(i, vx, vz, speed, delta, slack, out)) return false;
     }
     return true;
   }
 
   solve(id: number, agents: AgentData, desiredX: number, desiredZ: number, speedLimit: number, dt: number,
-    horizon: number, padding: number, stationary: Uint8Array | undefined, passSide: number, out: Velocity): void {
+    horizon: number, padding: number, stationary: Uint8Array | undefined, passSide: number, out: Velocity, crossingBearing?: Direction): void {
     const vx = agents.current.vx[id], vz = agents.current.vz[id], delta = PEDESTRIAN_ACCELERATION * dt;
     const speed = Math.max(speedLimit, Math.hypot(vx, vz) - delta);
     // Normal walking eases toward its preferred velocity. Encounters can use the full reachable disc.
     const blend = Math.min(1, dt / 0.3);
     reachableVelocity(vx + (desiredX - vx) * blend, vz + (desiredZ - vz) * blend, vx, vz, speed, delta, this.preferred);
     this.makePlanes(id, agents, horizon, dt, padding, stationary, passSide);
-    if (this.project(vx, vz, speed, delta, 0, out)) return;
+    if (this.project(vx, vz, speed, delta, 0, out)) {
+      if (crossingBearing) {
+        const sideX = crossingBearing.z, sideZ = -crossingBearing.x;
+        const actualSide = vx * sideX + vz * sideZ;
+        const acceptedSide = out.x * sideX + out.z * sideZ;
+        // Return gradually if already moving sideways; leave acceleration for forward progress.
+        const limit = Math.max(agents.radius[id] / LATERAL_STEP_SECONDS, Math.abs(actualSide) - delta * 0.5);
+        if (Math.abs(acceptedSide) > limit + EPS) {
+          const i = this.count, sign = Math.sign(acceptedSide);
+          this.nx[i] = -sign * sideX; this.nz[i] = -sign * sideZ; this.offsets[i] = -limit;
+          // A blocked or unreachable line leaves the previously accepted ORCA velocity in out.
+          this.projectBoundary(i, vx, vz, speed, delta, 0, out);
+        }
+      }
+      return;
+    }
 
     // A dense queue or late detection can make the half-planes incompatible with limited acceleration.
     // Find the least common relaxation to within 1/256 of the initial maximum velocity violation.

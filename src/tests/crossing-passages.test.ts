@@ -54,6 +54,20 @@ it('keeps the route bearing in one-way flow without a passing decision ahead', (
   expect(encounter('follow', 4, 4).every(v => Math.abs(v) < 1e-6)).toBe(true);
 });
 
+it('measures lateral speed across the occupied marking or the active road detour', () => {
+  const a = new AgentData(1), grid = new SpatialGrid(shibuya.bounds, 3), passages = new CrossingPassages(nav, grid, a);
+  a.radius[0] = 0.25;
+  a.current.x[0] = (mark.from.x + mark.to.x) / 2; a.current.z[0] = (mark.from.z + mark.to.z) / 2;
+  grid.rebuild(a.current.x, a.current.z, 1); passages.beginStep(0, 'trail');
+  const diagonal = { x: 0.8 * ux + 0.6 * uz, z: 0.8 * uz - 0.6 * ux };
+  passages.guide(0, 0, 3, { ...diagonal }, false, 'trail');
+  expect(passages.crossingBearing).toMatchObject({ x: ux, z: uz });
+  passages.guide(0, 0, 3, { ...diagonal }, true, 'trail');
+  expect(passages.crossingBearing).toEqual(diagonal);
+  passages.guide(0, 0, 3, { ...diagonal }, false, 'follow');
+  expect(passages.crossingBearing).toBeUndefined();
+});
+
 it.each(['follow', 'trail'] as const)('disables %s guidance during clearance or with avoidance off', mode => {
   for (const settings of [{ avoidanceStrength: 0 }, { signalMode: 'allRed' as const }]) {
     const reference = crossingScene(), shared = crossingScene();

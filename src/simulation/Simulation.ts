@@ -3,7 +3,7 @@ import type { Point2, Scenario, SignalState, SimulationConfig, SimulationSetting
 import { Random } from '../math/random';
 import { getScenario } from '../scenarios';
 import { AgentData, MAX_PERSON_SCALE } from './AgentData';
-import { Navigation } from './Navigation';
+import { Navigation, type Direction } from './Navigation';
 import { SpatialGrid } from './SpatialGrid';
 import { PortalFlow } from './PortalFlow';
 import { PortalTripDemand } from './PortalTripDemand';
@@ -61,7 +61,8 @@ export class Simulation {
   readonly activities?: ShibuyaActivities;
   private readonly enhancedCrossing: boolean;
   private readonly encounterContext = {
-    reciprocal: false, followingTrail: false, roadAccess: false, speedLimit: 0, dt: FIXED_DT, stationary: undefined as Uint8Array | undefined,
+    reciprocal: false, followingTrail: false, roadAccess: false, speedLimit: 0, dt: FIXED_DT,
+    stationary: undefined as Uint8Array | undefined, crossingBearing: undefined as Direction | undefined,
   };
   private readonly traffic: TrafficSignal | undefined;
   private readonly vehicles?: VehicleTraffic;
@@ -593,10 +594,12 @@ export class Simulation {
       const allowHesitation = !leavingCrossing && !dispersing && !clearRoad && !waitingAtSignal && !staging && !waitingAtMouth && !this.doorways?.cells[this.grid.cells[i]];
       const freeToAct = allowHesitation && !order && !yielding && !steppingAside;
       let trailLimit: number | undefined;
+      this.encounterContext.crossingBearing = undefined;
       if (this.crossingPassages && this.settings.crossingCoordination !== 'individual' && followingTrack
         && socialAvoidance && pedestrian === 'green' && !crossingClosed && freeToAct && !activities?.stationary[i]) {
         trailLimit = this.crossingPassages.guide(i, this.stepCount, this.crosswalkFlow!.activeCrossing(i), this.direction,
           this.crosswalkFlow!.usesDetourSurface(i), this.settings.crossingCoordination);
+        this.encounterContext.crossingBearing = this.crossingPassages.crossingBearing;
       }
       const activityPace = shiftingAtSignal ? 0.6 : activities && freeToAct ? activities.guide(i, this.direction, this.enhancedCrossing) : 1;
       const takingPhoto = freeToAct && !!activities?.stationary[i];

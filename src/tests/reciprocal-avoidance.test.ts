@@ -39,6 +39,34 @@ function encounter(speeds: [number, number], separation: number, stationary = ne
 }
 
 describe('finite-horizon pedestrian avoidance', () => {
+  it('keeps a feasible sideways step small and eases out of an existing turn', () => {
+    const agents = new AgentData(1), solver = new ReciprocalAvoidance();
+    agents.radius[0] = 0.25;
+    for (const sign of [-1, 1]) {
+      agents.current.vx[0] = 1;
+      for (const sideways of [0.24, 0.6]) {
+        agents.current.vz[0] = sign * sideways;
+        const v = { x: 0, z: 0 };
+        solver.solve(0, agents, 1, sign, 1.8, FIXED_DT, 1.5, 0.09, undefined, 1, v, { x: 1, z: 0 });
+        expect(v.x).toBeCloseTo(1);
+        expect(sign * v.z).toBeCloseTo(Math.max(0.25, sideways - PEDESTRIAN_ACCELERATION * FIXED_DT / 2));
+      }
+    }
+  });
+
+  it('takes a wider step when a body beside the walker prevents a narrow pass', () => {
+    const agents = new AgentData(2), solver = new ReciprocalAvoidance();
+    agents.radius.fill(0.25); agents.current.vz[0] = 0.30; agents.current.z[1] = -0.578;
+    solver.consider(1, 0.578, 0, 1.5);
+    const axis = { x: 1, z: 0 }, withoutLimit = { x: 0, z: 0 }, withLimit = { x: 0, z: 0 };
+    const fixed = new Uint8Array([0, 1]);
+    solver.solve(0, agents, 0, 0.5, 1.5, FIXED_DT, 1.5, 0.09, fixed, 1, withoutLimit);
+    solver.solve(0, agents, 0, 0.5, 1.5, FIXED_DT, 1.5, 0.09, fixed, 1, withLimit, axis);
+    expect(withLimit).toEqual(withoutLimit);
+    expect(withLimit.z).toBeGreaterThan(0.35);
+    expect(-agents.current.z[1] + withLimit.z * FIXED_DT).toBeCloseTo(0.59);
+  });
+
   it('locates first body contact within the horizon, including a tangential encounter and overlap at rest', () => {
     expect(collisionTime(3, 0, 2, 0, 0.5, 2)).toBeCloseTo(1.25);
     expect(collisionTime(3, 0, 2, 0, 0.5, 1)).toBe(Infinity);

@@ -213,6 +213,41 @@ it.each([-1, 1])('skirts a newly crowded exit on the road and finishes behind th
   expect(Math.hypot(end.x - x, end.z - z)).toBeLessThanOrEqual(0.51);
 });
 
+it('chooses a reachable exit beside the current file even when a farther exit shortens the onward trip', () => {
+  const navigation = new Navigation(shibuya), west = crossings[0];
+  const across = -1.5, p = west.point(0.52 * west.length, across);
+  const field = navigation.fields[0].costs;
+  const lateral = (x: number, z: number) => (x - west.mark.from.x) * west.uz - (z - west.mark.from.z) * west.ux;
+  function choose() {
+    const flow = new CrosswalkFlow(navigation, 1, 42, false, true), direction = { x: 0, z: 0 };
+    const guide = () => flow.guide(0, 0, p.x, p.z, 0, radius, direction, -1, 0, west.index + 1, true);
+    expect(guide()).toBe(true);
+    const originalExit = flow.destinationLanding(0)!;
+    expect(Math.abs(lateral(originalExit.x, originalExit.z) - across)).toBeGreaterThan(2);
+    // A queue fills the assigned exit several metres to the side of the walker.
+    const queue = new AgentData(64);
+    for (let i = 0; i < queue.count; i++) {
+      queue.current.x[i] = originalExit.x + (i % 8 - 3.5) * 0.2;
+      queue.current.z[i] = originalExit.z + (Math.floor(i / 8) - 3.5) * 0.2;
+    }
+    for (let i = 0; i < 12; i++) flow.updateTraffic(queue, 0.25);
+    expect(guide()).toBe(true);
+    const landing = flow.destinationLanding(0)!;
+    expect(navigation.urban!.sidewalks.lineInside(originalExit.x, originalExit.z, landing.x, landing.z, radius)).toBe(true);
+    return landing;
+  }
+
+  // Travel and crowd costs alone favor the farther edge of this slanted curb.
+  const straight = choose(), cell = navigation.cellAt(straight.x, straight.z);
+  expect(lateral(straight.x, straight.z)).toBeCloseTo(across);
+  field[cell] += 1000;
+  expect(choose()).toEqual(straight);
+  field[cell] = Infinity;
+  const beside = choose();
+  expect(Math.abs(lateral(beside.x, beside.z) - across)).toBeCloseTo(2 * radius);
+  expect(navigation.isReachable(beside.x, beside.z)).toBe(true);
+});
+
 it('keeps an empty crossing on the marked route even in the final seconds of green', () => {
   const ordinary = finishDiagonal(1, false, false), hurried = finishDiagonal(1, false, true);
   expect(hurried).toEqual(ordinary);

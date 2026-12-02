@@ -34,6 +34,9 @@ export class CrossingPassages {
   private readonly costs = new Float64Array(OFFSETS.length);
   private readonly axes;
   private trails?: CrossingTrails;
+  /** Bearing for lateral speed on this step, before the follower turns towards a footprint. */
+  crossingBearing?: Direction;
+  private readonly detourBearing: Direction = { x: 0, z: 0 };
 
   constructor(private readonly nav: Navigation, private readonly grid: SpatialGrid, private readonly agents: AgentData,
     private readonly vehicles?: VehicleTraffic) {
@@ -72,6 +75,7 @@ export class CrossingPassages {
   guide(id: number, step: number, route: number, dir: Direction, road: boolean, mode: CrossingCoordination): number | undefined {
     const s = this.agents.current, x = s.x[id], z = s.z[id], radius = this.agents.radius[id] + 0.015;
     const urban = this.nav.urban!;
+    this.crossingBearing = undefined;
     if (mode === 'individual' || !route || !urban.occupiesCrossing(x, z, radius)) return;
     let marking = 0;
     if (mode === 'trail') {
@@ -82,6 +86,10 @@ export class CrossingPassages {
     const prior = this.read, next = this.write;
     next.route[id] = route; next.road[id] = Number(road); next.dirX[id] = dir.x; next.dirZ[id] = dir.z;
     if (marking) {
+      if (road) {
+        this.detourBearing.x = dir.x; this.detourBearing.z = dir.z;
+        this.crossingBearing = this.detourBearing;
+      } else this.crossingBearing = this.axes[Math.abs(marking) - 1];
       next.aimX[id] = NaN;
       return this.trails!.guide(id, step, marking, dir, road);
     }

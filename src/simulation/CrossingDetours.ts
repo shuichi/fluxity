@@ -231,27 +231,27 @@ export class CrossingDetours {
     if (exitCrowd < 0.45) return;
     const half = this.width / 2;
     const inner = half - radius - 0.15;
-    // The seeded track also spreads departures laterally at an open curb.
     const spread = 0.8 * track / half;
     const near = half + 2.4, wide = half + 5.6;
-    const offsets = [track, -inner, 0, inner, -near + spread, near + spread, -wide + spread, wide + spread];
-    const field = this.nav.fields[target].costs;
+    const bodyWidth = 2 * radius;
+    const offsets = new Set([track, across, across - bodyWidth, across + bodyWidth,
+      -inner, 0, inner, -near + spread, near + spread, -wide + spread, wide + spread]);
+    const destinationCosts = this.nav.fields[target].costs;
     let normal = Infinity, best = Infinity;
     let choice: Route | undefined;
     for (const offset of offsets) {
       if (inGroup && Math.abs(offset - track) > 3) continue;
       const exit = this.landing(sign, curb, offset, anchor, radius);
       if (!exit || exit.progress < progress + 1) continue;
+      // The trip continues on the sidewalk. Any exit with a route to the destination qualifies.
+      if (!Number.isFinite(destinationCosts[this.nav.cellAt(exit.point.x, exit.point.z)])) continue;
       const route: Route = { start: progress, across, first: progress + (exit.progress - progress) * 0.6,
         second: exit.progress, end: exit.progress, via: offset, track, landing: exit.point,
         outside: Math.abs(offset) > half, returning: false };
-      // Under urgency the remaining trip distance rewards exits on the onward
-      // side of the corner. Under congestion it favors rejoining the same trip.
-      const onward = field[this.nav.cellAt(exit.point.x, exit.point.z)];
-      if (!Number.isFinite(onward)) continue;
       const landingCrowd = this.traffic.cost(exit.point.x, exit.point.z, ux, uz);
+      const extraSideways = Math.max(0, Math.abs(offset - across) - bodyWidth);
       const score = this.cost(id, route, sign, radius, urgent ? 0 : 0.12).cost
-        + onward * this.nav.cellSize + 2 * landingCrowd + (route.outside && !urgent ? 0.8 : 0);
+        + 2 * landingCrowd + (route.outside && !urgent ? 0.8 : 0) + extraSideways;
       if (offset === track) normal = score;
       if (score < best) { best = score; choice = route; }
     }

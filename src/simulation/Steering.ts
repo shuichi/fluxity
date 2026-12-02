@@ -37,6 +37,8 @@ export interface CrossingPriority {
 
 export interface AvoidanceContext {
   reciprocal?: boolean;
+  /** Along the occupied marking, or along a planned road detour through it. */
+  crossingBearing?: Direction;
   /** A follower braking behind a leader still participates in reciprocal avoidance. */
   followingTrail?: boolean;
   holdingAtSignal?: boolean;
@@ -366,7 +368,7 @@ export class Steering implements LocalAvoidance {
     limitSpeed(desiredX, desiredZ, limit, result);
     if (reciprocal) {
       this.reciprocal.solve(id, agents, result.x, result.z, context.speedLimit ?? limit, context.dt ?? FIXED_DT,
-        horizon, padding, context.stationary, encounters?.passSide[id] ?? 1, result);
+        horizon, padding, context.stationary, encounters?.passSide[id] ?? 1, result, context.crossingBearing);
       this.resolvedNextVelocity = true;
     }
   }
