@@ -61,7 +61,7 @@ export class Simulation {
   readonly activities?: ShibuyaActivities;
   private readonly enhancedCrossing: boolean;
   private readonly encounterContext = {
-    reciprocal: false, roadAccess: false, speedLimit: 0, dt: FIXED_DT, stationary: undefined as Uint8Array | undefined,
+    reciprocal: false, followingTrail: false, roadAccess: false, speedLimit: 0, dt: FIXED_DT, stationary: undefined as Uint8Array | undefined,
   };
   private readonly traffic: TrafficSignal | undefined;
   private readonly vehicles?: VehicleTraffic;
@@ -146,9 +146,9 @@ export class Simulation {
       this.forecourtQueue = new ForecourtQueue(this.navigation, this.agents, this.crosswalkFlow, this.forecourt.traffic,
         config.seed, this.enhancedCrossing);
     }
+    const doors = this.scenario.portals?.filter(portal => portal.kind === 'door') ?? [];
+    if (doors.length || this.crossingPassages) this.doorways = new DoorwayClearance(doors, this.grid, this.agents, this.navigation);
     if (this.scenario.portals) {
-      const doors = this.scenario.portals.filter(portal => portal.kind === 'door');
-      if (doors.length) this.doorways = new DoorwayClearance(doors, this.grid, this.agents, this.navigation);
       if (this.scenario.portalTripMix && !this.scenario.targetTransitions) {
         this.tripDemand = new PortalTripDemand(this.scenario.portals, this.scenario.portalTripMix, config.seed);
       }
@@ -439,7 +439,7 @@ export class Simulation {
     const greenEnding = pedestrian === 'green' && greenRemaining != null && greenRemaining <= 6;
     this.signalQueue?.beginStep();
     this.grid.rebuild(read.x, read.z, a.count);
-    this.crossingPassages?.beginStep();
+    this.crossingPassages?.beginStep(this.stepCount, this.settings.crossingCoordination);
     const activities = this.activities;
     const stallRecovery = this.stallRecovery;
     stallRecovery?.updateDispersalNeighborhood();
@@ -449,6 +449,8 @@ export class Simulation {
     this.forecourt?.update(dt);
     this.encounterContext.dt = dt;
     const socialAvoidance = this.settings.avoidanceStrength > 0;
+    const guardedCrossing = socialAvoidance && pedestrian === 'green' && this.settings.crossingCoordination === 'trail'
+      ? this.crossingPassages : undefined;
     const courtesy = socialAvoidance ? this.courtesy : undefined;
     const headway = socialAvoidance ? this.headway : undefined;
     if (this.portals) this.portals.yieldForEmergence = socialAvoidance;
@@ -590,9 +592,10 @@ export class Simulation {
       if (holdingAtSignal) { this.direction.x = 0; this.direction.z = 0; }
       const allowHesitation = !leavingCrossing && !dispersing && !clearRoad && !waitingAtSignal && !staging && !waitingAtMouth && !this.doorways?.cells[this.grid.cells[i]];
       const freeToAct = allowHesitation && !order && !yielding && !steppingAside;
+      let trailLimit: number | undefined;
       if (this.crossingPassages && this.settings.crossingCoordination !== 'individual' && followingTrack
         && socialAvoidance && pedestrian === 'green' && !crossingClosed && freeToAct && !activities?.stationary[i]) {
-        this.crossingPassages.guide(i, this.stepCount, this.crosswalkFlow!.activeCrossing(i), this.direction,
+        trailLimit = this.crossingPassages.guide(i, this.stepCount, this.crosswalkFlow!.activeCrossing(i), this.direction,
           this.crosswalkFlow!.usesDetourSurface(i), this.settings.crossingCoordination);
       }
       const activityPace = shiftingAtSignal ? 0.6 : activities && freeToAct ? activities.guide(i, this.direction, this.enhancedCrossing) : 1;
@@ -606,7 +609,8 @@ export class Simulation {
         this.intentionalWait[i] = excluded ? 1 : 0;
         if (excluded) stallRecovery.cancel(i);
       }
-      const speedScale = crossingPace * activityPace * this.attention.update(i, dt, waitingAtSignal, routeX, routeZ, allowHesitation, passer, passSide);
+      let speedScale = crossingPace * activityPace * this.attention.update(i, dt, waitingAtSignal, routeX, routeZ, allowHesitation, passer, passSide);
+      if (trailLimit !== undefined && a.preferredSpeed[i] > 0) speedScale = Math.min(speedScale, trailLimit / a.preferredSpeed[i]);
       const desiredSpeed = a.preferredSpeed[i] * speedScale;
       a.preferredVX[i] = this.direction.x * desiredSpeed; a.preferredVZ[i] = this.direction.z * desiredSpeed;
       const stayOnSidewalk = sidewalkOnly || returningFromSpace || leavingCrossing || !!order || !!dispersing;
@@ -616,6 +620,7 @@ export class Simulation {
       const reciprocal = this.enhancedCrossing && followingTrack && !crossingClosed && freeToAct && !takingPhoto;
       const roadAccess = clearance ? !!clearance.roadAccess[i] : !!followingTrack && this.crosswalkFlow!.usesDetourSurface(i);
       this.encounterContext.reciprocal = !!reciprocal;
+      this.encounterContext.followingTrail = trailLimit !== undefined;
       this.encounterContext.roadAccess = roadAccess;
       const inSignalQueue = this.enhancedCrossing && sidewalkOnly && (waitingAtSignal || staging || followingTrack);
       const walkingContext = reciprocal || roadAccess ? this.encounterContext : inSignalQueue ? this.queueContext : undefined;
@@ -666,7 +671,10 @@ export class Simulation {
         // Let ordinary walkers beside an active retreat take their own collision-checked steps.
         const nearDispersal = stallRecovery?.dispersalNeighborhood[this.grid.cells[i]] && !a.portalStage[i]
           && (sidewalkOnly || this.navigation.urban!.isSidewalk(read.x[i], read.z[i], radius));
-        this.doorways.limit(i, x, z, dt, this.projected, stayOnSidewalk, !!dispersing || !!nearDispersal || !!shiftingAtSignal, roadAccess);
+        const onTrailCrossing = !!guardedCrossing && !clearRoad && (guardedCrossing.touchesRoadMarking(read.x[i], read.z[i], radius)
+          || guardedCrossing.touchesRoadMarking(x, z, radius));
+        this.doorways.limit(i, x, z, dt, this.projected, stayOnSidewalk,
+          !!dispersing || !!nearDispersal || !!shiftingAtSignal, roadAccess, onTrailCrossing);
         x = this.projected.x; z = this.projected.z;
       }
       const stepX = Math.fround(x), stepZ = Math.fround(z);

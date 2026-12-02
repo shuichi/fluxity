@@ -11,10 +11,9 @@ const ux = (mark.to.x - mark.from.x) / length, uz = (mark.to.z - mark.from.z) / 
 type StartsAtEast = (id: number) => boolean;
 
 function cohort() {
-  // Remove neighbor steering so crowd pressure cannot produce a false pass
-  // by pushing people sideways from identical positions. Keep the crossing on
-  // its painted tracks to measure the entry-width distribution in isolation.
-  return new Simulation({ ...DEFAULT_CONFIG, count: 64, signalMode: 'pedestrian' }, {
+  // The cohort starts at identical positions to isolate how CrosswalkFlow assigns
+  // the entry width. Disable trail coordination and supply only the route velocity.
+  return new Simulation({ ...DEFAULT_CONFIG, count: 64, signalMode: 'pedestrian', crossingCoordination: 'individual' }, {
     compute(id, agents, _grid, dir, _settings, out, pace = 1) {
       out.x = dir.x * agents.preferredSpeed[id] * pace;
       out.z = dir.z * agents.preferredSpeed[id] * pace;

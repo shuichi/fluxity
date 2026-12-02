@@ -13,11 +13,11 @@ const warmup = Number(options.warmup ?? 30);
 const steps = Number(options.steps ?? 120);
 const counts = options.counts?.split(',').map(Number) ?? POPULATION_COUNTS;
 if (!(scenario in scenarios) || !signalMode
-  || (coordination !== 'individual' && coordination !== 'anticipate' && coordination !== 'follow')
+  || (coordination !== 'individual' && coordination !== 'anticipate' && coordination !== 'follow' && coordination !== 'trail')
   || !Number.isInteger(warmup) || warmup < 0 || warmup > 10000
   || !Number.isInteger(steps) || steps < 1 || steps > 10000
   || counts.some(count => !Number.isInteger(count) || count < 1 || count > MAX_AGENTS)) {
-  throw new Error('Use --scenario=shibuya|plaza|corridor|bottleneck|crossing --signal=auto|pedestrian|eastWest|northSouth|allRed --coordination=individual|anticipate|follow --warmup=30 --steps=120 --counts=1000,5000');
+  throw new Error('Use --scenario=shibuya|plaza|corridor|bottleneck|crossing --signal=auto|pedestrian|eastWest|northSouth|allRed --coordination=individual|anticipate|follow|trail --warmup=30 --steps=120 --counts=1000,5000');
 }
 
 /** CPU-only, deterministic workload. Browser benchmark separately measures actual rendering. */

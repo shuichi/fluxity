@@ -121,7 +121,7 @@ describe('application / worker integration', () => {
 
   it('replays crossing path and entry choices with the same seed', () => {
     const worker = FakeWorker.instance;
-    expect(worker.latestInit().config).toMatchObject({ scenario: 'shibuya', crowdModel: 'enhanced', densityGuidance: true, crossingCoordination: 'individual' });
+    expect(worker.latestInit().config).toMatchObject({ scenario: 'shibuya', crowdModel: 'enhanced', densityGuidance: true, crossingCoordination: 'trail' });
     controls().onConfig({ densityGuidance: false, crossingCoordination: 'anticipate' }, true);
     expect(worker.latestInit().config).toMatchObject({ seed: 42, densityGuidance: false, crossingCoordination: 'anticipate' });
     controls().onReset();

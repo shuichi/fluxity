@@ -37,6 +37,8 @@ export interface CrossingPriority {
 
 export interface AvoidanceContext {
   reciprocal?: boolean;
+  /** A follower braking behind a leader still participates in reciprocal avoidance. */
+  followingTrail?: boolean;
   holdingAtSignal?: boolean;
   queueNeighborsFirst?: boolean;
   /** This route may use the shared intersection road surface. */
@@ -152,7 +154,7 @@ export class Steering implements LocalAvoidance {
     const avoidance = settings.avoidanceStrength;
     const mayChoose = !holding && !!encounters && !nearDoorway && avoidance > 0 && preferredSpeed > 0;
     const reciprocal = !holding && !!context?.reciprocal && avoidance > 0 && !sidewalkOnly && !nearDoorway
-      && !this.crossing?.clearing[id] && !context.stationary?.[id] && preferredSpeed > 0;
+      && !this.crossing?.clearing[id] && !context.stationary?.[id] && (preferredSpeed > 0 || !!context.followingTrail);
     const padding = 0.09 * Math.min(1.5, avoidance);
     const waitingPadding = context?.queueNeighborsFirst ? 0.06 : 0;
     const personalPadding = holding ? waitingPadding : reciprocal ? 0.035 : 0.34;

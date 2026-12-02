@@ -34,7 +34,7 @@
   <div class="brand"><strong>FLUXITY</strong><a href="../">シミュレータを開く ↗</a></div>
   <h1>Fluxityの群衆はどう動くか</h1>
   <p class="lead">狭い通路では人の列ができ、広場では同じ店に向かう人が植栽の両側に分かれます。Fluxityが行き先と地形から大まかな進路を決め、混雑や目の前の相手に応じて一人ひとりの歩みを変える仕組みを解説します。</p>
-  <div class="meta"><span>実装確認日　2026年11月30日</span><span>既存手法の参照版　<a href="https://github.com/shuichi/fluxity/tree/239a201249a758afad85da8663306f6a54965def"><code>239a201</code></a></span></div>
+  <div class="meta"><span>実装確認日　2026年12月2日</span><span>既存手法の参照版　<a href="https://github.com/shuichi/fluxity/tree/239a201249a758afad85da8663306f6a54965def"><code>239a201</code></a></span></div>
 </header>
 <div class="layout">
   <nav class="toc" aria-label="目次">
@@ -130,9 +130,9 @@
             <tr>
               <th scope="row">横断中の先読みと同方向者への追従</th>
               <td>渋谷のEnhanced。歩行者青で対人回避が有効な横断者。通常レーンと迂回中に使う</td>
-              <td>対向者が通りそうな位置から、数歩先の通行位置を選ぶ。Shared paths では同じ向きに進む人が使う通り道も考慮する。<a href="#crossing-coordination">三方式の違い</a></td>
-              <td><a href="https://www.red3d.com/cwr/papers/1987/boids.html">Reynolds（近傍者への整列）</a><br><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7968841/">Murakami ほか（対向流の歩行実験）</a></td>
-              <td><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/CrossingPassages.ts"><code>CrossingPassages.ts</code></a></td>
+              <td>対向者が通りそうな位置から、数歩先の通行位置を選ぶ。Shared paths では前の人の通行予定を、Follow footsteps では横断帯内で実際に歩いた軌跡を後続の進路選びに使う。<a href="#crossing-coordination">各方式の違い</a></td>
+              <td><a href="https://www.red3d.com/cwr/papers/1987/boids.html">Reynolds（近傍者への整列）</a><br><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7968841/">Murakami ほか（対向流の歩行実験）</a><br><a href="https://www.red3d.com/cwr/steer/gdc99/">Reynolds（1999、折れ線への経路追従）</a></td>
+              <td><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/CrossingPassages.ts"><code>CrossingPassages.ts</code></a><br><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/CrossingTrails.ts"><code>CrossingTrails.ts</code></a></td>
             </tr>
             <tr>
               <th scope="row">速度障害物（Velocity Obstacles）と相互回避（ORCA）</th>
@@ -164,7 +164,7 @@
       <p>ハチ公前広場から対角の歩道へ向かう人なら、広場で植栽を回り、青信号で斜め横断に入ります。たとえば対岸の横断口が混んでいると、Enhancedでは、帯内を進んで列に出会う道と、空いた車道を通って列の脇から歩道へ上がる道を比べます。経由点で候補の形を決め、混雑の影響マップで道中と出口の人波を調べます。入口でも、混雑で南の横断帯へ入った人が、車道を通って斜め横断のレーンの先へ合流できます。経路が空いているときは、青の残り時間にかかわらず帯内を進みます。<a href="#crossing-detours">車道と対岸の経由点を選ぶ条件</a>・<a href="#diagonal-comparison">斜め横断の比較記録</a></p>
 
       <h3>次の一歩は、近くの人と歩ける空間から決める</h3>
-      <p>斜め横断の途中で向こうから列が来ると、Enhanced の Shared paths では、先に渡る人が横断先や迂回の経由点へ進める範囲で、数歩先の通り道を選びます。すぐ後ろの人は、同じ横断を同じ向きに進む人が通った空間を利用できます。一人ずつの歩幅と相手との間隔は、選んだ通り道へ向かうときにも調整します。<a href="#crossing-coordination">横断中の通行位置</a>・<a href="#reciprocal-avoidance">個人の相互回避</a></p>
+      <p>斜め横断の途中で向こうから列が来ると、Enhanced の Shared paths では、先に渡る人が横断先や迂回の経由点へ進める範囲で、数歩先の通り道を選びます。すぐ後ろの人は、前の人の位置と通行予定を参考に自分の進路を選びます。Follow footsteps では、先行者が相手の脇を抜けて歩き続けると、実際に通った場所が順に後続の目標になります。後続自身が歩いた場所を、その後ろの人もたどれます。一人ずつの歩幅と相手との間隔は、選んだ通り道へ向かうときにも調整します。<a href="#crossing-coordination">横断中の通行位置</a>・<a href="#reciprocal-avoidance">個人の相互回避</a></p>
       <p>たとえば、広場を抜けて店へ向かう人の正面に対向者が続き、歩道の脇が空いている場面を考えます。店へ向かう経路が「行きたい度」の基準になり、対向者の位置と速度が進む向きごとの「混雑度」に反映されます。脇へ寄っても目的地へ進めるなら、同じ店を目指しながら人波をよけられます。<a href="#sidewalk-context">歩道のContext Steering</a></p>
       <p>進路が決まると、歩行者は自分の歩きたい速さと周囲の位置・速度から、直進するか、左右によけるか、減速するかを判断します。前の人に追いつくと歩調を緩め、対向者とすれ違える空間があれば脇を通ります。渋谷で横断する人は、赤信号の列に追いつくと、まず前の人の後ろで待ちます。Enhancedでは、空きがあれば渡る側の縁石に沿って数歩移り、列の前の方でも横に広がって青を待てます。青になると、それぞれが近くの通れる入口へ向かい、後続も前が空いたところから踏み出します。向かいの歩道に上がった人は、次に渡る横断歩道や目的地の店へ向かい、信号待ちの列の脇を抜けます。<a href="#after-crossing">横断後の進路</a>・<a href="#neighbors">第4節の近傍探索</a>・<a href="#steering">第5節の局所回避</a></p>
       <p>歩行計算は1/30秒ごとに、加速できる範囲と地形に収まる移動先を決めます。歩く間は身体が移動方向へ向き、進んだ距離に応じて足を振ります。信号を待つ間は身体の向きを保ち、ときどき首を動かして対岸や通行人を見ます。次の一歩では周りの人もこの新しい位置を見て動くため、一人の減速が後続に伝わり、狭い開口の手前には列ができます。<a href="#integration">第6節の速度と向き</a>・<a href="#time">第8節の画面表示</a></p>
@@ -323,10 +323,13 @@ u = (1 − t* / Hᵢ) × (1 − δ* / (R + 0.35))</code></pre>
       <p>すれ違い方は別の項目「Walking model」で変えられます。最初は、歩行者がお互いによける方式（Enhanced）です。従来の方式（Baseline）に切り替えても、同じ場面で同じシード（乱数の初期値）を使えば、出発時の人の配置や行き先、誰が走ったり撮影したりするかはそろいます。その後のすれ違い方を同じ条件から見比べられます。</p>
       <p>「Crossing scene」で見たい場面を選び、「Track participant」を押すと、その場面の走者・撮影者・同行者を近くから追えます。<a href="#crossing-comparison">同じ人を追った比較映像を見る</a></p>
       <p class="source">すれ違いの記憶は <a href="#src-encounters">EncounterState</a>、歩行速度の計算は <a href="#src-steering">Steering.compute / chooseManeuver</a> を参照してください。</p>
-      <h3 id="crossing-coordination">5.8 対向列を見越して数歩先の通り道を共有する</h3>
+      <h3 id="crossing-coordination">5.8 横断中に通り道を選び、先行者の足跡をたどる</h3>
       <p>「Crossing paths」の <strong>Individual</strong> では、通常レーンや迂回の次の経由点へ向かいながら、一人ずつ相互回避を行います。<strong>Look ahead</strong> では、対向列に出会う前に、直進と左右を通る候補を比べます。相手の位置、速度、身体の幅を使い、近い将来に相手が占める空間と重なりにくい通り道を選びます。</p>
       <p>候補は、元の進路の3 m先と、その左右に0.85 mまたは1.5 mずらした位置です。進行方向の前方6 m・左右3 mまでの人を調べ、12ステップ（0.4秒）ごとに、一人ずつ時刻をずらして選び直します。左右へ大きく寄ることや、通る側を変えることには追加のコストがあります。</p>
       <p><strong>Shared paths</strong> では、同じ横断歩道を同じ向きに進み、前方で進路がそろう人の通行位置も評価します。たとえば前の人が右へ寄って対向列をかわしたとき、後続はその人が通る位置へ向かい、自分の歩速でそこを抜けます。通常横断の人と迂回中の人も、今の進路がそろえば通り道を共有できます。地形と車体を調べ、歩道への退避や着地が始まったら、その経路に沿って進みます。<a href="#crossing-coordination-study">三方式の比較映像と計測</a></p>
+      <p>初期値の <strong>Follow footsteps</strong> では、先頭の人が対向列をよけて元の進路に戻ったあとも、後続はその人が曲がった場所で同じカーブに入れます。横断帯内を前進できた位置を5ステップ（約0.17秒）ごとに最大18点記録します。身体が重なったり、後戻りしたり、足が止まった状態が続いたりすると、その軌跡を破棄します。</p>
+      <p>後続は前方3 m以内で同じ帯を同じ向きに歩く人を探します。自分から0.65 m以内をその人が通っていれば、最も近い足跡から折れ線に沿って最大0.6 m先を目指します。先行者に近づくと歩速を落とします。後続自身が通過した位置も次の人が使えるため、同じ曲がりを時間差でたどる列ができます。通常の横断者と迂回中の人が、同じ列につくこともあります。地形や車体で進めなくなれば追従を解きます。<a href="#walked-trails-study">足跡の追従と接触後の大回りの比較</a></p>
+      <p>たどれる足跡がない人は、自分の通常レーンまたは迂回経路を進みます。先行者が通った場所に、あとから横から別の人が入ることもあります。このため青の間は、先頭・後続とも、横断帯にかかる一歩を確定する直前に隣の人との身体の間隔を確認します。退避中の人は歩道への復帰を優先します。近づき過ぎる成分を抑え、肩に沿って進める分は残します。調整した一歩も、身体の幅を含めて歩行面と車体を確認してから確定します。<a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/DoorwayClearance.ts">身体の間隔に合わせた一歩の調整</a></p>
     </section>
 
     <section id="integration">
@@ -448,7 +451,7 @@ p′ = p + v′Δt
         <tr><td>走行・退避時の速度上限</td><td>普段の希望速度 × 退避倍率 × max(1, 行動の歩速倍率) × 1.12</td><td>退避倍率は通常1。点滅開始時に2割以上進んだ人は最大2.1、手前で近い歩道へ向かう人は最大1.25。上限が下がった後も、1回の更新で落とせる速さは最大3.8 m/s² × 経過秒数とする。</td></tr>
         <tr><td>目的地と経路</td><td>建物の入口50か所、街路の端10か所</td><td><a href="#src-layout">地図上の出入口</a>までの経路を、一辺0.75 mの格子で計算する。経路に使う格子点には歩行領域の端から0.34 mの余裕を取る。<a href="#src-navigation">経路の計算</a></td></tr>
         <tr><td>Density-guided entry</td><td>渋谷のEnhancedで初期値オン</td><td>渡り始める横位置の選択に、入口付近の密度と対向流を加える。オフでも入口までの距離や各列の利用人数を考慮し、横断中は混雑に応じてDetouringを選べる。<a href="#density-entry">入口の横位置</a>・<a href="#crossing-detours">中央の迂回</a></td></tr>
-        <tr><td>Crossing paths</td><td>渋谷のEnhancedで初期値Individual</td><td>Individual、Look ahead、Shared paths を切り替えると、同じシード・人数で再開する。青の横断中に通行位置を選ぶ方式を比べられる。<a href="#crossing-coordination">各方式の判断</a></td></tr>
+        <tr><td>Crossing paths</td><td>渋谷のEnhancedで初期値Follow footsteps</td><td>Individual、Look ahead、Shared paths、Follow footsteps を切り替えると、同じシード・人数で再開する。青の横断中に通行位置を選ぶ方式を比べられる。<a href="#crossing-coordination">各方式の判断</a></td></tr>
         <tr><td>周囲の歩行者を探す範囲</td><td>格子の一辺2.4 m、候補は最大96人</td><td>近くの格子を順番に調べ、自分以外の歩行者を96人まで数える。そこから距離や接近のしかたで回避の相手を絞る。従来の歩行モデルが調べる半径は2.4 m。<a href="#neighbors">近くの人の探し方</a></td></tr>
         <tr><td>歩道や建物の境界を調べる区画</td><td>行間隔1 m、区画幅4 m</td><td>歩行者がこれから踏み出す位置の近くにある境界線を絞り込む。<a href="#src-urban">地図の境界判定</a></td></tr>
         <tr><td>信号の周期</td><td>自動で140秒</td><td>歩行者、東西の車、南北の車に順に青を割り当てる。交差点に人や車がいても、全赤が終わると次の青が始まる。<a href="#signals">信号の切り替え</a></td></tr>
@@ -489,7 +492,14 @@ p′ = p + v′Δt
         <video controls playsinline preload="none" width="1544" height="632" poster="./results/crossing-coordination.jpg" src="./results/crossing-coordination.mp4" aria-label="現行方式、先読み、後続の整列を加えた方式での横断を俯瞰と目線の高さで比べる" aria-describedby="coordination-film-caption"></video>
         <figcaption id="coordination-film-caption">最初は北側で30人対30人がすれ違う場面、次は1,000人、最後は5,000人の東側横断歩道です。すべてシード42で、俯瞰には直前1秒の軌跡を向き別に色分けし、その時点で迂回中の人を破線で示しました。地図は「3D都市モデル（Project PLATEAU）渋谷区（2025年度）」を加工して使用しています。</figcaption>
       </figure>
-      <p>帯中央で対岸方向の速度が0.20 m/s未満だった延べ時間の割合を比べました。北側の30人対30人（シード42）では、現行7.85%、先読み4.07%、後続の整列あり1.08%で、青の間の接触は全方式0件でした。渋谷5,000人・シード42では同じ順に15.63%、12.30%、11.23%。車道全体の接触開始は903、938、869件、帯中央の接触開始は5、6、15件でした。中央の低進捗が減った一方、整列を加えると車道で身体円が重なった延べ時間と左右の切り返しが増えたため、初期値は Individual としています。<a href="https://github.com/shuichi/fluxity/blob/main/docs/results/crossing-coordination.md">条件・観測方法と方向別の結果</a></p>
+      <p>帯中央で対岸方向の速度が0.20 m/s未満だった延べ時間の割合を比べました。北側の30人対30人（シード42）では、現行7.85%、先読み4.07%、後続の整列あり1.08%で、青の間の接触は全方式0件でした。渋谷5,000人・シード42では同じ順に15.63%、12.30%、11.23%。車道全体の接触開始は903、938、869件、帯中央の接触開始は5、6、15件でした。中央の低進捗が減った一方、整列を加えると車道で身体円が重なった延べ時間と左右の切り返しが増えたため、この三方式を比較した時点の初期値は Individual でした。<a href="https://github.com/shuichi/fluxity/blob/main/docs/results/crossing-coordination.md">条件・観測方法と方向別の結果</a></p>
+      <h3 id="walked-trails-study">後続は、前の人がよけた場所で同じように曲がるか</h3>
+      <p>北側の横断歩道に同じ30人対30人を配置し、先頭が対向列を通過した場所を後続がどう歩くかを比べました。実地図では、信号待ちから出発する1,000人と5,000人を観察しました。映像の左は Individual、中央は Shared paths、右は Follow footsteps です。</p>
+      <figure>
+        <video controls playsinline preload="none" width="1544" height="632" poster="./results/walked-trails.jpg" src="./results/walked-trails.mp4" aria-label="同じ歩行者の横断を、個人回避、先行者の進路共有、足跡の追従で比較する" aria-describedby="walked-trails-film-caption"></video>
+        <figcaption id="walked-trails-film-caption">上段は移動の軌跡を重ねた俯瞰、下段は目線の高さから見た同じ時刻の足運びです。北側の対向流と東側の1,000人では先行者を黄、後続を桃で示し、右列にはその相手を実際に追従中の区間を表示しました。5,000人の場面では中央列で接触した2人を同じ色で追います。すべてシード42。地図は「3D都市モデル（Project PLATEAU）渋谷区（2025年度）」を加工して使用しています。</figcaption>
+      </figure>
+      <p>北側の対向流で実際に連なったのは最大5〜6人でした。渋谷5,000人で、青の間に同じ横断帯で起きた接触は、Shared paths から Follow footsteps に切り替えると、シード42で401件から4件、137で619件から3件、選定後に初めて使った911で893件から2件になりました。同じ身体間隔の処理を残して足跡だけを外すと、シード42は4件、911は6件でした。身体が5 cm以内に近づいた後の大回りは3シード中2シードで減りました。帯中央で進みにくかった時間の割合は3シードとも Shared paths を上回りました。<a href="https://github.com/shuichi/fluxity/blob/main/docs/results/walked-trails.md">条件別の結果と軌跡の読み方</a></p>
       <h3 id="long-run-traffic">信号が何度も変わった後に、歩行者と車は通り続けるか</h3>
       <p>渋谷の1,000人・シード42・Mixed / Enhanced・密度誘導オン・自動信号で比べました。変更前（60df94d）は、南北方向から進入した車が南側と斜めの横断歩道をふさぎ、歩行者も車の前から抜けられなくなりました。下の図は両方とも開始84分35秒、歩行者青の残り2秒です。</p>
       <figure>

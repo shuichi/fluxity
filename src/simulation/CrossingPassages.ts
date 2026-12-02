@@ -2,6 +2,7 @@ import type { CrossingCoordination } from '../types';
 import type { AgentData } from './AgentData';
 import type { Direction, Navigation } from './Navigation';
 import type { SpatialGrid } from './SpatialGrid';
+import { CrossingTrails } from './CrossingTrails';
 import type { VehicleTraffic } from './VehicleTraffic';
 
 const LOOKAHEAD = 3;
@@ -32,34 +33,58 @@ export class CrossingPassages {
   private write: PassageState;
   private readonly costs = new Float64Array(OFFSETS.length);
   private readonly axes;
+  private trails?: CrossingTrails;
 
   constructor(private readonly nav: Navigation, private readonly grid: SpatialGrid, private readonly agents: AgentData,
     private readonly vehicles?: VehicleTraffic) {
     this.read = new PassageState(agents.count); this.write = new PassageState(agents.count);
     this.axes = nav.scenario.scramble!.crosswalks.map(mark => {
       const dx = mark.to.x - mark.from.x, dz = mark.to.z - mark.from.z, length = Math.hypot(dx, dz);
-      return { x: dx / length, z: dz / length, from: mark.from, half: mark.width / 2 };
+      return { x: dx / length, z: dz / length, from: mark.from, length, half: mark.width / 2 };
     });
   }
 
-  beginStep(): void {
+  /** A whole step near the edge can move a body into or out of the painted strip. */
+  touchesRoadMarking(x: number, z: number, radius: number): boolean {
+    for (const axis of this.axes) {
+      const dx = x - axis.from.x, dz = z - axis.from.z, along = dx * axis.x + dz * axis.z;
+      const end = Math.max(0, -along, along - axis.length);
+      const side = Math.max(0, Math.abs(dx * axis.z - dz * axis.x) - axis.half);
+      if (end * end + side * side <= radius * radius) return this.nav.urban!.occupiesCrossing(x, z, radius);
+    }
+    return false;
+  }
+
+  beginStep(step: number, mode: CrossingCoordination): void {
     const last = this.write; this.write = this.read; this.read = last;
     // Only people actually guided on this green may publish to the next step.
     this.write.route.fill(0);
+    if (mode === 'trail') {
+      this.trails ??= new CrossingTrails(this.axes, this.nav, this.grid, this.agents, this.vehicles);
+      this.trails.record(step, last.route, last.dirX, last.dirZ);
+    }
   }
 
-  reset(id: number): void { this.write.route[id] = 0; }
+  reset(id: number): void { this.write.route[id] = 0; this.trails?.reset(id); }
 
-  clear(): void { this.write.route.fill(0); }
+  clear(): void { this.write.route.fill(0); this.trails = undefined; }
 
-  guide(id: number, step: number, route: number, dir: Direction, road: boolean, mode: CrossingCoordination): void {
+  guide(id: number, step: number, route: number, dir: Direction, road: boolean, mode: CrossingCoordination): number | undefined {
     const s = this.agents.current, x = s.x[id], z = s.z[id], radius = this.agents.radius[id] + 0.015;
     const urban = this.nav.urban!;
-    // Hand the last strides to the route's own landing, including displaced exits.
-    if (mode === 'individual' || !route || !urban.occupiesCrossing(x, z, radius)
-      || urban.isSidewalk(x + LOOKAHEAD * dir.x, z + LOOKAHEAD * dir.z)) return;
+    if (mode === 'individual' || !route || !urban.occupiesCrossing(x, z, radius)) return;
+    let marking = 0;
+    if (mode === 'trail') {
+      marking = this.trails!.markingAt(x, z, radius, dir.x, dir.z);
+      if (!marking) return;
+    } else if (urban.isSidewalk(x + LOOKAHEAD * dir.x, z + LOOKAHEAD * dir.z)) return;
+
     const prior = this.read, next = this.write;
     next.route[id] = route; next.road[id] = Number(road); next.dirX[id] = dir.x; next.dirZ[id] = dir.z;
+    if (marking) {
+      next.aimX[id] = NaN;
+      return this.trails!.guide(id, step, marking, dir, road);
+    }
     // A new route leg, e.g. a sharp turn into a merge, supersedes the old waypoint.
     const continuous = prior.route[id] === route && prior.road[id] === next.road[id]
       && prior.dirX[id] * dir.x + prior.dirZ[id] * dir.z > 0.9;

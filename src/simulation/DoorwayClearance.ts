@@ -8,7 +8,7 @@ export function doorwayRadius(scale: number): number { return 0.35 * scale + 0.0
 
 const ORDINARY_SCAN_LIMIT = 128;
 
-/** Local reservations for one fixed tick, shared by the sidewalk and the door lanes. */
+/** Local reservations for one fixed tick, used beside doorways and on marked crossings. */
 export class DoorwayClearance {
   readonly cells: Uint8Array;
 
@@ -38,14 +38,14 @@ export class DoorwayClearance {
   }
 
   /**
-   * A lane walker must follow its line. A walker on open sidewalk may also slide
-   * alongside a neighbor, provided the adjusted step still clears walls and curbs.
+   * A door-lane walker follows its line. On open sidewalks or marked crossings,
+   * retain the closest safe step on the surface this walker may use.
    */
   limit(id: number, x: number, z: number, dt: number, result: Point2, sidewalkOnly?: boolean,
-    nearDispersal = false, roadAccess = false): boolean {
+    nearDispersal = false, roadAccess = false, onTrailCrossing = false): boolean {
     const grid = this.grid, a = this.agents, read = a.current;
     result.x = x; result.z = z;
-    if (!this.cells[grid.cells[id]] && !this.cells[grid.cellAt(x, z)]) return true;
+    if (!onTrailCrossing && !this.cells[grid.cells[id]] && !this.cells[grid.cellAt(x, z)]) return true;
     const sx = read.x[id], sz = read.z[id], vx = x - sx, vz = z - sz;
     if (vx === 0 && vz === 0) return true;
     const radius = doorwayRadius(a.scale[id]);
@@ -60,9 +60,9 @@ export class DoorwayClearance {
         for (let k = grid.offsets[cell]; k < grid.offsets[cell + 1]; k++) {
           const j = grid.indices[k];
           if (j === id) continue;
-          // During dispersal, walkers outside physical reach cannot veto a safe
+          // In a crossing or during dispersal, walkers outside physical reach cannot veto a safe
           // step just because their broad-phase cell is full. Test every neighbor in reach.
-          if (!nearDispersal && ++examined > ORDINARY_SCAN_LIMIT) { result.x = sx; result.z = sz; return false; }
+          if (!nearDispersal && !onTrailCrossing && ++examined > ORDINARY_SCAN_LIMIT) { result.x = sx; result.z = sz; return false; }
           const dx = read.x[j] - sx, dz = read.z[j] - sz;
           const distance2 = dx * dx + dz * dz;
           if (distance2 > reach * reach || distance2 === 0) continue;
@@ -87,7 +87,7 @@ export class DoorwayClearance {
     if (sidewalkOnly === undefined) return false;
     const clearance = a.radius[id] + 0.015;
 
-    // Project the sidewalk step onto the allowed half-planes. On contact with a
+    // Project the proposed step onto the allowed half-planes. On contact with a
     // new boundary, slide along it as far as the preceding neighbors permit.
     let mx = vx, mz = vz;
     let canSlide = true;
@@ -108,17 +108,17 @@ export class DoorwayClearance {
       mx = bx + tx * slide; mz = bz + tz * slide;
     }
     const px = Math.fround(sx + mx), pz = Math.fround(sz + mz);
-    if (canSlide && this.permitsStep(sx, sz, px, pz, clearance, sidewalkOnly, roadAccess)) {
+    if (canSlide && this.permitsStep(sx, sz, px, pz, clearance, sidewalkOnly, roadAccess, onTrailCrossing)) {
       result.x = px; result.z = pz; return false;
     }
     // At a facade, a shortened straight step may round outside the polygon
     // even when the requested step and the unrounded endpoint are both valid.
     // Shortening on the same segment preserves every neighbor reservation.
-    if (this.permitsStep(sx, sz, Math.fround(result.x), Math.fround(result.z), clearance, sidewalkOnly, roadAccess)) return false;
+    if (this.permitsStep(sx, sz, Math.fround(result.x), Math.fround(result.z), clearance, sidewalkOnly, roadAccess, onTrailCrossing)) return false;
     for (let attempt = 0; attempt < 3; attempt++) {
       fraction *= 0.5;
       const fx = Math.fround(sx + fraction * vx), fz = Math.fround(sz + fraction * vz);
-      if (this.permitsStep(sx, sz, fx, fz, clearance, sidewalkOnly, roadAccess)) {
+      if (this.permitsStep(sx, sz, fx, fz, clearance, sidewalkOnly, roadAccess, onTrailCrossing)) {
         result.x = fx; result.z = fz; return false;
       }
     }
@@ -126,8 +126,13 @@ export class DoorwayClearance {
     return false;
   }
 
-  private permitsStep(sx: number, sz: number, x: number, z: number, clearance: number, sidewalkOnly: boolean, roadAccess: boolean): boolean {
+  private permitsStep(sx: number, sz: number, x: number, z: number, clearance: number, sidewalkOnly: boolean,
+    roadAccess: boolean, onTrailCrossing: boolean): boolean {
     const nav = this.navigation;
+    if (onTrailCrossing) {
+      return nav.lineOfSight(sx, sz, x, z, clearance, true, roadAccess)
+        && (!sidewalkOnly || nav.urban!.sidewalks.lineInside(sx, sz, x, z, clearance));
+    }
     // An adjusted step must stay on the same authorized surface as the original proposal.
     if (roadAccess && !sidewalkOnly && nav.urban) return nav.urban.detourLine(sx, sz, x, z, clearance);
     return (!sidewalkOnly || (!!nav.scramble?.isSidewalk(x, z, clearance)
