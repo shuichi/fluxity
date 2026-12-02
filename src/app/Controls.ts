@@ -1,4 +1,4 @@
-import type { CameraView, CrowdModel, CrowdPreset, OverlayOptions, Quality, ScenarioId, SignalMode, SignalState, SimulationConfig } from '../types';
+import type { CameraView, CrossingCoordination, CrowdModel, CrowdPreset, OverlayOptions, Quality, ScenarioId, SignalMode, SignalState, SimulationConfig } from '../types';
 import { DEFAULT_CONFIG, POPULATION_COUNTS } from '../types';
 import { SIGNAL_CYCLE_SECONDS } from '../simulation/TrafficSignal';
 import { pedestrianLamp } from '../renderer/TrafficLights';
@@ -128,6 +128,7 @@ export class Controls {
             <div id="shibuya-behavior" class="shibuya-behavior">
               <div class="field-row"><label for="crowd-preset">Crossing scene</label><div class="select-wrap compact-select"><select class="simulation-control" id="crowd-preset"><option value="none">Ordinary</option><option value="runner">Runner</option><option value="selfie">Selfie</option><option value="group">Group</option><option value="mixed">Mixed</option></select></div></div>
               <div class="field-row"><label for="crowd-model">Walking model</label><div class="select-wrap compact-select"><select class="simulation-control" id="crowd-model"><option value="baseline">Baseline</option><option value="enhanced">Enhanced</option></select></div></div>
+              <div class="field-row" id="coordination-row"><label for="crossing-coordination">Crossing paths</label><div class="select-wrap compact-select"><select class="simulation-control" id="crossing-coordination"><option value="individual">Individual</option><option value="anticipate">Look ahead</option><option value="follow">Shared paths</option></select></div></div>
               <div class="field-row" id="density-row"><label for="density-guidance">Density-guided entry</label><label class="switch"><input class="simulation-control" id="density-guidance" type="checkbox"/><span class="switch-track"></span></label></div>
               <button class="subject-button" id="frame-subject" aria-pressed="false" disabled>Track participant</button>
             </div>
@@ -213,6 +214,9 @@ export class Controls {
     }, true));
     on(this.get('crowd-model'), 'change', () => callbacks.onConfig({
       crowdModel: this.get<HTMLSelectElement>('crowd-model').value as CrowdModel,
+    }, true));
+    on(this.get('crossing-coordination'), 'change', () => callbacks.onConfig({
+      crossingCoordination: this.get<HTMLSelectElement>('crossing-coordination').value as CrossingCoordination,
     }, true));
     on(this.get('density-guidance'), 'change', () => callbacks.onConfig({
       densityGuidance: this.get<HTMLInputElement>('density-guidance').checked,
@@ -349,6 +353,8 @@ export class Controls {
     this.get('shibuya-behavior').hidden = config.scenario !== 'shibuya';
     this.get<HTMLSelectElement>('crowd-preset').value = config.crowdPreset ?? 'none';
     this.get<HTMLSelectElement>('crowd-model').value = config.crowdModel ?? 'baseline';
+    this.get<HTMLSelectElement>('crossing-coordination').value = config.crossingCoordination;
+    this.get('coordination-row').hidden = config.crowdModel !== 'enhanced';
     this.get<HTMLInputElement>('density-guidance').checked = config.densityGuidance ?? DEFAULT_CONFIG.densityGuidance;
     this.get('density-row').hidden = config.crowdModel !== 'enhanced';
     this.get('frame-subject').hidden = !config.crowdPreset || config.crowdPreset === 'none';

@@ -8,23 +8,28 @@ import { scenarios } from '../src/scenarios';
 const options: Record<string, string | undefined> = Object.fromEntries(process.argv.slice(2).map(argument => argument.replace(/^--/, '').split('=')));
 const scenario = (options.scenario ?? 'plaza') as ScenarioId;
 const signalMode = parseSignalMode(options.signal ?? 'pedestrian');
+const coordination = options.coordination ?? DEFAULT_CONFIG.crossingCoordination;
+const warmup = Number(options.warmup ?? 30);
 const steps = Number(options.steps ?? 120);
 const counts = options.counts?.split(',').map(Number) ?? POPULATION_COUNTS;
 if (!(scenario in scenarios) || !signalMode
+  || (coordination !== 'individual' && coordination !== 'anticipate' && coordination !== 'follow')
+  || !Number.isInteger(warmup) || warmup < 0 || warmup > 10000
   || !Number.isInteger(steps) || steps < 1 || steps > 10000
   || counts.some(count => !Number.isInteger(count) || count < 1 || count > MAX_AGENTS)) {
-  throw new Error('Use --scenario=shibuya|plaza|corridor|bottleneck|crossing --signal=auto|pedestrian|eastWest|northSouth|allRed --steps=120 --counts=1000,5000');
+  throw new Error('Use --scenario=shibuya|plaza|corridor|bottleneck|crossing --signal=auto|pedestrian|eastWest|northSouth|allRed --coordination=individual|anticipate|follow --warmup=30 --steps=120 --counts=1000,5000');
 }
 
 /** CPU-only, deterministic workload. Browser benchmark separately measures actual rendering. */
 console.log(`Fluxity CPU simulation benchmark — ${scenarios[scenario].name}, ${signalMode} signal, seed 42, fixed 30 Hz`);
 console.log(`Node ${process.version} / ${process.platform} ${process.arch}`);
-console.log(`30 warmup steps + ${steps} measured steps; rendering and Worker transfer excluded.`);
+if (scenario === 'shibuya') console.log(`Crossing paths: ${coordination}`);
+console.log(`${warmup} warmup steps + ${steps} measured steps; rendering and Worker transfer excluded.`);
 const rows = [];
 for (const count of counts) {
-  const simulation = new Simulation({ ...DEFAULT_CONFIG, scenario, signalMode, count });
+  const simulation = new Simulation({ ...DEFAULT_CONFIG, scenario, signalMode, count, crossingCoordination: coordination });
   const snapshot = new Float32Array(count * SNAPSHOT_STRIDE);
-  for (let step = 0; step < 30; step++) simulation.step(FIXED_DT);
+  for (let step = 0; step < warmup; step++) simulation.step(FIXED_DT);
   const measurements = [];
   for (let step = 0; step < steps; step++) {
     const start = performance.now();

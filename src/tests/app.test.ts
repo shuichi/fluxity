@@ -119,13 +119,13 @@ describe('application / worker integration', () => {
   });
   afterEach(() => { app.destroy(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-  it('starts Shibuya with density-guided entry and keeps an explicit opt-out on reset', () => {
+  it('replays crossing path and entry choices with the same seed', () => {
     const worker = FakeWorker.instance;
-    expect(worker.latestInit().config).toMatchObject({ scenario: 'shibuya', crowdModel: 'enhanced', densityGuidance: true });
-    controls().onConfig({ densityGuidance: false }, true);
-    expect(worker.latestInit().config.densityGuidance).toBe(false);
+    expect(worker.latestInit().config).toMatchObject({ scenario: 'shibuya', crowdModel: 'enhanced', densityGuidance: true, crossingCoordination: 'individual' });
+    controls().onConfig({ densityGuidance: false, crossingCoordination: 'anticipate' }, true);
+    expect(worker.latestInit().config).toMatchObject({ seed: 42, densityGuidance: false, crossingCoordination: 'anticipate' });
     controls().onReset();
-    expect(worker.latestInit().config.densityGuidance).toBe(false);
+    expect(worker.latestInit().config).toMatchObject({ seed: 42, densityGuidance: false, crossingCoordination: 'anticipate' });
   });
 
   it('frames the featured participant in the current replay and drops the old subject on reset', () => {

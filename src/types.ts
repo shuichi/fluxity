@@ -22,6 +22,7 @@ export type Quality = 'performance' | 'balanced' | 'ultra';
 export type CameraView = 'perspective' | 'overview' | 'street';
 export type CrowdPreset = 'none' | 'runner' | 'selfie' | 'group' | 'mixed';
 export type CrowdModel = 'baseline' | 'enhanced';
+export type CrossingCoordination = 'individual' | 'anticipate' | 'follow';
 export interface Point2 { x: number; z: number }
 /** A reachable routing goal and its short, directed passage behind a facade or past a street edge. */
 export interface PedestrianPortal {
@@ -112,6 +113,7 @@ export interface Scenario {
   };
 }
 export interface SimulationSettings {
+  crossingCoordination: CrossingCoordination;
   simulationSpeed: number;
   walkingSpeed: number;
   avoidanceStrength: number;
@@ -129,7 +131,7 @@ export const POPULATION_COUNTS = [1000, 2000, 3000, 4000, 5000] as const;
 export const MAX_AGENTS = Math.max(...POPULATION_COUNTS);
 export const DEFAULT_CONFIG: Required<SimulationConfig> = {
   count: 1000, seed: 42, scenario: 'shibuya',
-  crowdPreset: 'mixed', crowdModel: 'enhanced', densityGuidance: true,
+  crowdPreset: 'mixed', crowdModel: 'enhanced', densityGuidance: true, crossingCoordination: 'individual',
   simulationSpeed: 1, walkingSpeed: 1.35, avoidanceStrength: 1, signalMode: 'auto',
 };
 /** Packed slot: x,z,heading,speed,phase,appearance,scale,clip,r,g,b,life,opacity,headYaw,contactLean,selfiePose. */

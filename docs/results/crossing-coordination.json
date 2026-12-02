@@ -1,0 +1,2114 @@
+{
+  "baselineCommit": "1172a5d",
+  "modelSha256": "e359fe232dc567a1fb7f5faf251335d3d9196b86e56dd14b998d637eb00f792b",
+  "fileSha256": {
+    "scripts/measure-crossing-coordination.ts": "c3dc53c79df48fd5f99180dc52d2525129bbe6914e5c5db6599e4248b5f5b767",
+    "scripts/crossing-coordination-scene.ts": "463d8b552c2df8b2f445384ec8c82932011c541434856708515eb798f83c3603",
+    "src/types.ts": "8324abf35e194ef0b90330461e4aac247a3aa987cfc1e860985eea7bc470504b",
+    "src/scenarios/data/shibuya-map.json": "cc88d3d10b56c4a0f402a36fd9ee03d904824018f19575bfe4e80d1da334c705",
+    "src/scenarios/data/scramble-detours.json": "62df7521993b7bc1a8836abe30cb60fd6665a53c1b44c1528bd70fd083763475"
+  },
+  "node": "v26.14.0",
+  "heldOutShibuyaSeed": 271,
+  "settings": {
+    "scenario": "shibuya",
+    "crowdModel": "enhanced",
+    "densityGuidance": true,
+    "walkingSpeed": 1.35,
+    "avoidanceStrength": 1,
+    "fixedStepSeconds": 0.03333333333333333
+  },
+  "rows": [
+    {
+      "scene": "opposing",
+      "seed": 42,
+      "count": 60,
+      "mode": "individual",
+      "warmup": 0,
+      "observationSeconds": 24,
+      "modelSha256": "e359fe232dc567a1fb7f5faf251335d3d9196b86e56dd14b998d637eb00f792b",
+      "branchSha256": "66f9881d4eecd90b4916d834e75b48f3658998b59a18b19bf3ffd1b4e9e74938",
+      "roadPersonSeconds": 801.9667,
+      "outsideAssignedStripePersonSeconds": 9.2,
+      "contacts": 0,
+      "contactsPer100RoadPersonSeconds": 0,
+      "overlappingPairSeconds": 0,
+      "closedEntries": 0,
+      "centralContacts": 0,
+      "centralOverlappingPairSeconds": 0,
+      "detourOnCarriageway": {
+        "personSeconds": 0,
+        "stoppedPersonSeconds": 0,
+        "stoppedPercent": null
+      },
+      "detourOutsideStripe": {
+        "personSeconds": 0,
+        "stoppedPersonSeconds": 0,
+        "stoppedPercent": null
+      },
+      "activePassagePersonSeconds": {
+        "normal": 0,
+        "detour": 0
+      },
+      "center": {
+        "personSeconds": 470.6667,
+        "slowPersonSeconds": 36.9667,
+        "slowPercent": 7.8541,
+        "lateralMeters": 126.9604,
+        "reversals": 13
+      },
+      "normal": {
+        "personSeconds": 470.6667,
+        "slowPersonSeconds": 36.9667,
+        "slowPercent": 7.8541,
+        "lateralMeters": 126.9604,
+        "reversals": 13
+      },
+      "detour": {
+        "personSeconds": 0,
+        "slowPersonSeconds": 0,
+        "slowPercent": null,
+        "lateralMeters": 0,
+        "reversals": 0
+      },
+      "cohort": {
+        "people": 60,
+        "entered": 60,
+        "landed": 58
+      },
+      "byRoute": [
+        {
+          "route": -4,
+          "people": 30,
+          "entered": 30,
+          "landed": 29
+        },
+        {
+          "route": 4,
+          "people": 30,
+          "entered": 30,
+          "landed": 29
+        }
+      ],
+      "midlineWidthP90MinusP10": 6.3119
+    },
+    {
+      "scene": "opposing",
+      "seed": 42,
+      "count": 60,
+      "mode": "anticipate",
+      "warmup": 0,
+      "observationSeconds": 24,
+      "modelSha256": "e359fe232dc567a1fb7f5faf251335d3d9196b86e56dd14b998d637eb00f792b",
+      "branchSha256": "66f9881d4eecd90b4916d834e75b48f3658998b59a18b19bf3ffd1b4e9e74938",
+      "roadPersonSeconds": 744.9,
+      "outsideAssignedStripePersonSeconds": 8.1667,
+      "contacts": 0,
+      "contactsPer100RoadPersonSeconds": 0,
+      "overlappingPairSeconds": 0,
+      "closedEntries": 0,
+      "centralContacts": 0,
+      "centralOverlappingPairSeconds": 0,
+      "detourOnCarriageway": {
+        "personSeconds": 0,
+        "stoppedPersonSeconds": 0,
+        "stoppedPercent": null
+      },
+      "detourOutsideStripe": {
+        "personSeconds": 0,
+        "stoppedPersonSeconds": 0,
+        "stoppedPercent": null
+      },
+      "activePassagePersonSeconds": {
+        "normal": 222.6667,
+        "detour": 0
+      },
+      "center": {
+        "personSeconds": 445.6,
+        "slowPersonSeconds": 18.1333,
+        "slowPercent": 4.0694,
+        "lateralMeters": 138.3217,
+        "reversals": 16
+      },
+      "normal": {
+        "personSeconds": 445.6,
+        "slowPersonSeconds": 18.1333,
+        "slowPercent": 4.0694,
+        "lateralMeters": 138.3217,
+        "reversals": 16
+      },
+      "detour": {
+        "personSeconds": 0,
+        "slowPersonSeconds": 0,
+        "slowPercent": null,
+        "lateralMeters": 0,
+        "reversals": 0
+      },
+      "cohort": {
+        "people": 60,
+        "entered": 60,
+        "landed": 60
+      },
+      "byRoute": [
+        {
+          "route": -4,
+          "people": 30,
+          "entered": 30,
+          "landed": 30
+        },
+        {
+          "route": 4,
+          "people": 30,
+          "entered": 30,
+          "landed": 30
+        }
+      ],
+      "midlineWidthP90MinusP10": 6.4753
+    },
+    {
+      "scene": "opposing",
+      "seed": 42,
+      "count": 60,
+      "mode": "follow",
+      "warmup": 0,
+      "observationSeconds": 24,
+      "modelSha256": "e359fe232dc567a1fb7f5faf251335d3d9196b86e56dd14b998d637eb00f792b",
+      "branchSha256": "66f9881d4eecd90b4916d834e75b48f3658998b59a18b19bf3ffd1b4e9e74938",
+      "roadPersonSeconds": 713.9667,
+      "outsideAssignedStripePersonSeconds": 2.7667,
+      "contacts": 0,
+      "contactsPer100RoadPersonSeconds": 0,
+      "overlappingPairSeconds": 0,
+      "closedEntries": 0,
+      "centralContacts": 0,
+      "centralOverlappingPairSeconds": 0,
+      "detourOnCarriageway": {
+        "personSeconds": 0,
+        "stoppedPersonSeconds": 0,
+        "stoppedPercent": null
+      },
+      "detourOutsideStripe": {
+        "personSeconds": 0,
+        "stoppedPersonSeconds": 0,
+        "stoppedPercent": null
+      },
+      "activePassagePersonSeconds": {
+        "normal": 212.3333,
+        "detour": 0
+      },
+      "center": {
+        "personSeconds": 418.6333,
+        "slowPersonSeconds": 4.5333,
+        "slowPercent": 1.0829,
+        "lateralMeters": 129.3472,
+        "reversals": 15
+      },
+      "normal": {
+        "personSeconds": 418.6333,
+        "slowPersonSeconds": 4.5333,
+        "slowPercent": 1.0829,
+        "lateralMeters": 129.3472,
+        "reversals": 15
+      },
+      "detour": {
+        "personSeconds": 0,
+        "slowPersonSeconds": 0,
+        "slowPercent": null,
+        "lateralMeters": 0,
+        "reversals": 0
+      },
+      "cohort": {
+        "people": 60,
+        "entered": 60,
+        "landed": 60
+      },
+      "byRoute": [
+        {
+          "route": -4,
+          "people": 30,
+          "entered": 30,
+          "landed": 30
+        },
+        {
+          "route": 4,
+          "people": 30,
+          "entered": 30,
+          "landed": 30
+        }
+      ],
+      "midlineWidthP90MinusP10": 6.532
+    },
+    {
+      "scene": "opposing",
+      "seed": 137,
+      "count": 60,
+      "mode": "individual",
+      "warmup": 0,
+      "observationSeconds": 24,
+      "modelSha256": "e359fe232dc567a1fb7f5faf251335d3d9196b86e56dd14b998d637eb00f792b",
+      "branchSha256": "031208b668e252a629b2a5d40b2a56bcb1a23a4ac94f723568af3fc7931840d0",
+      "roadPersonSeconds": 750.0667,
+      "outsideAssignedStripePersonSeconds": 6.8,
+      "contacts": 0,
+      "contactsPer100RoadPersonSeconds": 0,
+      "overlappingPairSeconds": 0,
+      "closedEntries": 0,
+      "centralContacts": 0,
+      "centralOverlappingPairSeconds": 0,
+      "detourOnCarriageway": {
+        "personSeconds": 0,
+        "stoppedPersonSeconds": 0,
+        "stoppedPercent": null
+      },
+      "detourOutsideStripe": {
+        "personSeconds": 0,
+        "stoppedPersonSeconds": 0,
+        "stoppedPercent": null
+      },
+      "activePassagePersonSeconds": {
+        "normal": 0,
+        "detour": 0
+      },
+      "center": {
+        "personSeconds": 445,
+        "slowPersonSeconds": 15.2667,
+        "slowPercent": 3.4307,
+        "lateralMeters": 136.2716,
+        "reversals": 12
+      },
+      "normal": {
+        "personSeconds": 445,
+        "slowPersonSeconds": 15.2667,
+        "slowPercent": 3.4307,
+        "lateralMeters": 136.2716,
+        "reversals": 12
+      },
+      "detour": {
+        "personSeconds": 0,
+        "slowPersonSeconds": 0,
+        "slowPercent": null,
+        "lateralMeters": 0,
+        "reversals": 0
+      },
+      "cohort": {
+        "people": 60,
+        "entered": 60,
+        "landed": 59
+      },
+      "byRoute": [
+        {
+          "route": -4,
+          "people": 30,
+          "entered": 30,
+          "landed": 29
+        },
+        {
+          "route": 4,
+          "people": 30,
+          "entered": 30,
+          "landed": 30
+        }
+      ],
+      "midlineWidthP90MinusP10": 5.9989
+    },
+    {
+      "scene": "opposing",
+      "seed": 137,
+      "count": 60,
+      "mode": "anticipate",
+      "warmup": 0,
+      "observationSeconds": 24,
+      "modelSha256": "e359fe232dc567a1fb7f5faf251335d3d9196b86e56dd14b998d637eb00f792b",
+      "branchSha256": "031208b668e252a629b2a5d40b2a56bcb1a23a4ac94f723568af3fc7931840d0",
+      "roadPersonSeconds": 719.0667,
+      "outsideAssignedStripePersonSeconds": 13.2333,
+      "contacts": 0,
+      "contactsPer100RoadPersonSeconds": 0,
+      "overlappingPairSeconds": 0,
+      "closedEntries": 0,
+      "centralContacts": 0,
+      "centralOverlappingPairSeconds": 0,
+      "detourOnCarriageway": {
+        "personSeconds": 0,
+        "stoppedPersonSeconds": 0,
+        "stoppedPercent": null
+      },
+      "detourOutsideStripe": {
+        "personSeconds": 0,
+        "stoppedPersonSeconds": 0,
+        "stoppedPercent": null
+      },
+      "activePassagePersonSeconds": {
+        "normal": 130.6667,
+        "detour": 0
+      },
+      "center": {
+        "personSeconds": 414.9333,
+        "slowPersonSeconds": 1.4333,
+        "slowPercent": 0.3454,
+        "lateralMeters": 131.6594,
+        "reversals": 9
+      },
+      "normal": {
+        "personSeconds": 414.9333,
+        "slowPersonSeconds": 1.4333,
+        "slowPercent": 0.3454,
+        "lateralMeters": 131.6594,
+        "reversals": 9
+      },
+      "detour": {
+        "personSeconds": 0,
+        "slowPersonSeconds": 0,
+        "slowPercent": null,
+        "lateralMeters": 0,
+        "reversals": 0
+      },
+      "cohort": {
+        "people": 60,
+        "entered": 60,
+        "landed": 60
+      },
+      "byRoute": [
+        {
+          "route": -4,
+          "people": 30,
+          "entered": 30,
+          "landed": 30
+        },
+        {
+          "route": 4,
+          "people": 30,
+          "entered": 30,
+          "landed": 30
+        }
+      ],
+      "midlineWidthP90MinusP10": 5.8823
+    },
+    {
+      "scene": "opposing",
+      "seed": 137,
+      "count": 60,
+      "mode": "follow",
+      "warmup": 0,
+      "observationSeconds": 24,
+      "modelSha256": "e359fe232dc567a1fb7f5faf251335d3d9196b86e56dd14b998d637eb00f792b",
+      "branchSha256": "031208b668e252a629b2a5d40b2a56bcb1a23a4ac94f723568af3fc7931840d0",
+      "roadPersonSeconds": 738.2667,
+      "outsideAssignedStripePersonSeconds": 16.6,
+      "contacts": 0,
+      "contactsPer100RoadPersonSeconds": 0,
+      "overlappingPairSeconds": 0,
+      "closedEntries": 0,
+      "centralContacts": 0,
+      "centralOverlappingPairSeconds": 0,
+      "detourOnCarriageway": {
+        "personSeconds": 0,
+        "stoppedPersonSeconds": 0,
+        "stoppedPercent": null
+      },
+      "detourOutsideStripe": {
+        "personSeconds": 0,
+        "stoppedPersonSeconds": 0,
+        "stoppedPercent": null
+      },
+      "activePassagePersonSeconds": {
+        "normal": 157.5333,
+        "detour": 0
+      },
+      "center": {
+        "personSeconds": 417.5333,
+        "slowPersonSeconds": 1.4333,
+        "slowPercent": 0.3433,
+        "lateralMeters": 132.9677,
+        "reversals": 6
+      },
+      "normal": {
+        "personSeconds": 417.5333,
+        "slowPersonSeconds": 1.4333,
+        "slowPercent": 0.3433,
+        "lateralMeters": 132.9677,
+        "reversals": 6
+      },
+      "detour": {
+        "personSeconds": 0,
+        "slowPersonSeconds": 0,
+        "slowPercent": null,
+        "lateralMeters": 0,
+        "reversals": 0
+      },
+      "cohort": {
+        "people": 60,
+        "entered": 60,
+        "landed": 60
+      },
+      "byRoute": [
+        {
+          "route": -4,
+          "people": 30,
+          "entered": 30,
+          "landed": 30
+        },
+        {
+          "route": 4,
+          "people": 30,
+          "entered": 30,
+          "landed": 30
+        }
+      ],
+      "midlineWidthP90MinusP10": 5.8914
+    },
+    {
+      "scene": "one-way",
+      "seed": 42,
+      "count": 60,
+      "mode": "individual",
+      "warmup": 0,
+      "observationSeconds": 24,
+      "modelSha256": "e359fe232dc567a1fb7f5faf251335d3d9196b86e56dd14b998d637eb00f792b",
+      "branchSha256": "df8d3ba66ea99fa7994108dc055560366ed5b6dab04e101e54132f191a33dc37",
+      "roadPersonSeconds": 710.2,
+      "outsideAssignedStripePersonSeconds": 0.3667,
+      "contacts": 0,
+      "contactsPer100RoadPersonSeconds": 0,
+      "overlappingPairSeconds": 0,
+      "closedEntries": 0,
+      "centralContacts": 0,
+      "centralOverlappingPairSeconds": 0,
+      "detourOnCarriageway": {
+        "personSeconds": 0,
+        "stoppedPersonSeconds": 0,
+        "stoppedPercent": null
+      },
+      "detourOutsideStripe": {
+        "personSeconds": 0,
+        "stoppedPersonSeconds": 0,
+        "stoppedPercent": null
+      },
+      "activePassagePersonSeconds": {
+        "normal": 0,
+        "detour": 0
+      },
+      "center": {
+        "personSeconds": 386,
+        "slowPersonSeconds": 0,
+        "slowPercent": 0,
+        "lateralMeters": 46.7571,
+        "reversals": 0
+      },
+      "normal": {
+        "personSeconds": 386,
+        "slowPersonSeconds": 0,
+        "slowPercent": 0,
+        "lateralMeters": 46.7571,
+        "reversals": 0
+      },
+      "detour": {
+        "personSeconds": 0,
+        "slowPersonSeconds": 0,
+        "slowPercent": null,
+        "lateralMeters": 0,
+        "reversals": 0
+      },
+      "cohort": {
+        "people": 60,
+        "entered": 60,
+        "landed": 60
+      },
+      "byRoute": [
+        {
+          "route": 4,
+          "people": 60,
+          "entered": 60,
+          "landed": 60
+        }
+      ],
+      "midlineWidthP90MinusP10": 6.9877
+    },
+    {
+      "scene": "one-way",
+      "seed": 42,
+      "count": 60,
+      "mode": "anticipate",
+      "warmup": 0,
+      "observationSeconds": 24,
+      "modelSha256": "e359fe232dc567a1fb7f5faf251335d3d9196b86e56dd14b998d637eb00f792b",
+      "branchSha256": "df8d3ba66ea99fa7994108dc055560366ed5b6dab04e101e54132f191a33dc37",
+      "roadPersonSeconds": 710.2,
+      "outsideAssignedStripePersonSeconds": 0.3667,
+      "contacts": 0,
+      "contactsPer100RoadPersonSeconds": 0,
+      "overlappingPairSeconds": 0,
+      "closedEntries": 0,
+      "centralContacts": 0,
+      "centralOverlappingPairSeconds": 0,
+      "detourOnCarriageway": {
+        "personSeconds": 0,
+        "stoppedPersonSeconds": 0,
+        "stoppedPercent": null
+      },
+      "detourOutsideStripe": {
+        "personSeconds": 0,
+        "stoppedPersonSeconds": 0,
+        "stoppedPercent": null
+      },
+      "activePassagePersonSeconds": {
+        "normal": 0,
+        "detour": 0
+      },
+      "center": {
+        "personSeconds": 386,
+        "slowPersonSeconds": 0,
+        "slowPercent": 0,
+        "lateralMeters": 46.7571,
+        "reversals": 0
+      },
+      "normal": {
+        "personSeconds": 386,
+        "slowPersonSeconds": 0,
+        "slowPercent": 0,
+        "lateralMeters": 46.7571,
+        "reversals": 0
+      },
+      "detour": {
+        "personSeconds": 0,
+        "slowPersonSeconds": 0,
+        "slowPercent": null,
+        "lateralMeters": 0,
+        "reversals": 0
+      },
+      "cohort": {
+        "people": 60,
+        "entered": 60,
+        "landed": 60
+      },
+      "byRoute": [
+        {
+          "route": 4,
+          "people": 60,
+          "entered": 60,
+          "landed": 60
+        }
+      ],
+      "midlineWidthP90MinusP10": 6.9877
+    },
+    {
+      "scene": "one-way",
+      "seed": 42,
+      "count": 60,
+      "mode": "follow",
+      "warmup": 0,
+      "observationSeconds": 24,
+      "modelSha256": "e359fe232dc567a1fb7f5faf251335d3d9196b86e56dd14b998d637eb00f792b",
+      "branchSha256": "df8d3ba66ea99fa7994108dc055560366ed5b6dab04e101e54132f191a33dc37",
+      "roadPersonSeconds": 710.2,
+      "outsideAssignedStripePersonSeconds": 0.3667,
+      "contacts": 0,
+      "contactsPer100RoadPersonSeconds": 0,
+      "overlappingPairSeconds": 0,
+      "closedEntries": 0,
+      "centralContacts": 0,
+      "centralOverlappingPairSeconds": 0,
+      "detourOnCarriageway": {
+        "personSeconds": 0,
+        "stoppedPersonSeconds": 0,
+        "stoppedPercent": null
+      },
+      "detourOutsideStripe": {
+        "personSeconds": 0,
+        "stoppedPersonSeconds": 0,
+        "stoppedPercent": null
+      },
+      "activePassagePersonSeconds": {
+        "normal": 0,
+        "detour": 0
+      },
+      "center": {
+        "personSeconds": 386,
+        "slowPersonSeconds": 0,
+        "slowPercent": 0,
+        "lateralMeters": 46.7571,
+        "reversals": 0
+      },
+      "normal": {
+        "personSeconds": 386,
+        "slowPersonSeconds": 0,
+        "slowPercent": 0,
+        "lateralMeters": 46.7571,
+        "reversals": 0
+      },
+      "detour": {
+        "personSeconds": 0,
+        "slowPersonSeconds": 0,
+        "slowPercent": null,
+        "lateralMeters": 0,
+        "reversals": 0
+      },
+      "cohort": {
+        "people": 60,
+        "entered": 60,
+        "landed": 60
+      },
+      "byRoute": [
+        {
+          "route": 4,
+          "people": 60,
+          "entered": 60,
+          "landed": 60
+        }
+      ],
+      "midlineWidthP90MinusP10": 6.9877
+    },
+    {
+      "scene": "shibuya",
+      "seed": 42,
+      "count": 1000,
+      "mode": "individual",
+      "warmup": 15,
+      "observationSeconds": 75,
+      "modelSha256": "e359fe232dc567a1fb7f5faf251335d3d9196b86e56dd14b998d637eb00f792b",
+      "branchSha256": "7253814578050f1a424a5ac0c6db13d5b19e43d214ab669a4a79c5400e3524d7",
+      "roadPersonSeconds": 15570.9333,
+      "outsideAssignedStripePersonSeconds": 5022.6,
+      "contacts": 0,
+      "contactsPer100RoadPersonSeconds": 0,
+      "overlappingPairSeconds": 0,
+      "closedEntries": 0,
+      "centralContacts": 0,
+      "centralOverlappingPairSeconds": 0,
+      "detourOnCarriageway": {
+        "personSeconds": 12553.1333,
+        "stoppedPersonSeconds": 103.4333,
+        "stoppedPercent": 0.824
+      },
+      "detourOutsideStripe": {
+        "personSeconds": 4967.6333,
+        "stoppedPersonSeconds": 53.5667,
+        "stoppedPercent": 1.0783
+      },
+      "activePassagePersonSeconds": {
+        "normal": 0,
+        "detour": 0
+      },
+      "center": {
+        "personSeconds": 5230.2,
+        "slowPersonSeconds": 154.7667,
+        "slowPercent": 2.9591,
+        "lateralMeters": 1741.6807,
+        "reversals": 81
+      },
+      "normal": {
+        "personSeconds": 1196.4,
+        "slowPersonSeconds": 3.7,
+        "slowPercent": 0.3093,
+        "lateralMeters": 114.1959,
+        "reversals": 8
+      },
+      "detour": {
+        "personSeconds": 4033.8,
+        "slowPersonSeconds": 151.0667,
+        "slowPercent": 3.745,
+        "lateralMeters": 1627.4848,
+        "reversals": 73
+      },
+      "cohort": {
+        "people": 424,
+        "entered": 424,
+        "landed": 422
+      },
+      "byRoute": [
+        {
+          "route": -5,
+          "people": 8,
+          "entered": 8,
+          "landed": 8
+        },
+        {
+          "route": -4,
+          "people": 9,
+          "entered": 9,
+          "landed": 9
+        },
+        {
+          "route": -3,
+          "people": 7,
+          "entered": 7,
+          "landed": 7
+        },
+        {
+          "route": -2,
+          "people": 9,
+          "entered": 9,
+          "landed": 9
+        },
+        {
+          "route": -1,
+          "people": 19,
+          "entered": 19,
+          "landed": 18
+        },
+        {
+          "route": 1,
+          "people": 129,
+          "entered": 129,
+          "landed": 129
+        },
+        {
+          "route": 2,
+          "people": 104,
+          "entered": 104,
+          "landed": 104
+        },
+        {
+          "route": 3,
+          "people": 117,
+          "entered": 117,
+          "landed": 116
+        },
+        {
+          "route": 4,
+          "people": 11,
+          "entered": 11,
+          "landed": 11
+        },
+        {
+          "route": 5,
+          "people": 11,
+          "entered": 11,
+          "landed": 11
+        }
+      ],
+      "midlineWidthP90MinusP10": null
+    },
+    {
+      "scene": "shibuya",
+      "seed": 42,
+      "count": 1000,
+      "mode": "anticipate",
+      "warmup": 15,
+      "observationSeconds": 75,
+      "modelSha256": "e359fe232dc567a1fb7f5faf251335d3d9196b86e56dd14b998d637eb00f792b",
+      "branchSha256": "7253814578050f1a424a5ac0c6db13d5b19e43d214ab669a4a79c5400e3524d7",
+      "roadPersonSeconds": 15341.1333,
+      "outsideAssignedStripePersonSeconds": 4840.5,
+      "contacts": 3,
+      "contactsPer100RoadPersonSeconds": 0.0196,
+      "overlappingPairSeconds": 0.6333,
+      "closedEntries": 0,
+      "centralContacts": 0,
+      "centralOverlappingPairSeconds": 0,
+      "detourOnCarriageway": {
+        "personSeconds": 12419.1333,
+        "stoppedPersonSeconds": 108.6333,
+        "stoppedPercent": 0.8747
+      },
+      "detourOutsideStripe": {
+        "personSeconds": 4807.6,
+        "stoppedPersonSeconds": 74.8667,
+        "stoppedPercent": 1.5573
+      },
+      "activePassagePersonSeconds": {
+        "normal": 580.9,
+        "detour": 4422.4
+      },
+      "center": {
+        "personSeconds": 5275.7667,
+        "slowPersonSeconds": 188.6,
+        "slowPercent": 3.5748,
+        "lateralMeters": 1813.8175,
+        "reversals": 125
+      },
+      "normal": {
+        "personSeconds": 1150.5,
+        "slowPersonSeconds": 10.4333,
+        "slowPercent": 0.9069,
+        "lateralMeters": 160.9059,
+        "reversals": 44
+      },
+      "detour": {
+        "personSeconds": 4125.2667,
+        "slowPersonSeconds": 178.1667,
+        "slowPercent": 4.3189,
+        "lateralMeters": 1652.9115,
+        "reversals": 81
+      },
+      "cohort": {
+        "people": 424,
+        "entered": 424,
+        "landed": 422
+      },
+      "byRoute": [
+        {
+          "route": -5,
+          "people": 8,
+          "entered": 8,
+          "landed": 8
+        },
+        {
+          "route": -4,
+          "people": 9,
+          "entered": 9,
+          "landed": 9
+        },
+        {
+          "route": -3,
+          "people": 7,
+          "entered": 7,
+          "landed": 7
+        },
+        {
+          "route": -2,
+          "people": 9,
+          "entered": 9,
+          "landed": 9
+        },
+        {
+          "route": -1,
+          "people": 19,
+          "entered": 19,
+          "landed": 17
+        },
+        {
+          "route": 1,
+          "people": 129,
+          "entered": 129,
+          "landed": 129
+        },
+        {
+          "route": 2,
+          "people": 104,
+          "entered": 104,
+          "landed": 104
+        },
+        {
+          "route": 3,
+          "people": 117,
+          "entered": 117,
+          "landed": 117
+        },
+        {
+          "route": 4,
+          "people": 11,
+          "entered": 11,
+          "landed": 11
+        },
+        {
+          "route": 5,
+          "people": 11,
+          "entered": 11,
+          "landed": 11
+        }
+      ],
+      "midlineWidthP90MinusP10": null
+    },
+    {
+      "scene": "shibuya",
+      "seed": 42,
+      "count": 1000,
+      "mode": "follow",
+      "warmup": 15,
+      "observationSeconds": 75,
+      "modelSha256": "e359fe232dc567a1fb7f5faf251335d3d9196b86e56dd14b998d637eb00f792b",
+      "branchSha256": "7253814578050f1a424a5ac0c6db13d5b19e43d214ab669a4a79c5400e3524d7",
+      "roadPersonSeconds": 15484.7333,
+      "outsideAssignedStripePersonSeconds": 4881.2333,
+      "contacts": 0,
+      "contactsPer100RoadPersonSeconds": 0,
+      "overlappingPairSeconds": 0,
+      "closedEntries": 0,
+      "centralContacts": 0,
+      "centralOverlappingPairSeconds": 0,
+      "detourOnCarriageway": {
+        "personSeconds": 12576.3667,
+        "stoppedPersonSeconds": 117.6333,
+        "stoppedPercent": 0.9354
+      },
+      "detourOutsideStripe": {
+        "personSeconds": 4847.0333,
+        "stoppedPersonSeconds": 76.0667,
+        "stoppedPercent": 1.5693
+      },
+      "activePassagePersonSeconds": {
+        "normal": 629.1667,
+        "detour": 4943.8333
+      },
+      "center": {
+        "personSeconds": 5239.0333,
+        "slowPersonSeconds": 189.5333,
+        "slowPercent": 3.6177,
+        "lateralMeters": 1806.1022,
+        "reversals": 187
+      },
+      "normal": {
+        "personSeconds": 1130.8667,
+        "slowPersonSeconds": 5.2,
+        "slowPercent": 0.4598,
+        "lateralMeters": 153.063,
+        "reversals": 54
+      },
+      "detour": {
+        "personSeconds": 4108.1667,
+        "slowPersonSeconds": 184.3333,
+        "slowPercent": 4.487,
+        "lateralMeters": 1653.0392,
+        "reversals": 133
+      },
+      "cohort": {
+        "people": 424,
+        "entered": 424,
+        "landed": 424
+      },
+      "byRoute": [
+        {
+          "route": -5,
+          "people": 8,
+          "entered": 8,
+          "landed": 8
+        },
+        {
+          "route": -4,
+          "people": 9,
+          "entered": 9,
+          "landed": 9
+        },
+        {
+          "route": -3,
+          "people": 7,
+          "entered": 7,
+          "landed": 7
+        },
+        {
+          "route": -2,
+          "people": 9,
+          "entered": 9,
+          "landed": 9
+        },
+        {
+          "route": -1,
+          "people": 19,
+          "entered": 19,
+          "landed": 19
+        },
+        {
+          "route": 1,
+          "people": 129,
+          "entered": 129,
+          "landed": 129
+        },
+        {
+          "route": 2,
+          "people": 104,
+          "entered": 104,
+          "landed": 104
+        },
+        {
+          "route": 3,
+          "people": 117,
+          "entered": 117,
+          "landed": 117
+        },
+        {
+          "route": 4,
+          "people": 11,
+          "entered": 11,
+          "landed": 11
+        },
+        {
+          "route": 5,
+          "people": 11,
+          "entered": 11,
+          "landed": 11
+        }
+      ],
+      "midlineWidthP90MinusP10": null
+    },
+    {
+      "scene": "shibuya",
+      "seed": 137,
+      "count": 1000,
+      "mode": "individual",
+      "warmup": 15,
+      "observationSeconds": 75,
+      "modelSha256": "e359fe232dc567a1fb7f5faf251335d3d9196b86e56dd14b998d637eb00f792b",
+      "branchSha256": "324df5ab7bcf644c1ea2791533eb8ee31e4b86a9a611db9689cb3afcfbb6ae95",
+      "roadPersonSeconds": 14710.7333,
+      "outsideAssignedStripePersonSeconds": 4837.9667,
+      "contacts": 0,
+      "contactsPer100RoadPersonSeconds": 0,
+      "overlappingPairSeconds": 0,
+      "closedEntries": 0,
+      "centralContacts": 0,
+      "centralOverlappingPairSeconds": 0,
+      "detourOnCarriageway": {
+        "personSeconds": 12133.1667,
+        "stoppedPersonSeconds": 173.4,
+        "stoppedPercent": 1.4291
+      },
+      "detourOutsideStripe": {
+        "personSeconds": 4783.4,
+        "stoppedPersonSeconds": 85.6333,
+        "stoppedPercent": 1.7902
+      },
+      "activePassagePersonSeconds": {
+        "normal": 0,
+        "detour": 0
+      },
+      "center": {
+        "personSeconds": 5055.5333,
+        "slowPersonSeconds": 301.1667,
+        "slowPercent": 5.9572,
+        "lateralMeters": 1719.8971,
+        "reversals": 76
+      },
+      "normal": {
+        "personSeconds": 956.8667,
+        "slowPersonSeconds": 31.5333,
+        "slowPercent": 3.2955,
+        "lateralMeters": 98.0506,
+        "reversals": 9
+      },
+      "detour": {
+        "personSeconds": 4098.6667,
+        "slowPersonSeconds": 269.6333,
+        "slowPercent": 6.5786,
+        "lateralMeters": 1621.8465,
+        "reversals": 67
+      },
+      "cohort": {
+        "people": 396,
+        "entered": 396,
+        "landed": 395
+      },
+      "byRoute": [
+        {
+          "route": -5,
+          "people": 2,
+          "entered": 2,
+          "landed": 2
+        },
+        {
+          "route": -4,
+          "people": 11,
+          "entered": 11,
+          "landed": 11
+        },
+        {
+          "route": -3,
+          "people": 5,
+          "entered": 5,
+          "landed": 5
+        },
+        {
+          "route": -2,
+          "people": 14,
+          "entered": 14,
+          "landed": 14
+        },
+        {
+          "route": -1,
+          "people": 12,
+          "entered": 12,
+          "landed": 11
+        },
+        {
+          "route": 1,
+          "people": 127,
+          "entered": 127,
+          "landed": 127
+        },
+        {
+          "route": 2,
+          "people": 87,
+          "entered": 87,
+          "landed": 87
+        },
+        {
+          "route": 3,
+          "people": 126,
+          "entered": 126,
+          "landed": 126
+        },
+        {
+          "route": 4,
+          "people": 11,
+          "entered": 11,
+          "landed": 11
+        },
+        {
+          "route": 5,
+          "people": 1,
+          "entered": 1,
+          "landed": 1
+        }
+      ],
+      "midlineWidthP90MinusP10": null
+    },
+    {
+      "scene": "shibuya",
+      "seed": 137,
+      "count": 1000,
+      "mode": "anticipate",
+      "warmup": 15,
+      "observationSeconds": 75,
+      "modelSha256": "e359fe232dc567a1fb7f5faf251335d3d9196b86e56dd14b998d637eb00f792b",
+      "branchSha256": "324df5ab7bcf644c1ea2791533eb8ee31e4b86a9a611db9689cb3afcfbb6ae95",
+      "roadPersonSeconds": 14572.0333,
+      "outsideAssignedStripePersonSeconds": 4568.5667,
+      "contacts": 0,
+      "contactsPer100RoadPersonSeconds": 0,
+      "overlappingPairSeconds": 0,
+      "closedEntries": 0,
+      "centralContacts": 0,
+      "centralOverlappingPairSeconds": 0,
+      "detourOnCarriageway": {
+        "personSeconds": 12192.9333,
+        "stoppedPersonSeconds": 75.2667,
+        "stoppedPercent": 0.6173
+      },
+      "detourOutsideStripe": {
+        "personSeconds": 4530.6667,
+        "stoppedPersonSeconds": 37.0333,
+        "stoppedPercent": 0.8174
+      },
+      "activePassagePersonSeconds": {
+        "normal": 488.2,
+        "detour": 4440.6
+      },
+      "center": {
+        "personSeconds": 5191.5,
+        "slowPersonSeconds": 214.8667,
+        "slowPercent": 4.1388,
+        "lateralMeters": 1925.7162,
+        "reversals": 163
+      },
+      "normal": {
+        "personSeconds": 837.0667,
+        "slowPersonSeconds": 15.4667,
+        "slowPercent": 1.8477,
+        "lateralMeters": 136.8916,
+        "reversals": 25
+      },
+      "detour": {
+        "personSeconds": 4354.4333,
+        "slowPersonSeconds": 199.4,
+        "slowPercent": 4.5792,
+        "lateralMeters": 1788.8246,
+        "reversals": 138
+      },
+      "cohort": {
+        "people": 396,
+        "entered": 396,
+        "landed": 396
+      },
+      "byRoute": [
+        {
+          "route": -5,
+          "people": 2,
+          "entered": 2,
+          "landed": 2
+        },
+        {
+          "route": -4,
+          "people": 11,
+          "entered": 11,
+          "landed": 11
+        },
+        {
+          "route": -3,
+          "people": 5,
+          "entered": 5,
+          "landed": 5
+        },
+        {
+          "route": -2,
+          "people": 14,
+          "entered": 14,
+          "landed": 14
+        },
+        {
+          "route": -1,
+          "people": 12,
+          "entered": 12,
+          "landed": 12
+        },
+        {
+          "route": 1,
+          "people": 127,
+          "entered": 127,
+          "landed": 127
+        },
+        {
+          "route": 2,
+          "people": 87,
+          "entered": 87,
+          "landed": 87
+        },
+        {
+          "route": 3,
+          "people": 126,
+          "entered": 126,
+          "landed": 126
+        },
+        {
+          "route": 4,
+          "people": 11,
+          "entered": 11,
+          "landed": 11
+        },
+        {
+          "route": 5,
+          "people": 1,
+          "entered": 1,
+          "landed": 1
+        }
+      ],
+      "midlineWidthP90MinusP10": null
+    },
+    {
+      "scene": "shibuya",
+      "seed": 137,
+      "count": 1000,
+      "mode": "follow",
+      "warmup": 15,
+      "observationSeconds": 75,
+      "modelSha256": "e359fe232dc567a1fb7f5faf251335d3d9196b86e56dd14b998d637eb00f792b",
+      "branchSha256": "324df5ab7bcf644c1ea2791533eb8ee31e4b86a9a611db9689cb3afcfbb6ae95",
+      "roadPersonSeconds": 14627.4333,
+      "outsideAssignedStripePersonSeconds": 4469.9667,
+      "contacts": 0,
+      "contactsPer100RoadPersonSeconds": 0,
+      "overlappingPairSeconds": 0,
+      "closedEntries": 0,
+      "centralContacts": 0,
+      "centralOverlappingPairSeconds": 0,
+      "detourOnCarriageway": {
+        "personSeconds": 12160.1667,
+        "stoppedPersonSeconds": 83.6,
+        "stoppedPercent": 0.6875
+      },
+      "detourOutsideStripe": {
+        "personSeconds": 4429.3333,
+        "stoppedPersonSeconds": 33.4333,
+        "stoppedPercent": 0.7548
+      },
+      "activePassagePersonSeconds": {
+        "normal": 563.9,
+        "detour": 4793.1667
+      },
+      "center": {
+        "personSeconds": 5215.3,
+        "slowPersonSeconds": 194.4,
+        "slowPercent": 3.7275,
+        "lateralMeters": 1864.442,
+        "reversals": 162
+      },
+      "normal": {
+        "personSeconds": 914.7333,
+        "slowPersonSeconds": 6.4,
+        "slowPercent": 0.6997,
+        "lateralMeters": 145.999,
+        "reversals": 44
+      },
+      "detour": {
+        "personSeconds": 4300.5667,
+        "slowPersonSeconds": 188,
+        "slowPercent": 4.3715,
+        "lateralMeters": 1718.443,
+        "reversals": 118
+      },
+      "cohort": {
+        "people": 396,
+        "entered": 396,
+        "landed": 396
+      },
+      "byRoute": [
+        {
+          "route": -5,
+          "people": 2,
+          "entered": 2,
+          "landed": 2
+        },
+        {
+          "route": -4,
+          "people": 11,
+          "entered": 11,
+          "landed": 11
+        },
+        {
+          "route": -3,
+          "people": 5,
+          "entered": 5,
+          "landed": 5
+        },
+        {
+          "route": -2,
+          "people": 14,
+          "entered": 14,
+          "landed": 14
+        },
+        {
+          "route": -1,
+          "people": 12,
+          "entered": 12,
+          "landed": 12
+        },
+        {
+          "route": 1,
+          "people": 127,
+          "entered": 127,
+          "landed": 127
+        },
+        {
+          "route": 2,
+          "people": 87,
+          "entered": 87,
+          "landed": 87
+        },
+        {
+          "route": 3,
+          "people": 126,
+          "entered": 126,
+          "landed": 126
+        },
+        {
+          "route": 4,
+          "people": 11,
+          "entered": 11,
+          "landed": 11
+        },
+        {
+          "route": 5,
+          "people": 1,
+          "entered": 1,
+          "landed": 1
+        }
+      ],
+      "midlineWidthP90MinusP10": null
+    },
+    {
+      "scene": "shibuya",
+      "seed": 271,
+      "count": 1000,
+      "mode": "individual",
+      "warmup": 15,
+      "observationSeconds": 75,
+      "modelSha256": "e359fe232dc567a1fb7f5faf251335d3d9196b86e56dd14b998d637eb00f792b",
+      "branchSha256": "04790cb6d1358abde8fe659cec046223f5271078ae79fd673fa80e231343d131",
+      "roadPersonSeconds": 14695.3667,
+      "outsideAssignedStripePersonSeconds": 4383.3333,
+      "contacts": 2,
+      "contactsPer100RoadPersonSeconds": 0.0136,
+      "overlappingPairSeconds": 0.6,
+      "closedEntries": 0,
+      "centralContacts": 0,
+      "centralOverlappingPairSeconds": 0,
+      "detourOnCarriageway": {
+        "personSeconds": 11873.2667,
+        "stoppedPersonSeconds": 175.2667,
+        "stoppedPercent": 1.4761
+      },
+      "detourOutsideStripe": {
+        "personSeconds": 4317.9333,
+        "stoppedPersonSeconds": 110.4667,
+        "stoppedPercent": 2.5583
+      },
+      "activePassagePersonSeconds": {
+        "normal": 0,
+        "detour": 0
+      },
+      "center": {
+        "personSeconds": 5275.7333,
+        "slowPersonSeconds": 391.4667,
+        "slowPercent": 7.4201,
+        "lateralMeters": 1721.4902,
+        "reversals": 85
+      },
+      "normal": {
+        "personSeconds": 1002.8667,
+        "slowPersonSeconds": 8.9,
+        "slowPercent": 0.8875,
+        "lateralMeters": 106.0839,
+        "reversals": 6
+      },
+      "detour": {
+        "personSeconds": 4272.8667,
+        "slowPersonSeconds": 382.5667,
+        "slowPercent": 8.9534,
+        "lateralMeters": 1615.4063,
+        "reversals": 79
+      },
+      "cohort": {
+        "people": 405,
+        "entered": 405,
+        "landed": 403
+      },
+      "byRoute": [
+        {
+          "route": -5,
+          "people": 3,
+          "entered": 3,
+          "landed": 3
+        },
+        {
+          "route": -4,
+          "people": 10,
+          "entered": 10,
+          "landed": 10
+        },
+        {
+          "route": -3,
+          "people": 10,
+          "entered": 10,
+          "landed": 10
+        },
+        {
+          "route": -2,
+          "people": 12,
+          "entered": 12,
+          "landed": 12
+        },
+        {
+          "route": -1,
+          "people": 19,
+          "entered": 19,
+          "landed": 17
+        },
+        {
+          "route": 1,
+          "people": 126,
+          "entered": 126,
+          "landed": 126
+        },
+        {
+          "route": 2,
+          "people": 86,
+          "entered": 86,
+          "landed": 86
+        },
+        {
+          "route": 3,
+          "people": 123,
+          "entered": 123,
+          "landed": 123
+        },
+        {
+          "route": 4,
+          "people": 14,
+          "entered": 14,
+          "landed": 14
+        },
+        {
+          "route": 5,
+          "people": 2,
+          "entered": 2,
+          "landed": 2
+        }
+      ],
+      "midlineWidthP90MinusP10": null
+    },
+    {
+      "scene": "shibuya",
+      "seed": 271,
+      "count": 1000,
+      "mode": "anticipate",
+      "warmup": 15,
+      "observationSeconds": 75,
+      "modelSha256": "e359fe232dc567a1fb7f5faf251335d3d9196b86e56dd14b998d637eb00f792b",
+      "branchSha256": "04790cb6d1358abde8fe659cec046223f5271078ae79fd673fa80e231343d131",
+      "roadPersonSeconds": 14693.4333,
+      "outsideAssignedStripePersonSeconds": 4407.9667,
+      "contacts": 2,
+      "contactsPer100RoadPersonSeconds": 0.0136,
+      "overlappingPairSeconds": 0.6,
+      "closedEntries": 0,
+      "centralContacts": 1,
+      "centralOverlappingPairSeconds": 0.0667,
+      "detourOnCarriageway": {
+        "personSeconds": 11910.7,
+        "stoppedPersonSeconds": 98.3667,
+        "stoppedPercent": 0.8259
+      },
+      "detourOutsideStripe": {
+        "personSeconds": 4354.3667,
+        "stoppedPersonSeconds": 41.8333,
+        "stoppedPercent": 0.9607
+      },
+      "activePassagePersonSeconds": {
+        "normal": 495.9333,
+        "detour": 4095.1333
+      },
+      "center": {
+        "personSeconds": 5155.7,
+        "slowPersonSeconds": 217.6,
+        "slowPercent": 4.2206,
+        "lateralMeters": 1778.9585,
+        "reversals": 182
+      },
+      "normal": {
+        "personSeconds": 1009.2667,
+        "slowPersonSeconds": 10.1667,
+        "slowPercent": 1.0073,
+        "lateralMeters": 145.943,
+        "reversals": 34
+      },
+      "detour": {
+        "personSeconds": 4146.4333,
+        "slowPersonSeconds": 207.4333,
+        "slowPercent": 5.0027,
+        "lateralMeters": 1633.0154,
+        "reversals": 148
+      },
+      "cohort": {
+        "people": 405,
+        "entered": 405,
+        "landed": 404
+      },
+      "byRoute": [
+        {
+          "route": -5,
+          "people": 3,
+          "entered": 3,
+          "landed": 3
+        },
+        {
+          "route": -4,
+          "people": 10,
+          "entered": 10,
+          "landed": 10
+        },
+        {
+          "route": -3,
+          "people": 10,
+          "entered": 10,
+          "landed": 10
+        },
+        {
+          "route": -2,
+          "people": 12,
+          "entered": 12,
+          "landed": 12
+        },
+        {
+          "route": -1,
+          "people": 19,
+          "entered": 19,
+          "landed": 18
+        },
+        {
+          "route": 1,
+          "people": 126,
+          "entered": 126,
+          "landed": 126
+        },
+        {
+          "route": 2,
+          "people": 86,
+          "entered": 86,
+          "landed": 86
+        },
+        {
+          "route": 3,
+          "people": 123,
+          "entered": 123,
+          "landed": 123
+        },
+        {
+          "route": 4,
+          "people": 14,
+          "entered": 14,
+          "landed": 14
+        },
+        {
+          "route": 5,
+          "people": 2,
+          "entered": 2,
+          "landed": 2
+        }
+      ],
+      "midlineWidthP90MinusP10": null
+    },
+    {
+      "scene": "shibuya",
+      "seed": 271,
+      "count": 1000,
+      "mode": "follow",
+      "warmup": 15,
+      "observationSeconds": 75,
+      "modelSha256": "e359fe232dc567a1fb7f5faf251335d3d9196b86e56dd14b998d637eb00f792b",
+      "branchSha256": "04790cb6d1358abde8fe659cec046223f5271078ae79fd673fa80e231343d131",
+      "roadPersonSeconds": 14451.2,
+      "outsideAssignedStripePersonSeconds": 4281.6,
+      "contacts": 1,
+      "contactsPer100RoadPersonSeconds": 0.0069,
+      "overlappingPairSeconds": 0.4667,
+      "closedEntries": 0,
+      "centralContacts": 0,
+      "centralOverlappingPairSeconds": 0,
+      "detourOnCarriageway": {
+        "personSeconds": 11669.5,
+        "stoppedPersonSeconds": 88.2667,
+        "stoppedPercent": 0.7564
+      },
+      "detourOutsideStripe": {
+        "personSeconds": 4209.7667,
+        "stoppedPersonSeconds": 45.7667,
+        "stoppedPercent": 1.0872
+      },
+      "activePassagePersonSeconds": {
+        "normal": 636.3667,
+        "detour": 4157.8667
+      },
+      "center": {
+        "personSeconds": 5120.2667,
+        "slowPersonSeconds": 247.7667,
+        "slowPercent": 4.8389,
+        "lateralMeters": 1744.159,
+        "reversals": 150
+      },
+      "normal": {
+        "personSeconds": 1072.1,
+        "slowPersonSeconds": 19.7333,
+        "slowPercent": 1.8406,
+        "lateralMeters": 159.9732,
+        "reversals": 27
+      },
+      "detour": {
+        "personSeconds": 4048.1667,
+        "slowPersonSeconds": 228.0333,
+        "slowPercent": 5.633,
+        "lateralMeters": 1584.1858,
+        "reversals": 123
+      },
+      "cohort": {
+        "people": 405,
+        "entered": 405,
+        "landed": 404
+      },
+      "byRoute": [
+        {
+          "route": -5,
+          "people": 3,
+          "entered": 3,
+          "landed": 3
+        },
+        {
+          "route": -4,
+          "people": 10,
+          "entered": 10,
+          "landed": 10
+        },
+        {
+          "route": -3,
+          "people": 10,
+          "entered": 10,
+          "landed": 10
+        },
+        {
+          "route": -2,
+          "people": 12,
+          "entered": 12,
+          "landed": 12
+        },
+        {
+          "route": -1,
+          "people": 19,
+          "entered": 19,
+          "landed": 19
+        },
+        {
+          "route": 1,
+          "people": 126,
+          "entered": 126,
+          "landed": 126
+        },
+        {
+          "route": 2,
+          "people": 86,
+          "entered": 86,
+          "landed": 86
+        },
+        {
+          "route": 3,
+          "people": 123,
+          "entered": 123,
+          "landed": 122
+        },
+        {
+          "route": 4,
+          "people": 14,
+          "entered": 14,
+          "landed": 14
+        },
+        {
+          "route": 5,
+          "people": 2,
+          "entered": 2,
+          "landed": 2
+        }
+      ],
+      "midlineWidthP90MinusP10": null
+    },
+    {
+      "scene": "shibuya",
+      "seed": 42,
+      "count": 5000,
+      "mode": "individual",
+      "warmup": 15,
+      "observationSeconds": 75,
+      "modelSha256": "e359fe232dc567a1fb7f5faf251335d3d9196b86e56dd14b998d637eb00f792b",
+      "branchSha256": "2a5e21d8f83cc9664efecd9931de5ef39796e7dbe5c4ec75645bc5b478cc4c51",
+      "roadPersonSeconds": 40112.5333,
+      "outsideAssignedStripePersonSeconds": 16907.8333,
+      "contacts": 903,
+      "contactsPer100RoadPersonSeconds": 2.2512,
+      "overlappingPairSeconds": 1102.5667,
+      "closedEntries": 0,
+      "centralContacts": 5,
+      "centralOverlappingPairSeconds": 2,
+      "detourOnCarriageway": {
+        "personSeconds": 34464.0333,
+        "stoppedPersonSeconds": 1228.7667,
+        "stoppedPercent": 3.5654
+      },
+      "detourOutsideStripe": {
+        "personSeconds": 16629.5,
+        "stoppedPersonSeconds": 707.9667,
+        "stoppedPercent": 4.2573
+      },
+      "activePassagePersonSeconds": {
+        "normal": 0,
+        "detour": 0
+      },
+      "center": {
+        "personSeconds": 11075.7,
+        "slowPersonSeconds": 1731.5,
+        "slowPercent": 15.6333,
+        "lateralMeters": 3506.7741,
+        "reversals": 332
+      },
+      "normal": {
+        "personSeconds": 1062.3333,
+        "slowPersonSeconds": 44.8667,
+        "slowPercent": 4.2234,
+        "lateralMeters": 146.1963,
+        "reversals": 22
+      },
+      "detour": {
+        "personSeconds": 10013.3667,
+        "slowPersonSeconds": 1686.6333,
+        "slowPercent": 16.8438,
+        "lateralMeters": 3360.5779,
+        "reversals": 310
+      },
+      "cohort": {
+        "people": 1768,
+        "entered": 1279,
+        "landed": 1167
+      },
+      "byRoute": [
+        {
+          "route": -5,
+          "people": 13,
+          "entered": 13,
+          "landed": 12
+        },
+        {
+          "route": -4,
+          "people": 13,
+          "entered": 13,
+          "landed": 13
+        },
+        {
+          "route": -3,
+          "people": 16,
+          "entered": 16,
+          "landed": 9
+        },
+        {
+          "route": -2,
+          "people": 31,
+          "entered": 31,
+          "landed": 31
+        },
+        {
+          "route": -1,
+          "people": 31,
+          "entered": 31,
+          "landed": 26
+        },
+        {
+          "route": 1,
+          "people": 468,
+          "entered": 335,
+          "landed": 314
+        },
+        {
+          "route": 2,
+          "people": 556,
+          "entered": 344,
+          "landed": 276
+        },
+        {
+          "route": 3,
+          "people": 598,
+          "entered": 454,
+          "landed": 444
+        },
+        {
+          "route": 4,
+          "people": 28,
+          "entered": 28,
+          "landed": 28
+        },
+        {
+          "route": 5,
+          "people": 14,
+          "entered": 14,
+          "landed": 14
+        }
+      ],
+      "midlineWidthP90MinusP10": null
+    },
+    {
+      "scene": "shibuya",
+      "seed": 42,
+      "count": 5000,
+      "mode": "anticipate",
+      "warmup": 15,
+      "observationSeconds": 75,
+      "modelSha256": "e359fe232dc567a1fb7f5faf251335d3d9196b86e56dd14b998d637eb00f792b",
+      "branchSha256": "2a5e21d8f83cc9664efecd9931de5ef39796e7dbe5c4ec75645bc5b478cc4c51",
+      "roadPersonSeconds": 39575.9,
+      "outsideAssignedStripePersonSeconds": 16334.5333,
+      "contacts": 938,
+      "contactsPer100RoadPersonSeconds": 2.3701,
+      "overlappingPairSeconds": 1117.1333,
+      "closedEntries": 0,
+      "centralContacts": 6,
+      "centralOverlappingPairSeconds": 1.6,
+      "detourOnCarriageway": {
+        "personSeconds": 34136.9,
+        "stoppedPersonSeconds": 1079.0333,
+        "stoppedPercent": 3.1609
+      },
+      "detourOutsideStripe": {
+        "personSeconds": 16067.0333,
+        "stoppedPersonSeconds": 645.5333,
+        "stoppedPercent": 4.0178
+      },
+      "activePassagePersonSeconds": {
+        "normal": 878.2333,
+        "detour": 13984.1667
+      },
+      "center": {
+        "personSeconds": 10969.7667,
+        "slowPersonSeconds": 1348.8,
+        "slowPercent": 12.2956,
+        "lateralMeters": 3665.8338,
+        "reversals": 420
+      },
+      "normal": {
+        "personSeconds": 1221.8,
+        "slowPersonSeconds": 71.7333,
+        "slowPercent": 5.8711,
+        "lateralMeters": 242.4837,
+        "reversals": 54
+      },
+      "detour": {
+        "personSeconds": 9747.9667,
+        "slowPersonSeconds": 1277.0667,
+        "slowPercent": 13.1009,
+        "lateralMeters": 3423.35,
+        "reversals": 366
+      },
+      "cohort": {
+        "people": 1768,
+        "entered": 1296,
+        "landed": 1191
+      },
+      "byRoute": [
+        {
+          "route": -5,
+          "people": 13,
+          "entered": 13,
+          "landed": 13
+        },
+        {
+          "route": -4,
+          "people": 13,
+          "entered": 13,
+          "landed": 13
+        },
+        {
+          "route": -3,
+          "people": 16,
+          "entered": 16,
+          "landed": 9
+        },
+        {
+          "route": -2,
+          "people": 31,
+          "entered": 31,
+          "landed": 31
+        },
+        {
+          "route": -1,
+          "people": 31,
+          "entered": 31,
+          "landed": 27
+        },
+        {
+          "route": 1,
+          "people": 468,
+          "entered": 325,
+          "landed": 312
+        },
+        {
+          "route": 2,
+          "people": 556,
+          "entered": 372,
+          "landed": 308
+        },
+        {
+          "route": 3,
+          "people": 598,
+          "entered": 453,
+          "landed": 436
+        },
+        {
+          "route": 4,
+          "people": 28,
+          "entered": 28,
+          "landed": 28
+        },
+        {
+          "route": 5,
+          "people": 14,
+          "entered": 14,
+          "landed": 14
+        }
+      ],
+      "midlineWidthP90MinusP10": null
+    },
+    {
+      "scene": "shibuya",
+      "seed": 42,
+      "count": 5000,
+      "mode": "follow",
+      "warmup": 15,
+      "observationSeconds": 75,
+      "modelSha256": "e359fe232dc567a1fb7f5faf251335d3d9196b86e56dd14b998d637eb00f792b",
+      "branchSha256": "2a5e21d8f83cc9664efecd9931de5ef39796e7dbe5c4ec75645bc5b478cc4c51",
+      "roadPersonSeconds": 39435.5667,
+      "outsideAssignedStripePersonSeconds": 16503.1,
+      "contacts": 869,
+      "contactsPer100RoadPersonSeconds": 2.2036,
+      "overlappingPairSeconds": 1173.2,
+      "closedEntries": 0,
+      "centralContacts": 15,
+      "centralOverlappingPairSeconds": 5,
+      "detourOnCarriageway": {
+        "personSeconds": 33811.4333,
+        "stoppedPersonSeconds": 982.5667,
+        "stoppedPercent": 2.906
+      },
+      "detourOutsideStripe": {
+        "personSeconds": 16231.5,
+        "stoppedPersonSeconds": 545,
+        "stoppedPercent": 3.3577
+      },
+      "activePassagePersonSeconds": {
+        "normal": 979.5667,
+        "detour": 14909.0667
+      },
+      "center": {
+        "personSeconds": 10702,
+        "slowPersonSeconds": 1202,
+        "slowPercent": 11.2315,
+        "lateralMeters": 3457.5149,
+        "reversals": 364
+      },
+      "normal": {
+        "personSeconds": 1210.5,
+        "slowPersonSeconds": 78.3667,
+        "slowPercent": 6.4739,
+        "lateralMeters": 231.1535,
+        "reversals": 48
+      },
+      "detour": {
+        "personSeconds": 9491.5,
+        "slowPersonSeconds": 1123.6333,
+        "slowPercent": 11.8383,
+        "lateralMeters": 3226.3614,
+        "reversals": 316
+      },
+      "cohort": {
+        "people": 1768,
+        "entered": 1255,
+        "landed": 1174
+      },
+      "byRoute": [
+        {
+          "route": -5,
+          "people": 13,
+          "entered": 13,
+          "landed": 12
+        },
+        {
+          "route": -4,
+          "people": 13,
+          "entered": 13,
+          "landed": 13
+        },
+        {
+          "route": -3,
+          "people": 16,
+          "entered": 16,
+          "landed": 10
+        },
+        {
+          "route": -2,
+          "people": 31,
+          "entered": 31,
+          "landed": 30
+        },
+        {
+          "route": -1,
+          "people": 31,
+          "entered": 31,
+          "landed": 25
+        },
+        {
+          "route": 1,
+          "people": 468,
+          "entered": 330,
+          "landed": 314
+        },
+        {
+          "route": 2,
+          "people": 556,
+          "entered": 329,
+          "landed": 288
+        },
+        {
+          "route": 3,
+          "people": 598,
+          "entered": 450,
+          "landed": 440
+        },
+        {
+          "route": 4,
+          "people": 28,
+          "entered": 28,
+          "landed": 28
+        },
+        {
+          "route": 5,
+          "people": 14,
+          "entered": 14,
+          "landed": 14
+        }
+      ],
+      "midlineWidthP90MinusP10": null
+    }
+  ]
+}

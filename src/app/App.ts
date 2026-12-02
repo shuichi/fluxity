@@ -217,6 +217,7 @@ export class App {
     }
     if (requiresReset) this.resetSimulation();
     else this.send({ type: 'settings', settings: {
+      crossingCoordination: next.crossingCoordination,
       simulationSpeed: next.simulationSpeed,
       walkingSpeed: next.walkingSpeed,
       avoidanceStrength: next.avoidanceStrength,
