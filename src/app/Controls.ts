@@ -103,6 +103,7 @@ export class Controls {
             <p class="field-hint" id="scenario-note">PLATEAU 2025 · LOD2 buildings · Flat-ground study</p>
             <div class="map-credit" id="map-credit"><a href="https://www.geospatial.jp/ckan/dataset/plateau-13113-shibuya-ku-2025" target="_blank" rel="noopener noreferrer" title="3D都市モデル（Project PLATEAU）渋谷区（2025年度）を加工して作成">PLATEAU · Shibuya 2025 · adapted</a><span> / </span><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a><span class="map-reference"> · Road markings referenced to <a href="https://maps.gsi.go.jp/development/ichiran.html#seamlessphoto" target="_blank" rel="noopener noreferrer">GSI imagery</a></span></div>
             <div class="field-row appearance-row" id="appearance-controls"><label for="building-appearance">Building appearance</label><div class="select-wrap compact-select"><select id="building-appearance" class="simulation-control"><option value="photo" selected>Photo</option><option value="solid">Solid</option></select></div></div>
+            <div class="field-row rain-row"><label for="rain">Rain</label><label class="switch"><input class="simulation-control" id="rain" type="checkbox"/><span class="switch-track"></span></label></div>
           </section>
           <details class="control-section signal-section" id="signal-controls" open hidden>
             <summary><span class="field-label">Traffic signals</span><span class="signal-control-phase" id="signal-control-phase">Syncing</span></summary>
@@ -209,6 +210,8 @@ export class Controls {
       this.setCameraActive('perspective');
       callbacks.onConfig({ scenario }, true);
     });
+    const rain = this.get<HTMLInputElement>('rain');
+    on(rain, 'change', () => callbacks.onConfig({ rain: rain.checked }, false));
     on(this.get('crowd-preset'), 'change', () => callbacks.onConfig({
       crowdPreset: this.get<HTMLSelectElement>('crowd-preset').value as CrowdPreset,
     }, true));
@@ -336,6 +339,8 @@ export class Controls {
     const changedScenario = config.scenario !== this.config.scenario;
     this.config = { ...config };
     this.get<HTMLSelectElement>('scenario').value = config.scenario;
+    this.get<HTMLInputElement>('rain').checked = config.rain;
+    this.root.classList.toggle('rain-scene', config.rain);
     this.get('population-value').textContent = config.count.toLocaleString('en-US');
     this.root.querySelectorAll<HTMLButtonElement>('[data-count]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.count) === config.count)));
     this.get<HTMLInputElement>('seed').value = String(config.seed);

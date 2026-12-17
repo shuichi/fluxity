@@ -69,6 +69,7 @@ Viteの `base: './'` により、JavaScript・CSS・favicon・Workerを `/fluxit
 - Reset：同じ設定・同じシードで再初期化。
 - **Population** でシナリオ全体の歩行者数を1k・2k・3k・4k・5kから選べます（1kは1,000人）。渋谷では歩道で信号を待つ人も含みます。
 - シナリオ：Shibuya Scramble、City Plaza、Bidirectional Corridor、Bottleneck、Crossing Flow。
+- **Environment** 欄の **Rain** は全シナリオで使えます（初期値オフ）。オンにすると街が少し暗くなり、雨が降り、歩行者が傘をさします。人の配置や時刻を保ったまま切り替えられます。一時停止中は見た目が変わり、再生すると傘の幅に合わせて間隔を取ります。**Personal space** が0倍のときは対人回避が働きません。[雨の日の間隔と混雑時の挙動](docs/algorithms.html#rain)
 - 渋谷の **Crossing scene** で Ordinary（通常）、Runner（走者）、Selfie（自撮り）、Group（同行者）、Mixed（混合）を選べます。標準は Mixed / Enhanced です。**Walking model** を切り替えると同じ初期配置と出演者で再開します。Enhanced では **Density-guided entry** が初期設定でオンになり、密度と対向流に応じて横断歩道に入る位置を選びます。オフにして同じシードで歩き方を比べられます。
 - 渋谷の Enhanced で **Crossing paths** を切り替えると、同じシードで横断中の通り方を比較できます。**Individual** は従来の個人回避、**Look ahead** は数歩先で対向者を避ける進路選択、**Shared paths** はそこに前を歩く同方向者との整列を加える方式です。初期値の **Follow footsteps** では、同じ横断帯で前の人が実際に歩いた場所を後続が順にたどります。迂回中にも帯内で進む向きが合えば追従します。足跡をたどるためにどれだけ向きを変えるかは人によって異なります。[横断中の進路選択](docs/algorithms.html#crossing-coordination)
 - **Track participant** を押すと、選んだ場面の走者・撮影者・同行者を近くから追えます。もう一度押すと追跡を終了します。[比較映像と計測結果](docs/results/shibuya-crossing-behavior.md)

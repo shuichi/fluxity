@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_CONFIG as APP_DEFAULT_CONFIG, FIXED_DT, POPULATION_COUNTS, SNAPSHOT_STRIDE } from '../types';
+import { DEFAULT_CONFIG as APP_DEFAULT_CONFIG, FIXED_DT, POPULATION_COUNTS, SNAPSHOT_STRIDE, UMBRELLA_RADIUS } from '../types';
 import type { ScenarioId } from '../types';
 import { Simulation } from '../simulation/Simulation';
 import { SpatialGrid } from '../simulation/SpatialGrid';
@@ -21,10 +21,10 @@ describe('deterministic, finite SoA simulation', () => {
     expect(simulation.stepCount).toBe(3);
     expect(simulation.time).toBeCloseTo(0.1, 12);
   });
-  it('produces identical state for the same seed and different state for a new seed', () => {
-    const first = new Simulation({ ...DEFAULT_CONFIG, count: 100, seed: 1234 });
-    const second = new Simulation({ ...DEFAULT_CONFIG, count: 100, seed: 1234 });
-    const different = new Simulation({ ...DEFAULT_CONFIG, count: 100, seed: 4321 });
+  it.each([false, true])('produces identical state for the same seed and different state for a new seed (rain=%s)', rain => {
+    const first = new Simulation({ ...DEFAULT_CONFIG, count: 100, seed: 1234, rain });
+    const second = new Simulation({ ...DEFAULT_CONFIG, count: 100, seed: 1234, rain });
+    const different = new Simulation({ ...DEFAULT_CONFIG, count: 100, seed: 4321, rain });
     for (let step = 0; step < 60; step++) { first.step(); second.step(); }
     expect(snapshot(first)).toEqual(snapshot(second));
     expect(first.agents.current.x).not.toEqual(different.agents.current.x);
@@ -87,8 +87,8 @@ describe('deterministic, finite SoA simulation', () => {
     simulation.step();
     for (let i = 0; i < previous.length; i++) expect(Math.abs(simulation.agents.current.heading[i] - previous[i])).toBeLessThanOrEqual(3.5 * FIXED_DT + 1e-5);
   });
-  it('passes oncoming pedestrians on consistent sides without overlapping', () => {
-    const simulation = new Simulation({ ...DEFAULT_CONFIG, count: 2, scenario: 'corridor' });
+  it.each([false, true])('passes oncoming pedestrians on consistent sides without overlapping (rain=%s)', rain => {
+    const simulation = new Simulation({ ...DEFAULT_CONFIG, count: 2, scenario: 'corridor', rain });
     const a = simulation.agents;
     a.current.x.set([-3, 3]); a.current.z.fill(0); a.current.vx.set([1.35, -1.35]); a.current.vz.fill(0);
     a.targetId.set([1, 0]); a.targetX.set([110, -110]); a.targetZ.fill(0);
@@ -98,6 +98,7 @@ describe('deterministic, finite SoA simulation', () => {
       minimumSeparation = Math.min(minimumSeparation, Math.hypot(a.current.x[0] - a.current.x[1], a.current.z[0] - a.current.z[1]));
     }
     expect(minimumSeparation).toBeGreaterThan(a.radius[0] + a.radius[1]);
+    if (rain) expect(minimumSeparation).toBeGreaterThanOrEqual(2 * UMBRELLA_RADIUS);
     expect(a.current.x[0]).toBeGreaterThan(3); expect(a.current.x[1]).toBeLessThan(-3);
     expect(a.current.z[0]).toBeLessThan(0); expect(a.current.z[1]).toBeGreaterThan(0);
   });

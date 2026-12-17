@@ -117,6 +117,7 @@ export interface Scenario {
   };
 }
 export interface SimulationSettings {
+  rain: boolean;
   crossingCoordination: CrossingCoordination;
   simulationSpeed: number;
   walkingSpeed: number;
@@ -136,8 +137,10 @@ export const MAX_AGENTS = Math.max(...POPULATION_COUNTS);
 export const DEFAULT_CONFIG: Required<SimulationConfig> = {
   count: 1000, seed: 42, scenario: 'shibuya',
   crowdPreset: 'mixed', crowdModel: 'enhanced', densityGuidance: true, crossingCoordination: 'trail',
-  simulationSpeed: 1, walkingSpeed: 1.35, avoidanceStrength: 1, signalMode: 'auto',
+  simulationSpeed: 1, walkingSpeed: 1.35, avoidanceStrength: 1, signalMode: 'auto', rain: false,
 };
+/** Open canopy radius in metres, shared by steering and rendering. */
+export const UMBRELLA_RADIUS = 0.50;
 /** Maximum fractional stride reduction when turning to slip past someone. */
 export const PASSING_STRIDE_REDUCTION = 0.16;
 /** Packed slot: x,z,heading,speed,phase,appearance,scale,shoulderTurn,r,g,b,life,opacity,headYaw,contactLean,selfiePose. */

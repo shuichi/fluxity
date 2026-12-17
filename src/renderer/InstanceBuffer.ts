@@ -76,8 +76,10 @@ export class InstanceBuffer {
   }
 
   update(from: Float32Array, current: Float32Array, count: number, alpha: number,
-    camera: Camera, viewportHeight: number, quality: Quality, debug: boolean, followedId?: number): void {
+    camera: Camera, viewportHeight: number, quality: Quality, debug: boolean, rain: boolean, followedId?: number): void {
     this.frustum.update(camera.viewProjection);
+    // Include the raised rim even when the person is just outside the view.
+    const cullRadius = rain ? 1.6 : CULL_RADIUS;
     this.counts[0] = 0; this.counts[1] = 0; this.counts[2] = 0;
     this.visible = 0;
     const focalLength = viewportHeight / (2 * Math.tan(camera.fov / 2));
@@ -90,7 +92,7 @@ export class InstanceBuffer {
       if (opacity <= 0) continue;
       const { x, z, scale, heading } = this.pose;
       const height = HUMAN_HEIGHT * scale;
-      if (!this.frustum.containsSphere(x, height / 2, z, CULL_RADIUS * scale)) continue;
+      if (!this.frustum.containsSphere(x, height / 2, z, cullRadius * scale)) continue;
       const depth = -(view[2] * x + view[6] * height / 2 + view[10] * z + view[14]);
       const projectedHeight = height * focalLength / Math.max(0.2, depth);
       const lod = this.lod.select(id, projectedHeight, quality);

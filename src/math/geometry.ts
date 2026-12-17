@@ -17,6 +17,8 @@ export class MeshBuilder {
   private indices: number[] = [];
   constructor(readonly stride: number) {}
 
+  get indexCount(): number { return this.indices.length; }
+
   face(points: number[][], normal: number[], attributes: number[]): void {
     const start = this.vertices.length / this.stride;
     for (const p of points) this.vertices.push(...p, ...normal, ...attributes);

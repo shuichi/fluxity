@@ -1,7 +1,3 @@
-struct Scene {
-  viewProjection: mat4x4<f32>, camera: vec4<f32>, sun: vec4<f32>, settings: vec4<f32>, fog: vec4<f32>,
-};
-@group(0) @binding(0) var<uniform> scene: Scene;
 struct VertexInput {
   @location(0) position: vec3<f32>,
   @location(1) normal: vec3<f32>,
@@ -29,7 +25,7 @@ struct VertexOutput {
 }
 @fragment fn fragmentMain(input: VertexOutput) -> @location(0) vec4<f32> {
   let diffuse = max(dot(normalize(input.normal), scene.sun.xyz), 0.0);
-  let shaded = input.color * mix(scene.sun.w, 1.0, diffuse);
+  let shaded = input.color * mix(scene.sun.w, 1.0, diffuse) * scene.weather.z;
   let fogAmount = smoothstep(scene.settings.w, scene.fog.w, length(scene.camera.xyz - input.world)) * 0.72;
   return vec4<f32>(mix(shaded, scene.fog.rgb, fogAmount), 1.0);
 }

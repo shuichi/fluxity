@@ -58,6 +58,12 @@ The worker owns the mutable SoA state. The main thread never accesses it. Snapsh
 
 Rendering interpolates between received positions using a common timestamp. Heading follows the shortest angular path. In vehicle scenes the renderer uses both streams' current positions directly if a step was missed, a signal indication changed, or a pedestrian or vehicle slot changed lives. This keeps the displayed trajectories within the intervals checked by the simulation.
 
+## Rain
+
+`rain` is a live simulation setting shared by all scenarios. The app can change the lighting and show umbrellas on a paused frame. The worker applies the new spacing at the next step. Both use `UMBRELLA_RADIUS` in metres. Steering uses the canopy diameter for personal space except when clearing the road. Body contacts, navigation, vehicle checks and portal widths still use physical dimensions.
+
+`scene.wgsl` defines the common 144-byte scene uniform. Its last four floats carry the rain flag, interpolated simulation time, brightness and pixel size at unit depth. Each human LOD includes the umbrella after the dry index range, so it shares the hand pose, selection ID and opacity without adding per-person data to snapshots. Rain adds one depth-tested draw of transparent streaks with writes disabled for depth and picking. The ground shader uses the same clock for ripples.
+
 ## Shibuya intersection signals
 
 Shibuya is the default scene, with 1,000 people. `Scenario.urbanMap` contains unioned sidewalk and walkable polygons with holes; buildings and traffic islands are excluded. `Scenario.scramble` contains five crosswalk segments and explicit signal directions. The importer builds both painted crossings and the navigable union from the same calibrated layout. Navigation uses a 0.75m grid within the 250m simulation bounds; the background covers 500m. The legacy synthetic crossing remains a regression fixture and uses `roadHalfWidth`.

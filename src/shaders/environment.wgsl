@@ -1,7 +1,3 @@
-struct Scene {
-  viewProjection: mat4x4<f32>, camera: vec4<f32>, sun: vec4<f32>, settings: vec4<f32>, fog: vec4<f32>,
-};
-@group(0) @binding(0) var<uniform> scene: Scene;
 @group(1) @binding(0) var photographs: texture_2d_array<f32>;
 @group(1) @binding(1) var photoSampler: sampler;
 struct VertexInput {
@@ -28,6 +24,18 @@ struct VertexOutput {
   output.page = i32(input.appearance.z);
   return output;
 }
+// A short-lived ring at a different point each time a patch of pavement is hit.
+fn ripple(xz: vec2f, pixel: f32) -> f32 {
+  let cell = xz * 1.6;
+  let seed = dot(floor(cell), vec2f(12.9898, 78.233));
+  let clock = scene.weather.y * 2.6 + fract(sin(seed) * 43758.5453);
+  let age = fract(clock);
+  let center = 0.25 + 0.5 * fract(sin(seed + floor(clock) * vec2f(17.2, 61.7)) * 43758.5453);
+  let radius = length(fract(cell) - center);
+  let ring = 1.0 - smoothstep(0.0, 0.014 + pixel * 1.6, abs(radius - 0.23 * age));
+  return ring * (1.0 - age) * (1.0 - smoothstep(0.012, 0.05, pixel));
+}
+
 @fragment fn fragmentMain(input: VertexOutput) -> @location(0) vec4<f32> {
   var color = input.color.rgb;
   // Derivatives must be evaluated uniformly, before material-dependent branches.
@@ -79,6 +87,17 @@ struct VertexOutput {
   // Photographs already include lighting. Keep their color and apply only gentle shape shading.
   let shade = select(mix(scene.sun.w + (1.0 - scene.sun.w) * diffuse, 1.0, emissive), 0.82 + 0.18 * diffuse, textured);
   let distance = length(input.world - scene.camera.xyz);
+  var lit = color * shade * mix(scene.weather.z, 1.0, emissive);
+  if (scene.weather.x > 0.5) {
+    // Diffuse cloud light, with the sky reflected at grazing angles on wet ground.
+    lit *= mix(vec3f(0.92, 0.97, 1.0), vec3f(1.0), emissive);
+    if (input.normal.y > 0.9 && abs(input.world.y) < 0.06) {
+      let grazing = 1.0 - abs(scene.camera.y - input.world.y) / distance;
+      lit = mix(lit * 0.90, scene.fog.rgb, 0.32 * grazing * grazing);
+      let pixel = max(antialias.x, antialias.y);
+      if (pixel < 0.05) { lit += vec3f(0.16, 0.19, 0.22) * ripple(input.world.xz, pixel); }
+    }
+  }
   let fogAmount = smoothstep(scene.settings.w, scene.fog.w, distance) * 0.72;
-  return vec4<f32>(mix(color * shade, scene.fog.rgb, fogAmount), 1.0);
+  return vec4<f32>(mix(lit, scene.fog.rgb, fogAmount), 1.0);
 }

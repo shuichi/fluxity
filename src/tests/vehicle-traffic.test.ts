@@ -294,7 +294,8 @@ it('protects the outstretched running heel at every LOD and scales its clearance
     const { vertices } = createHumanMesh(lod);
     let reach = 0;
     for (let i = 0; i < vertices.length; i += 7) {
-      if (vertices[i + 6] < 11) continue;
+      const part = vertices[i + 6];
+      if (part !== 11 && part !== 12) continue; // Shoes only.
       const x = vertices[i] * 1.12;
       const z = vertices[i + 2] - Math.sin(stride) * legLength + (vertices[i + 1] - HUMAN_JOINTS.hip) * 0.09;
       reach = Math.max(reach, Math.hypot(x, z));

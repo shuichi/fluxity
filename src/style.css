@@ -2410,7 +2410,7 @@ input[type=range]::-moz-range-thumb {
   .signal-badge-metrics { margin-top:4px; padding-top:3px; }
 }
 
-.appearance-row { margin-top: 14px; }
+.appearance-row, .rain-row { margin-top: 14px; }
 .shibuya-behavior { display: grid; gap: 9px; margin: 10px 0 16px; }
 .shibuya-behavior[hidden], #density-row[hidden], .subject-button[hidden] { display: none; }
 .subject-button { justify-self: start; color: var(--ink); background: transparent; border: 1px solid currentColor; border-radius: 4px; padding: 4px 9px; cursor: pointer; font: inherit; font-size: 12px; }
@@ -2443,6 +2443,17 @@ input[type=range]::-moz-range-thumb {
 .signal-scene .scene-kicker,
 .signal-scene .scene-caption p {
   text-shadow: 0 1px 7px #f5f7eb, 0 0 18px #f5f7eb;
+}
+.rain-scene .scene-caption h1,
+.rain-scene .scene-kicker,
+.rain-scene .scene-caption p,
+.rain-scene .navigation-hint,
+.rain-scene .navigation-hint :is(b, i, .icon, kbd) {
+  color: #f8fbff;
+  text-shadow: 0 1px 3px #142334, 0 0 12px #142334;
+}
+.rain-scene .scene-index, .rain-scene .navigation-hint kbd {
+  background: #2334448c;
 }
 .control-panel .map-credit {
   font-size: 8px;

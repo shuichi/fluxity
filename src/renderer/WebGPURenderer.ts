@@ -1,8 +1,10 @@
+import sceneSource from '../shaders/scene.wgsl?raw';
 import humanSource from '../shaders/human.wgsl?raw';
 import environmentSource from '../shaders/environment.wgsl?raw';
 import shadowSource from '../shaders/shadow.wgsl?raw';
 import vehicleSource from '../shaders/vehicle.wgsl?raw';
 import overlaySource from '../shaders/overlays.wgsl?raw';
+import rainSource from '../shaders/rain.wgsl?raw';
 import { MAX_AGENTS, SNAPSHOT_STRIDE } from '../types';
 import type { OverlayData, PedestrianPortal, Quality, RenderStats, Scenario, SignalState } from '../types';
 import { NavigationOverlays, OVERLAY_VERTEX_LAYOUT } from './NavigationOverlays';
@@ -15,7 +17,7 @@ import roadMarkings from '../../data/shibuya/road-markings.json';
 import { tileRoadMarkings } from './RoadMarkings';
 import { signalLampMask } from './TrafficLights';
 import { InstanceBuffer, INSTANCE_STRIDE, sampleEyePose } from './InstanceBuffer';
-import { LIGHTING } from './Lighting';
+import { LIGHTING, OVERCAST } from './Lighting';
 import { createVehicleMesh } from './VehicleMesh';
 import { VehicleInstances, VEHICLE_INSTANCE_STRIDE } from './VehicleInstances';
 import { UrbanMeshLoader, mergeEnvironmentMeshes, untexturedCoordinates } from './UrbanMesh';
@@ -35,6 +37,8 @@ interface EnvironmentMesh extends Mesh {
 
 export interface PickedPerson { id: number; life: number }
 
+const RAIN_DROPS = 24000;
+
 export class WebGPURenderer {
   readonly camera: Camera;
   readonly capabilities: string;
@@ -48,8 +52,8 @@ export class WebGPURenderer {
   private readonly overlays: NavigationOverlays;
   private readonly followedPose: PersonPose = { x: 0, z: 0, heading: 0, headYaw: 0, scale: 1 };
   private doors: PedestrianPortal[] = [];
-  private readonly uniforms = new Float32Array(32);
-  private readonly humans: Mesh[] = [];
+  private readonly uniforms = new Float32Array(36);
+  private readonly humans: (Mesh & { bodyIndexCount: number })[] = [];
   private environment: EnvironmentMesh | null = null;
   private depth: GPUTexture | null = null;
   private depthView: GPUTextureView | null = null;
@@ -60,6 +64,7 @@ export class WebGPURenderer {
   private shadowPipeline!: GPURenderPipeline;
   private vehiclePipeline!: GPURenderPipeline;
   private overlayPipeline!: GPURenderPipeline;
+  private rainPipeline!: GPURenderPipeline;
   private readonly sceneLayout: GPUBindGroupLayout;
   private readonly instanceLayout: GPUBindGroupLayout;
   private readonly appearanceLayout: GPUBindGroupLayout;
@@ -97,8 +102,8 @@ export class WebGPURenderer {
       this.dead = true;
       if (info.reason !== 'destroyed') onFatal?.(`The GPU device was lost: ${info.message || info.reason}. Reload the page to reconnect.`);
     });
-    this.sceneLayout = device.createBindGroupLayout({ label: 'Scene uniform layout · 128 bytes', entries: [
-      { binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform', minBindingSize: 128 } },
+    this.sceneLayout = device.createBindGroupLayout({ label: 'Scene uniform layout', entries: [
+      { binding: 0, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, buffer: { type: 'uniform', minBindingSize: this.uniforms.byteLength } },
     ] });
     this.instanceLayout = device.createBindGroupLayout({ label: 'Instance storage layout · 64 bytes per agent', entries: [
       { binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage', minBindingSize: INSTANCE_STRIDE } },
@@ -111,11 +116,14 @@ export class WebGPURenderer {
       minFilter: 'linear', magFilter: 'linear', mipmapFilter: 'linear',
       addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge', maxAnisotropy: 4,
     });
-    this.sceneBuffer = device.createBuffer({ label: 'Scene uniforms', size: 128, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    this.sceneBuffer = device.createBuffer({ label: 'Scene uniforms', size: this.uniforms.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.sceneGroup = device.createBindGroup({ layout: this.sceneLayout, entries: [{ binding: 0, resource: { buffer: this.sceneBuffer } }] });
     this.instances = new InstanceBuffer(device);
     this.instanceGroup = device.createBindGroup({ layout: this.instanceLayout, entries: [{ binding: 0, resource: { buffer: this.instances.buffer } }] });
-    for (let i = 0; i < 3; i++) this.humans.push(this.uploadMesh(createHumanMesh(i), `Human LOD ${i}`));
+    for (let i = 0; i < 3; i++) {
+      const mesh = createHumanMesh(i);
+      this.humans.push({ ...this.uploadMesh(mesh, `Human LOD ${i}`), bodyIndexCount: mesh.bodyIndexCount });
+    }
     this.vehicleInstances = new VehicleInstances(device);
     this.vehicleMesh = this.uploadMesh(createVehicleMesh(), 'Passenger car');
     this.overlays = new NavigationOverlays(device);
@@ -150,7 +158,7 @@ export class WebGPURenderer {
   }
 
   private async shader(label: string, code: string): Promise<GPUShaderModule> {
-    const module = this.device.createShaderModule({ label, code });
+    const module = this.device.createShaderModule({ label, code: sceneSource + code });
     const compilation = await module.getCompilationInfo();
     const errors = compilation.messages.filter((message) => message.type === 'error');
     for (const message of compilation.messages) {
@@ -161,10 +169,11 @@ export class WebGPURenderer {
   }
 
   private async createPipelines(): Promise<void> {
-    const [human, environment, shadow, vehicle, overlay] = await Promise.all([
+    const [human, environment, shadow, vehicle, overlay, rain] = await Promise.all([
       this.shader('human.wgsl', humanSource), this.shader('environment.wgsl', environmentSource), this.shader('shadow.wgsl', shadowSource),
-      this.shader('vehicle.wgsl', vehicleSource), this.shader('overlays.wgsl', overlaySource),
+      this.shader('vehicle.wgsl', vehicleSource), this.shader('overlays.wgsl', overlaySource), this.shader('rain.wgsl', rainSource),
     ]);
+    const sceneLayout = this.device.createPipelineLayout({ bindGroupLayouts: [this.sceneLayout] });
     const humanoidLayout = this.device.createPipelineLayout({ bindGroupLayouts: [this.sceneLayout, this.instanceLayout] });
     const depthStencil: GPUDepthStencilState = { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' };
     const transparentTargets: GPUColorTargetState[] = [{ format: this.format, blend: {
@@ -197,7 +206,7 @@ export class WebGPURenderer {
         depthStencil: { ...depthStencil, depthWriteEnabled: false, depthCompare: 'less-equal' },
       }),
       this.device.createRenderPipelineAsync({
-        label: 'Instanced passenger cars', layout: this.device.createPipelineLayout({ bindGroupLayouts: [this.sceneLayout] }),
+        label: 'Instanced passenger cars', layout: sceneLayout,
         vertex: { module: vehicle, entryPoint: 'vertexMain', buffers: [
           { arrayStride: ENVIRONMENT_VERTEX_STRIDE, attributes: [
             { shaderLocation: 0, offset: 0, format: 'float32x3' }, { shaderLocation: 1, offset: 12, format: 'float32x3' },
@@ -211,16 +220,23 @@ export class WebGPURenderer {
         primitive: { topology: 'triangle-list', cullMode: 'back' }, depthStencil,
       }),
       this.device.createRenderPipelineAsync({
-        label: 'Navigation overlays', layout: this.device.createPipelineLayout({ bindGroupLayouts: [this.sceneLayout] }),
+        label: 'Navigation overlays', layout: sceneLayout,
         vertex: { module: overlay, entryPoint: 'vertexMain', buffers: [OVERLAY_VERTEX_LAYOUT] },
         fragment: { module: overlay, entryPoint: 'fragmentMain', targets: transparentTargets },
         primitive: { topology: 'triangle-list' },
         depthStencil: { ...depthStencil, depthWriteEnabled: false, depthCompare: 'less-equal', depthBias: -2 },
       }),
+      this.device.createRenderPipelineAsync({
+        label: 'Falling rain', layout: sceneLayout,
+        vertex: { module: rain, entryPoint: 'vertexMain' },
+        fragment: { module: rain, entryPoint: 'fragmentMain', targets: transparentTargets },
+        primitive: { topology: 'triangle-strip' },
+        depthStencil: { ...depthStencil, depthWriteEnabled: false },
+      }),
     ]);
     const validation = await this.device.popErrorScope();
     if (validation) throw new Error(`GPU pipeline validation: ${validation.message}`);
-    [this.humanPipeline, this.environmentPipeline, this.shadowPipeline, this.vehiclePipeline, this.overlayPipeline] = pipelines;
+    [this.humanPipeline, this.environmentPipeline, this.shadowPipeline, this.vehiclePipeline, this.overlayPipeline, this.rainPipeline] = pipelines;
   }
 
   private uploadMesh(data: EnvironmentMeshData, label: string): Mesh {
@@ -365,12 +381,13 @@ export class WebGPURenderer {
   }
 
   render(previous: Float32Array, current: Float32Array, count: number, alpha: number,
-    options: { quality: Quality; debug: boolean; frameSeconds: number; signal?: SignalState; simulationTime?: number; followedId?: number;
+    options: { quality: Quality; debug: boolean; frameSeconds: number; rain: boolean; weatherTime?: number;
+      signal?: SignalState; simulationTime?: number; followedId?: number;
       vehicles?: { previous: Float32Array; current: Float32Array }; overlays?: OverlayData }): RenderStats {
     const start = performance.now();
     if (this.dead) return { visible: 0, lodCounts: [0,0,0], drawCalls: 0, triangles: 0, cpuMs: 0, resolution: 'GPU disconnected' };
     this.resize(options.quality);
-    const { followedId } = options;
+    const { followedId, rain } = options;
     const n = Math.min(count, MAX_AGENTS, Math.floor(current.length / SNAPSHOT_STRIDE));
     const from = previous.length >= n * SNAPSHOT_STRIDE ? previous : current;
     const t = Math.max(0, Math.min(1, alpha));
@@ -380,23 +397,28 @@ export class WebGPURenderer {
       person = this.followedPose;
     }
     this.camera.update(this.width / this.height, options.frameSeconds, person);
-    this.instances.update(from, current, n, t, this.camera, this.height, options.quality, options.debug, followedId);
+    this.instances.update(from, current, n, t, this.camera, this.height, options.quality, options.debug, rain, followedId);
     const carCount = options.vehicles ? this.vehicleInstances.update(options.vehicles.previous, options.vehicles.current, t) : 0;
     this.uniforms.set(this.camera.viewProjection, 0);
     this.uniforms.set(this.camera.position, 16); this.uniforms[19] = Number(this.photographicAppearance);
-    this.uniforms.set(LIGHTING.direction, 20); this.uniforms[23] = LIGHTING.ambient;
+    const lighting = rain ? OVERCAST : LIGHTING;
+    this.uniforms.set(lighting.direction, 20); this.uniforms[23] = lighting.ambient;
     this.uniforms[24] = Number(options.debug);
     this.uniforms[25] = signalLampMask(options.signal, options.simulationTime ?? 0);
     this.uniforms[26] = this.roadHalfWidth;
-    this.uniforms[27] = LIGHTING.fogNear;
-    this.uniforms[28] = LIGHTING.background.r; this.uniforms[29] = LIGHTING.background.g;
-    this.uniforms[30] = LIGHTING.background.b; this.uniforms[31] = LIGHTING.fogFar;
+    this.uniforms[27] = lighting.fogNear;
+    this.uniforms[28] = lighting.background.r; this.uniforms[29] = lighting.background.g;
+    this.uniforms[30] = lighting.background.b; this.uniforms[31] = lighting.fogFar;
+    this.uniforms[32] = Number(rain);
+    this.uniforms[33] = options.weatherTime ?? options.simulationTime ?? 0;
+    this.uniforms[34] = lighting.brightness;
+    this.uniforms[35] = 2 * Math.tan(this.camera.fov / 2) / this.height;
     this.device.queue.writeBuffer(this.sceneBuffer, 0, this.uniforms);
     const encoder = this.device.createCommandEncoder({ label: 'Fluxity frame' });
     const pass = encoder.beginRenderPass({
       label: 'Environment, soft shadows, and articulated crowd',
       colorAttachments: [
-        { view: this.context.getCurrentTexture().createView(), clearValue: LIGHTING.background, loadOp: 'clear', storeOp: 'store' },
+        { view: this.context.getCurrentTexture().createView(), clearValue: lighting.background, loadOp: 'clear', storeOp: 'store' },
         { view: this.personIdView!, clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'store' },
       ],
       depthStencilAttachment: { view: this.depthView!, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' },
@@ -434,9 +456,15 @@ export class WebGPURenderer {
         if (visible === 0) continue;
         const mesh = this.humans[lod];
         pass.setVertexBuffer(0, mesh.vertex); pass.setIndexBuffer(mesh.index, 'uint32');
-        pass.drawIndexed(mesh.indexCount, visible, 0, 0, this.instances.offsets[lod]);
-        drawCalls++; triangles += mesh.indexCount / 3 * visible;
+        const indexCount = rain ? mesh.indexCount : mesh.bodyIndexCount;
+        pass.drawIndexed(indexCount, visible, 0, 0, this.instances.offsets[lod]);
+        drawCalls++; triangles += indexCount / 3 * visible;
       }
+    }
+    if (rain) {
+      pass.setPipeline(this.rainPipeline);
+      pass.draw(4, RAIN_DROPS);
+      drawCalls++; triangles += 2 * RAIN_DROPS;
     }
     pass.end(); this.device.queue.submit([encoder.finish()]);
     return {

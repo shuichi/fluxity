@@ -217,11 +217,12 @@ export class App {
     }
     if (requiresReset) this.resetSimulation();
     else this.send({ type: 'settings', settings: {
+      rain: next.rain,
       crossingCoordination: next.crossingCoordination,
       simulationSpeed: next.simulationSpeed,
       walkingSpeed: next.walkingSpeed,
       avoidanceStrength: next.avoidanceStrength,
-      signalMode: next.signalMode,
+      signalMode: patch.signalMode,
     } });
   }
 
@@ -325,6 +326,8 @@ export class App {
           target[2] = previous.data[s + 1] + (current.data[s + 1] - previous.data[s + 1]) * alpha;
         }
         const render = this.renderer.render(previous.data, current.data, current.message.count, alpha, {
+            rain: this.config.rain,
+            weatherTime: previous.message.simulationTime + (current.message.simulationTime - previous.message.simulationTime) * alpha,
             quality: this.quality, debug: this.debug, signal: current.message.signal, simulationTime: current.message.simulationTime,
             frameSeconds: this.paused ? 0 : elapsed / 1000,
             followedId: this.followedPerson?.id,

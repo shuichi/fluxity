@@ -117,7 +117,7 @@ try {
             camera.distance = top ? shot.overview : shot.street;
             camera.elevation = top ? 1.53 : Math.asin((1.65 - 0.85) / camera.distance);
             const stats = renderer.render(people, people, sim.agents.count, 1, { quality: 'balanced', debug: false,
-              frameSeconds: 1 / 15, signal: sim.signal, simulationTime: sim.time, vehicles: { previous: cars, current: cars } });
+              rain: sim.settings.rain, frameSeconds: 1 / 15, signal: sim.signal, simulationTime: sim.time, vehicles: { previous: cars, current: cars } });
             if (!stats.drawCalls) throw new Error('No scene drawn');
             ctx.drawImage(canvas, x, y, w, h);
             if (top) {

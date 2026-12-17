@@ -128,7 +128,7 @@ export class Simulation {
     this.attention = new PedestrianAttention(config.seed, this.agents, this.navigation, this.grid);
     this.encounters = new EncounterState(count, config.seed);
     this.settings = { simulationSpeed: 1, walkingSpeed: 1.35, avoidanceStrength: 1, signalMode: 'auto',
-      crossingCoordination: DEFAULT_CONFIG.crossingCoordination };
+      crossingCoordination: DEFAULT_CONFIG.crossingCoordination, rain: DEFAULT_CONFIG.rain };
     this.traffic = this.navigation.scramble ? new TrafficSignal(parseSignalMode(config.signalMode)) : undefined;
     if (this.scenario.vehicleLanes?.length) this.vehicles = new VehicleTraffic(config.seed, this.agents, this.scenario.vehicleLanes, this.scenario.scramble?.crosswalks);
     if (this.traffic) this.crossings = new CrossingClearance(this.navigation, this.grid, count, this.vehicles,
@@ -171,6 +171,7 @@ export class Simulation {
     }
   }
   updateSettings(settings: Partial<SimulationSettings>): void {
+    if (settings.rain !== undefined) this.settings.rain = settings.rain;
     if (settings.crossingCoordination !== undefined && settings.crossingCoordination !== this.settings.crossingCoordination) {
       this.settings.crossingCoordination = settings.crossingCoordination;
       this.crossingPassages?.clear();

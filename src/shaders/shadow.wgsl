@@ -1,8 +1,4 @@
-struct Scene {
-  viewProjection: mat4x4<f32>, camera: vec4<f32>, sun: vec4<f32>, settings: vec4<f32>, fog: vec4<f32>,
-};
 struct Instance { positionHeading: vec4<f32>, style: vec4<f32>, tint: vec4<f32>, extra: vec4<f32> };
-@group(0) @binding(0) var<uniform> scene: Scene;
 @group(1) @binding(0) var<storage, read> agents: array<Instance>;
 struct VertexOutput {
   @builtin(position) position: vec4<f32>,

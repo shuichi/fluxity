@@ -264,6 +264,28 @@ describe('application / worker integration', () => {
     expect(harness.controls.setPaused).toHaveBeenLastCalledWith(true);
   });
 
+  it('switches rain live, freezes the drops with the walkers and keeps the setting on reset', () => {
+    const worker = FakeWorker.instance, initial = worker.latestInit();
+    expect(initial.config.rain).toBe(false);
+    worker.emit(worker.snapshot(30));
+    controls().onConfig({ rain: true }, false);
+    expect(worker.latestInit()).toBe(initial);
+    expect(worker.messages.at(-1)).toMatchObject({ type: 'settings', settings: { rain: true } });
+    frame(500);
+    expect(harness.renderer.render.mock.lastCall).toContainEqual(expect.objectContaining({ rain: true, weatherTime: 0.5 }));
+    frame(500);
+    controls().onPause();
+    frame(3000);
+    expect(harness.renderer.render.mock.lastCall).toContainEqual(expect.objectContaining({ rain: true, weatherTime: 1 }));
+    controls().onReset();
+    expect(worker.latestInit().config.rain).toBe(true);
+    worker.emit(worker.snapshot());
+    controls().onConfig({ rain: false }, false);
+    frame();
+    expect(worker.messages.at(-1)).toMatchObject({ type: 'settings', settings: { rain: false } });
+    expect(harness.renderer.render.mock.lastCall).toContainEqual(expect.objectContaining({ rain: false, weatherTime: 0 }));
+  });
+
   it('changes building appearance while paused without resetting or advancing the crowd', () => {
     const worker = FakeWorker.instance;
     controls().onPause();

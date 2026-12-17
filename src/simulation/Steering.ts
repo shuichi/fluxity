@@ -1,5 +1,5 @@
 import type { UrbanGeometry } from './UrbanGeometry';
-import { FIXED_DT, type Scenario, type SimulationSettings } from '../types';
+import { FIXED_DT, UMBRELLA_RADIUS, type Scenario, type SimulationSettings } from '../types';
 import type { AgentData } from './AgentData';
 import type { Direction, Navigation } from './Navigation';
 import type { EncounterState } from './EncounterState';
@@ -81,7 +81,7 @@ export class Steering implements LocalAvoidance {
 
   /** Compare future clearances only on encounter onset and when a held decision is due for review. */
   private chooseManeuver(id: number, agents: AgentData, count: number, dirX: number, dirZ: number,
-    speed: number, sidewalkOnly: boolean, roadAccess: boolean): void {
+    speed: number, sidewalkOnly: boolean, roadAccess: boolean, umbrellaWidth: number): void {
     const e = this.encounters!, s = agents.current, x = s.x[id], z = s.z[id], oldSide = e.passSide[id];
     const horizon = e.horizon[id];
     for (let option = 0; option < 4; option++) {
@@ -99,13 +99,13 @@ export class Steering implements LocalAvoidance {
         if (approach <= 0) continue;
         const t = Math.min(horizon, approach / (rvx * rvx + rvz * rvz));
         const px = dx - rvx * t, pz = dz - rvz * t;
-        const bodyRadius = agents.radius[id] + agents.radius[other], clearance = bodyRadius + 0.34;
+        const spacing = Math.max(agents.radius[id] + agents.radius[other], umbrellaWidth), clearance = spacing + 0.34;
         const separation2 = px * px + pz * pz;
         if (separation2 < clearance * clearance) {
           const separation = Math.sqrt(separation2);
           const proximity = (1 - separation / clearance) * (1.8 - 0.6 * t / horizon);
           // When both trials predict contact, walking into it at full speed is costlier than yielding.
-          risk = Math.max(risk, proximity + Math.max(0, 1 - separation / bodyRadius) * forward * 0.5);
+          risk = Math.max(risk, proximity + Math.max(0, 1 - separation / spacing) * forward * 0.5);
         }
       }
       this.costs[option] = cost + risk;
@@ -156,6 +156,10 @@ export class Steering implements LocalAvoidance {
     const encounters = this.encounters;
     const holding = context?.holdingAtSignal;
     const avoidance = settings.avoidanceStrength;
+    // Umbrellas expand interpersonal clearances only. During road clearance the
+    // priority is to reach the sidewalk, even if neighboring canopies overlap.
+    const umbrellaWidth = settings.rain && avoidance > 0 && !this.crossing?.clearing[id] ? 2 * UMBRELLA_RADIUS : 0;
+    const brakingDistance = 1.8 + umbrellaWidth * 0.5;
     const mayChoose = !holding && !!encounters && !nearDoorway && avoidance > 0 && preferredSpeed > 0;
     const reciprocal = !holding && !!context?.reciprocal && avoidance > 0 && !sidewalkOnly && !nearDoorway
       && !this.crossing?.clearing[id] && !context.stationary?.[id] && (preferredSpeed > 0 || !!context.followingTrail);
@@ -232,8 +236,9 @@ export class Steering implements LocalAvoidance {
               }
             }
           }
-          // Hard contact retains a small separating response. Anticipation is handled by the velocity constraints.
-          const personalSpace = radius + personalPadding;
+          // A close neighbor changes the desired velocity. Impact reactions still need body contact.
+          const spacing = Math.max(radius, umbrellaWidth);
+          const personalSpace = spacing + personalPadding;
           if (distance < personalSpace) {
             // Pedestrians on the public sidewalk yield to a walker committed to the narrow doorway.
             const stiffness = agents.portalStage[j] ? 8 : 3.6;
@@ -257,10 +262,10 @@ export class Steering implements LocalAvoidance {
           if (holding) continue;
           const forward = dx * dirX + dz * dirZ;
           const across = dx * dirZ - dz * dirX;
-          if (!reciprocal && forward > 0 && Math.abs(across) < radius + 0.2 && forward < 1.8) {
+          if (!reciprocal && forward > 0 && Math.abs(across) < spacing + 0.2 && forward < brakingDistance) {
             const otherForward = state.vx[j] * dirX + state.vz[j] * dirZ;
             const closing = preferredSpeed - otherForward;
-            if (closing > 0.15) brake = Math.max(brake, (1 - forward / 1.8) * Math.min(0.85, closing * 0.5));
+            if (closing > 0.15) brake = Math.max(brake, (1 - forward / brakingDistance) * Math.min(0.85, closing * 0.5));
           }
           // Predict the closest approach to the walker at our current intended speed.
           const rvx = dirX * preferredSpeed - state.vx[j], rvz = dirZ * preferredSpeed - state.vz[j];
@@ -287,10 +292,12 @@ export class Steering implements LocalAvoidance {
                 if (Math.abs(side) > radius * 0.65 && turn > Math.abs(shoulderTarget)) shoulderTarget = Math.sign(side) * turn;
               }
             }
-            const body = radius + margin;
-            const entry = Math.min(collisionTime(dx, dz, rvx, rvz, body, horizon),
-              collisionTime(dx, dz, vx, vz, body, horizon));
-            this.reciprocal.consider(j, distance, entry, horizon, body);
+            // Already overlapping canopies separate through the soft push above.
+            // Demanding the entire umbrella gap in one tick can strand a dense crossing.
+            const clearance = Math.max(radius + margin, Math.min(distance, spacing + margin));
+            const entry = Math.min(collisionTime(dx, dz, rvx, rvz, clearance, horizon),
+              collisionTime(dx, dz, vx, vz, clearance, horizon));
+            this.reciprocal.consider(j, distance, entry, horizon, clearance);
             if (forward > 0 && entry < horizon) {
               const urgency = 1 - entry / horizon;
               if (urgency > gazeRisk) { gazeRisk = urgency; gazeTarget = j; }
@@ -304,7 +311,7 @@ export class Steering implements LocalAvoidance {
             const time = (dx * rvx + dz * rvz) / rv2;
             if (time > 0 && time < horizon) {
               const closestX = dx - rvx * time, closestZ = dz - rvz * time;
-              const clearance = radius + 0.35;
+              const clearance = spacing + 0.35;
               const closest2 = closestX * closestX + closestZ * closestZ;
               if (closest2 < clearance * clearance) {
                 const urgency = (1 - time / horizon) * (1 - Math.sqrt(closest2) / clearance);
@@ -331,7 +338,7 @@ export class Steering implements LocalAvoidance {
           encounters.hold(id);
           if (reconsider) {
             const previous = encounters.passSide[id];
-            this.chooseManeuver(id, agents, neighborCount, dirX, dirZ, preferredSpeed, sidewalkOnly, !!context?.roadAccess);
+            this.chooseManeuver(id, agents, neighborCount, dirX, dirZ, preferredSpeed, sidewalkOnly, !!context?.roadAccess, umbrellaWidth);
             if (encounters.passSide[id] && encounters.passSide[id] !== previous && nearestConflictTime > 0.65) {
               encounters.gazeLead[id] = GAZE_LEAD_SECONDS;
             }
@@ -348,7 +355,7 @@ export class Steering implements LocalAvoidance {
     }
     const limit = preferredSpeed * 1.12;
     if (holding) {
-      // A settled waiter only moves to separate touching bodies or open a landing or doorway.
+      // A settled waiter only moves for nearby bodies, umbrellas, or a landing or doorway.
       const yieldSpeed = yieldWeight * preferredSpeed * 2;
       limitSpeed(pushX * avoidance + yieldX * yieldSpeed, pushZ * avoidance + yieldZ * yieldSpeed, limit, result);
       return;

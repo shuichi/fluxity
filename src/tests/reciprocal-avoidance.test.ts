@@ -4,7 +4,7 @@ import { EncounterState } from '../simulation/EncounterState';
 import { collisionTime, PEDESTRIAN_ACCELERATION, ReciprocalAvoidance } from '../simulation/ReciprocalAvoidance';
 import { SpatialGrid } from '../simulation/SpatialGrid';
 import { Steering } from '../simulation/Steering';
-import { DEFAULT_CONFIG, FIXED_DT, type Scenario } from '../types';
+import { DEFAULT_CONFIG, FIXED_DT, UMBRELLA_RADIUS, type Scenario } from '../types';
 
 const path: Scenario = {
   id: 'corridor', name: 'Open path', description: '', bounds: { minX: -20, maxX: 20, minZ: -12, maxZ: 12 },
@@ -17,14 +17,14 @@ function encounter(speeds: [number, number], separation: number, stationary = ne
   agents.current.x.set([0, separation]); agents.current.vx.set(speeds);
   agents.preferredSpeed.set(speeds.map(Math.abs));
   const steering = new Steering(path, undefined, undefined, e);
-  function tick(crossingDensity?: number) {
+  function tick(crossingDensity?: number, rain = false) {
     const { current, next } = agents;
     grid.rebuild(current.x, current.z, 2);
     for (let id = 0; id < 2; id++) {
       const v = { x: 0, z: 0 };
       if (!stationary[id]) {
         e.advance(id, FIXED_DT);
-        steering.compute(id, agents, grid, { x: Math.sign(speeds[id]), z: 0 }, DEFAULT_CONFIG, v, 1, false,
+        steering.compute(id, agents, grid, { x: Math.sign(speeds[id]), z: 0 }, { ...DEFAULT_CONFIG, rain }, v, 1, false,
           { reciprocal: true, stationary, crossingDensity });
         expect(steering.resolvedNextVelocity).toBe(true);
         expect(Math.hypot(v.x - current.vx[id], v.z - current.vz[id])).toBeLessThanOrEqual(PEDESTRIAN_ACCELERATION * FIXED_DT + 1e-6);
@@ -40,6 +40,17 @@ function encounter(speeds: [number, number], separation: number, stationary = ne
 }
 
 describe('finite-horizon pedestrian avoidance', () => {
+  it('anticipates an umbrella conflict even when the two bodies could pass abreast', () => {
+    const { agents, e, tick } = encounter([1.35, -1.35], 4);
+    agents.current.z[1] = 0.8;
+    let minimum = tick(1, true);
+    expect(e.gazeTarget[0]).toBe(1);
+    for (let frame = 1; frame < 90; frame++) minimum = Math.min(minimum, tick(1, true));
+    expect(minimum).toBeGreaterThanOrEqual(2 * UMBRELLA_RADIUS);
+    expect(agents.current.x[0]).toBeGreaterThan(agents.current.x[1]);
+    expect(e.contactEvents).toBe(0);
+  });
+
   it.each([-1, 1])('preserves forward speed for a close pass on side %i in a crowd, while retracting that shoulder', side => {
     const crowded = encounter([1.35, -1.35], 1.35), sparse = encounter([1.35, -1.35], 1.35);
     for (const { agents } of [crowded, sparse]) {

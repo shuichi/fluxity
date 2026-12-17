@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_CONFIG, SNAPSHOT_STRIDE } from '../types';
+import { DEFAULT_CONFIG, SNAPSHOT_STRIDE, UMBRELLA_RADIUS } from '../types';
 import { syntheticShibuya } from './fixtures/synthetic-shibuya';
 import { Navigation } from '../simulation/Navigation';
 import { Simulation } from '../simulation/Simulation';
@@ -150,6 +150,25 @@ describe('scramble pedestrian signal', () => {
     for (let i = 0; i < 300 && simulation.signal!.crossing; i++) simulation.step();
     expect(geometry.isSidewalk(a.current.x[0], a.current.z[0], radius)).toBe(true);
   });
+  it('prioritizes leaving the road over umbrella spacing, then spreads out on the sidewalk', () => {
+    const pair = (rain: boolean) => {
+      const sim = new Simulation({ ...DEFAULT_CONFIG, count: 2, signalMode: 'allRed', rain }, undefined, syntheticShibuya);
+      const a = sim.agents;
+      a.current.x.set([-27, -26.2]); a.current.z.fill(10);
+      a.current.vx.fill(0); a.current.vz.fill(1.3);
+      a.targetId.fill(2); a.targetX.fill(-27); a.targetZ.fill(52);
+      return sim;
+    };
+    const dry = pair(false), wet = pair(true);
+    for (let step = 0; step < 120; step++) { dry.step(); wet.step(); }
+    expect(wet.signal!.crossing).toBe(2);
+    expect(wet.agents.current.x).toEqual(dry.agents.current.x);
+    expect(wet.agents.current.z).toEqual(dry.agents.current.z);
+    for (let step = 0; step < 90; step++) { dry.step(); wet.step(); }
+    expect(wet.signal!.crossing).toBe(0);
+    const gap = ({ x, z }: typeof wet.agents.current) => Math.hypot(x[1] - x[0], z[1] - z[0]);
+    expect(gap(wet.agents.current)).toBeGreaterThan(gap(dry.agents.current));
+  });
   it('lets a waiting pedestrian yield while another pedestrian clears the curb', () => {
     const simulation = new Simulation({ ...DEFAULT_CONFIG, count: 2, signalMode: 'allRed' }, undefined, syntheticShibuya);
     const a = simulation.agents;
@@ -173,7 +192,10 @@ describe('scramble pedestrian signal', () => {
     expect(simulation.signal?.crossing).toBe(0);
     expect(simulation.signal?.waiting).toBe(1);
   });
-  it('separates overlapping bodies while both pedestrians wait on red', () => {
+  it.each([
+    { rain: false, start: 0.30, minimum: 0.49 },
+    { rain: true, start: 0.80, minimum: 2 * UMBRELLA_RADIUS },
+  ])('separates overlapping bodies or umbrellas in a settled queue (rain=$rain)', ({ rain, start, minimum }) => {
     const sim = new Simulation({ ...DEFAULT_CONFIG, count: 2, signalMode: 'allRed' }, undefined, syntheticShibuya);
     const a = sim.agents;
     a.radius.fill(0.25); a.current.x.set([-27, -29]); a.current.z.fill(18.55);
@@ -181,14 +203,19 @@ describe('scramble pedestrian signal', () => {
     a.targetId.fill(0); a.targetX.fill(-27); a.targetZ.fill(-52);
     for (let step = 0; step < 120; step++) sim.step();
     expect(sim.signal!.waiting).toBe(2);
-    // Displace one waiting walker sideways into their neighbor, as in a densely packed row.
-    a.current.x[1] = a.current.x[0] + 0.30; a.current.z[1] = a.current.z[0];
+    // Open umbrellas in an existing row. A weather change alone must not move anyone.
+    a.current.x[1] = a.current.x[0] + start; a.current.z[1] = a.current.z[0];
+    const spacing = () => Math.hypot(a.current.x[1] - a.current.x[0], a.current.z[1] - a.current.z[0]);
+    sim.updateSettings({ rain });
+    expect(spacing()).toBeCloseTo(start);
     for (let step = 0; step < 90; step++) {
       sim.step();
       expect(sim.signal!.crossing).toBe(0);
       expect(sim.signal!.waiting).toBe(2);
     }
-    expect(Math.hypot(a.current.x[1] - a.current.x[0], a.current.z[1] - a.current.z[0])).toBeGreaterThanOrEqual(0.49);
+    expect(spacing()).toBeGreaterThanOrEqual(minimum);
+    expect(a.radius).toEqual(new Float32Array([0.25, 0.25]));
+    if (rain) expect(sim.encounters.contactEvents).toBe(0);
   });
   it('is deterministic across signal cycles and has no red incursions in a dense queue', () => {
     const first = new Simulation({ ...DEFAULT_CONFIG, count: 240, signalMode: 'allRed' }, undefined, syntheticShibuya);

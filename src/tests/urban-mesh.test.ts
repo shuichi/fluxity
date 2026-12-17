@@ -269,11 +269,34 @@ async function gpuHarness() {
 }
 
 describe('pedestrian pose upload', () => {
+  it('draws umbrellas in the existing crowd draws and adds a single rain draw, without reallocating', async () => {
+    const { renderer, device, buffers } = await gpuHarness();
+    const frame = new Float32Array(SNAPSHOT_STRIDE);
+    frame[6] = 1; frame[12] = 1;
+    const render = (rain: boolean) => renderer.render(frame, frame, 1, 1, {
+      quality: 'balanced', debug: false, rain, weatherTime: 4.25, frameSeconds: 0,
+    });
+    const scene = () => device.queue.writeBuffer.mock.calls.at(-1)![2] as Float32Array;
+    const dry = render(false), allocations = buffers.length;
+    expect(scene()[32]).toBe(0);
+    const brightness = scene()[34];
+    const rainOnly = renderer.render(frame, frame, 0, 1, { quality: 'balanced', debug: false, rain: true, frameSeconds: 0 });
+    const wet = render(true);
+    expect(scene()[32]).toBe(1);
+    expect(scene()[33]).toBe(4.25);
+    expect(scene()[34]).toBeLessThan(brightness);
+    expect(wet.drawCalls).toBe(dry.drawCalls + 1);
+    expect(wet.triangles).toBeGreaterThan(dry.triangles + rainOnly.triangles);
+    expect(render(false).triangles).toBe(dry.triangles);
+    expect(buffers).toHaveLength(allocations);
+    renderer.destroy();
+  });
+
   it('shows LOD tint without replacing the close-pass turn in debug mode', async () => {
     const { renderer, device } = await gpuHarness();
     const frame = new Float32Array(SNAPSHOT_STRIDE);
     frame[6] = 1; frame[7] = -0.5; frame[12] = 1;
-    const stats = renderer.render(frame, frame, 1, 1, { quality: 'balanced', debug: true, frameSeconds: 1 / 60 });
+    const stats = renderer.render(frame, frame, 1, 1, { quality: 'balanced', debug: true, rain: false, frameSeconds: 1 / 60 });
     const upload = device.queue.writeBuffer.mock.calls.find(args => args[4] === 64)!;
     const record = new Float32Array(upload[2], 0, 16);
     const expected = [[0.88, 0.52, 0.23], [0.31, 0.58, 0.84], [0.48, 0.72, 0.37]][stats.lodCounts.indexOf(1)];
@@ -292,7 +315,7 @@ describe('pedestrian pose upload', () => {
     current[7] = -1; current[15] = 0;
     const uploadedPose = () => {
       device.queue.writeBuffer.mockClear();
-      renderer.render(previous, current, 1, 0.25, { quality: 'balanced', debug: false, frameSeconds: 1 / 60 });
+      renderer.render(previous, current, 1, 0.25, { quality: 'balanced', debug: false, rain: false, frameSeconds: 1 / 60 });
       const upload = device.queue.writeBuffer.mock.calls.find(args => args[4] === 64)!;
       const record = new Float32Array(upload[2], 0, 16);
       return [record[15], record[11], record[1], record[13]];
@@ -330,7 +353,7 @@ describe('pedestrian picking', () => {
     const { renderer, device } = await gpuHarness();
     const frame = new Float32Array(SNAPSHOT_STRIDE);
     frame[6] = 1; frame[11] = 7; frame[12] = 1;
-    const options = { quality: 'balanced' as const, debug: false, frameSeconds: 1 / 60 };
+    const options = { quality: 'balanced' as const, debug: false, rain: false, frameSeconds: 1 / 60 };
     expect(renderer.render(frame, frame, 1, 1, options).visible).toBe(1);
     let finish!: () => void;
     device.createBuffer.mockReturnValueOnce({
@@ -360,7 +383,7 @@ describe('pedestrian picking', () => {
     const current = previous.slice();
     current[0] = 2;
     current[13] = 0.4;
-    const stats = renderer.render(previous, current, 2, 0.5, { quality: 'balanced', debug: false, frameSeconds: 1 / 60, followedId: 0 });
+    const stats = renderer.render(previous, current, 2, 0.5, { quality: 'balanced', debug: false, rain: false, frameSeconds: 1 / 60, followedId: 0 });
     expect(renderer.camera.position[0]).toBe(1);
     expect(renderer.camera.position[1]).toBeCloseTo(1.535 * 1.1);
     expect(renderer.camera.gazeScreenX).toBeCloseTo(-Math.tan(0.2) * renderer.camera.projection[0]);
@@ -371,7 +394,7 @@ describe('pedestrian picking', () => {
   it('reads the clicked render pixel at reduced resolution, preserving ID zero and background', async () => {
     const { renderer, device, copyTextureToBuffer } = await gpuHarness();
     expect(await renderer.pickPerson(130, 256)).toBeNull();
-    renderer.render(new Float32Array(), new Float32Array(), 0, 1, { quality: 'performance', debug: false, frameSeconds: 1 / 60 });
+    renderer.render(new Float32Array(), new Float32Array(), 0, 1, { quality: 'performance', debug: false, rain: false, frameSeconds: 1 / 60 });
     expect(await renderer.pickPerson(652, 256)).toBeNull();
     expect(copyTextureToBuffer).not.toHaveBeenCalled();
     for (const [encodedId, expected] of [[0, null], [1, 0], [MAX_AGENTS, MAX_AGENTS - 1]] as const) {
