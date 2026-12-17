@@ -68,7 +68,7 @@ function readCohort(path: string) {
 }
 
 function encounterCopy(target: EncounterState, source: EncounterState, id: number) {
-  for (const key of ['passSide', 'gazeTarget', 'gazeLife', 'lean', 'horizon', 'brakingCost', 'reconsiderIn',
+  for (const key of ['passSide', 'gazeTarget', 'gazeLife', 'lean', 'shoulderTarget', 'shoulderTurn', 'closeMargin', 'horizon', 'brakingCost', 'reconsiderIn',
     'gazeLead', 'yielding', 'holdFor', 'contactLatch'] as const) target[key][id] = source[key][id];
 }
 

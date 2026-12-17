@@ -98,7 +98,7 @@ export class CrossingDetours {
 
   needsReturn(id: number): boolean { return !!this.routes[id]?.returning; }
 
-  private cost(id: number, route: Route, sign: number, radius: number, roadPenalty = 0.12) {
+  private cost(id: number, route: Route, sign: number, radius: number, roadPenalty = 0.12, crowdWeight = 2) {
     const samples = Math.ceil((route.end - route.start) / 1.6);
     const stride = (route.end - route.start) / samples;
     const usesRoad = Math.abs(route.via) > this.width / 2;
@@ -120,7 +120,7 @@ export class CrossingDetours {
       const length = Math.hypot(nx - x, nz - z);
       const crowd = this.traffic.cost((x + nx) / 2, (z + nz) / 2, (nx - x) / length, (nz - z) / length);
       const outside = Math.abs((previousAcross + across) / 2) > this.width / 2;
-      cost += length * (1 + 2 * crowd + (outside ? roadPenalty : 0));
+      cost += length * (1 + crowdWeight * crowd + (outside ? roadPenalty : 0));
       crowdDistance += length * crowd;
       previousAcross = across; x = nx; z = nz;
     }
@@ -222,6 +222,38 @@ export class CrossingDetours {
     }
   }
 
+  /** From the near edge of a queue, compare walking via the assigned file with
+   * continuing along the adjacent asphalt to a reachable point on the same bank.
+   * Only here do we value the onward walk. Late lane changes stay local. */
+  private chooseDeparture(id: number, generation: number, sign: number, progress: number, across: number,
+    track: number, entry: number, curb: number, target: number, radius: number): Route | undefined {
+    const half = this.width / 2;
+    if (Math.abs(across) < half - 2.5 || Math.abs(across) > half + 4 || Math.abs(progress - entry) > 4
+      || this.vehicles?.protectedCrossings()) return;
+    // Evaluate once at the mouth, after any remaining vehicles have cleared.
+    this.reviewRevision[id] = this.traffic.revision + 1;
+    const anchor = this.point(sign, curb, track), field = this.nav.fields[target].costs;
+    const random = new Random(this.seed ^ 0x43555242 ^ Math.imul(id + 1, 0x9e3779b1) ^ Math.imul(generation + 1, 0x85ebca77));
+    const penalty = random.range(0.04, 0.24), crowdWeight = random.range(1.2, 2.4);
+    const side = Math.sign(across);
+    let best = Infinity, choice: Route | undefined;
+    for (const offset of [track, side * (half + random.range(0.65, 1.65)), side * (half + random.range(2, 3.5))]) {
+      const outside = offset !== track;
+      const exit = this.landing(sign, curb, offset, anchor, radius);
+      if (!exit || exit.progress <= progress + 1) continue;
+      const onward = field[this.nav.cellAt(exit.point.x, exit.point.z)] * this.nav.cellSize;
+      if (!Number.isFinite(onward)) continue;
+      const start = outside ? progress : entry;
+      const route: Route = { start, across: outside ? across : track, first: start + (exit.progress - start) * 0.35,
+        second: exit.progress, end: exit.progress, via: offset, track, landing: exit.point, outside, returning: false };
+      const approach = outside ? 0 : Math.hypot(entry - progress, track - across);
+      const score = approach + this.cost(id, route, sign, radius, penalty, crowdWeight).cost + 0.5 * onward;
+      if (!outside) best = score - 1;
+      else if (score < best) { best = score; choice = route; }
+    }
+    return choice;
+  }
+
   private chooseLanding(id: number, sign: number, progress: number, across: number, track: number,
     curb: number, target: number, radius: number, inGroup: boolean, urgent: boolean): Route | undefined {
     const anchor = this.point(sign, curb, track), ux = sign * this.ux, uz = sign * this.uz;
@@ -263,6 +295,13 @@ export class CrossingDetours {
     const progress = sign > 0 ? along : this.length - along;
     let route = this.routes[id];
     const revision = this.traffic.revision;
+    if (!route && this.geometry.isSidewalk(x, z, radius)) {
+      if (inGroup || this.reviewRevision[id]) return false;
+      route = this.chooseDeparture(id, generation, sign, progress, across, track, entry, curb, target, radius);
+      if (!route) return false;
+      this.routes[id] = route;
+      this.onOutsideRoute(id, this.waypoints(route, sign));
+    }
     let stalled = false;
     if (revision >= this.progressReview[id]) {
       stalled = this.progressReview[id] !== 0 && progress - this.lastProgress[id] < 0.55;
@@ -288,8 +327,7 @@ export class CrossingDetours {
       }
     }
     if (!route) {
-      if (progress < this.length * 0.12 || progress > curb - 0.4 || Math.abs(across) + radius > this.width / 2
-        || this.geometry.isSidewalk(x, z, radius)) return false;
+      if (progress < this.length * 0.12 || progress > curb - 0.4 || Math.abs(across) + radius > this.width / 2) return false;
       if (progress < this.reviewAt[id] && this.traffic.revision < this.reviewRevision[id]
         && (!urgent || this.reviewedUrgent[id])) return false;
       this.reviewAt[id] = progress + 2.4;

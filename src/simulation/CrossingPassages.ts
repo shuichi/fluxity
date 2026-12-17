@@ -39,7 +39,7 @@ export class CrossingPassages {
   private readonly detourBearing: Direction = { x: 0, z: 0 };
 
   constructor(private readonly nav: Navigation, private readonly grid: SpatialGrid, private readonly agents: AgentData,
-    private readonly vehicles?: VehicleTraffic) {
+    private readonly seed: number, private readonly vehicles?: VehicleTraffic) {
     this.read = new PassageState(agents.count); this.write = new PassageState(agents.count);
     this.axes = nav.scenario.scramble!.crosswalks.map(mark => {
       const dx = mark.to.x - mark.from.x, dz = mark.to.z - mark.from.z, length = Math.hypot(dx, dz);
@@ -47,23 +47,12 @@ export class CrossingPassages {
     });
   }
 
-  /** A whole step near the edge can move a body into or out of the painted strip. */
-  touchesRoadMarking(x: number, z: number, radius: number): boolean {
-    for (const axis of this.axes) {
-      const dx = x - axis.from.x, dz = z - axis.from.z, along = dx * axis.x + dz * axis.z;
-      const end = Math.max(0, -along, along - axis.length);
-      const side = Math.max(0, Math.abs(dx * axis.z - dz * axis.x) - axis.half);
-      if (end * end + side * side <= radius * radius) return this.nav.urban!.occupiesCrossing(x, z, radius);
-    }
-    return false;
-  }
-
   beginStep(step: number, mode: CrossingCoordination): void {
     const last = this.write; this.write = this.read; this.read = last;
     // Only people actually guided on this green may publish to the next step.
     this.write.route.fill(0);
     if (mode === 'trail') {
-      this.trails ??= new CrossingTrails(this.axes, this.nav, this.grid, this.agents, this.vehicles);
+      this.trails ??= new CrossingTrails(this.axes, this.nav, this.grid, this.agents, this.seed, this.vehicles);
       this.trails.record(step, last.route, last.dirX, last.dirZ);
     }
   }

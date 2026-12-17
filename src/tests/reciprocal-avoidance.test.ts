@@ -17,7 +17,7 @@ function encounter(speeds: [number, number], separation: number, stationary = ne
   agents.current.x.set([0, separation]); agents.current.vx.set(speeds);
   agents.preferredSpeed.set(speeds.map(Math.abs));
   const steering = new Steering(path, undefined, undefined, e);
-  function tick() {
+  function tick(crossingDensity?: number) {
     const { current, next } = agents;
     grid.rebuild(current.x, current.z, 2);
     for (let id = 0; id < 2; id++) {
@@ -25,11 +25,12 @@ function encounter(speeds: [number, number], separation: number, stationary = ne
       if (!stationary[id]) {
         e.advance(id, FIXED_DT);
         steering.compute(id, agents, grid, { x: Math.sign(speeds[id]), z: 0 }, DEFAULT_CONFIG, v, 1, false,
-          { reciprocal: true, stationary });
+          { reciprocal: true, stationary, crossingDensity });
         expect(steering.resolvedNextVelocity).toBe(true);
         expect(Math.hypot(v.x - current.vx[id], v.z - current.vz[id])).toBeLessThanOrEqual(PEDESTRIAN_ACCELERATION * FIXED_DT + 1e-6);
       }
       next.vx[id] = v.x; next.vz[id] = v.z;
+      next.heading[id] = current.heading[id];
       next.x[id] = current.x[id] + v.x * FIXED_DT; next.z[id] = current.z[id] + v.z * FIXED_DT;
     }
     agents.swap();
@@ -39,6 +40,48 @@ function encounter(speeds: [number, number], separation: number, stationary = ne
 }
 
 describe('finite-horizon pedestrian avoidance', () => {
+  it.each([-1, 1])('preserves forward speed for a close pass on side %i in a crowd, while retracting that shoulder', side => {
+    const crowded = encounter([1.35, -1.35], 1.35), sparse = encounter([1.35, -1.35], 1.35);
+    for (const { agents } of [crowded, sparse]) {
+      agents.current.heading.set([Math.PI / 2, -Math.PI / 2]);
+      agents.current.z[1] = -0.54 * side;
+    }
+    crowded.tick(1); sparse.tick(0);
+    expect(crowded.e.gazeTarget[0]).toBe(-1);
+    expect(sparse.e.gazeTarget[0]).toBe(1);
+    const { agents, e, tick } = crowded;
+    let minimum = Infinity;
+    for (let frame = 1; frame <= 65; frame++) {
+      minimum = Math.min(minimum, tick(1));
+      if (frame === 9) {
+        expect(agents.current.x[0]).toBeLessThan(agents.current.x[1]);
+        expect(e.shoulderTurn[0] * side).toBeGreaterThan(0.7);
+        expect(e.shoulderTurn[1] * side).toBeGreaterThan(0.7);
+      }
+    }
+    expect(minimum).toBeCloseTo(0.54);
+    expect(agents.current.vx[0]).toBeCloseTo(1.35);
+    expect(e.contactEvents).toBe(0);
+    expect(e.shoulderTurn[0]).toBe(0);
+    expect(e.shoulderTurn[1]).toBe(0);
+  });
+
+  it('keeps the full head-on margin across crowd densities and resets the pose and personal spacing on replacement', () => {
+    const sparse = encounter([1.35, -1.35], 2.5), crowded = encounter([1.35, -1.35], 2.5);
+    sparse.tick(0); crowded.tick(1);
+    expect(crowded.agents.current.vz).toEqual(sparse.agents.current.vz);
+    expect(crowded.e.gazeTarget[0]).toBe(1);
+    const { e } = crowded, previous = e.closeMargin[0];
+    e.shoulderTurn[0] = e.shoulderTarget[0] = 1;
+    e.reset(0, 1);
+    expect(e.shoulderTarget[0]).toBe(0); expect(e.shoulderTurn[0]).toBe(0);
+    expect(e.closeMargin[0]).not.toBe(previous);
+    expect(e.closeMargin[0]).toBeGreaterThanOrEqual(0.01);
+    expect(e.closeMargin[0]).toBeLessThanOrEqual(0.03);
+    sparse.e.reset(0, 1);
+    expect(e.closeMargin[0]).toBe(sparse.e.closeMargin[0]);
+  });
+
   it('keeps a feasible sideways step small and eases out of an existing turn', () => {
     const agents = new AgentData(1), solver = new ReciprocalAvoidance();
     agents.radius[0] = 0.25;
@@ -47,7 +90,7 @@ describe('finite-horizon pedestrian avoidance', () => {
       for (const sideways of [0.24, 0.6]) {
         agents.current.vz[0] = sign * sideways;
         const v = { x: 0, z: 0 };
-        solver.solve(0, agents, 1, sign, 1.8, FIXED_DT, 1.5, 0.09, undefined, 1, v, { x: 1, z: 0 });
+        solver.solve(0, agents, 1, sign, 1.8, FIXED_DT, 1.5, undefined, 1, v, { x: 1, z: 0 });
         expect(v.x).toBeCloseTo(1);
         expect(sign * v.z).toBeCloseTo(Math.max(0.25, sideways - PEDESTRIAN_ACCELERATION * FIXED_DT / 2));
       }
@@ -57,11 +100,11 @@ describe('finite-horizon pedestrian avoidance', () => {
   it('takes a wider step when a body beside the walker prevents a narrow pass', () => {
     const agents = new AgentData(2), solver = new ReciprocalAvoidance();
     agents.radius.fill(0.25); agents.current.vz[0] = 0.30; agents.current.z[1] = -0.578;
-    solver.consider(1, 0.578, 0, 1.5);
+    solver.consider(1, 0.578, 0, 1.5, 0.59);
     const axis = { x: 1, z: 0 }, withoutLimit = { x: 0, z: 0 }, withLimit = { x: 0, z: 0 };
     const fixed = new Uint8Array([0, 1]);
-    solver.solve(0, agents, 0, 0.5, 1.5, FIXED_DT, 1.5, 0.09, fixed, 1, withoutLimit);
-    solver.solve(0, agents, 0, 0.5, 1.5, FIXED_DT, 1.5, 0.09, fixed, 1, withLimit, axis);
+    solver.solve(0, agents, 0, 0.5, 1.5, FIXED_DT, 1.5, fixed, 1, withoutLimit);
+    solver.solve(0, agents, 0, 0.5, 1.5, FIXED_DT, 1.5, fixed, 1, withLimit, axis);
     expect(withLimit).toEqual(withoutLimit);
     expect(withLimit.z).toBeGreaterThan(0.35);
     expect(-agents.current.z[1] + withLimit.z * FIXED_DT).toBeCloseTo(0.59);
@@ -115,9 +158,9 @@ describe('finite-horizon pedestrian avoidance', () => {
   it('assigns the whole correction to the walker when the other person is stationary', () => {
     const { agents } = encounter([1.2, 0], 2), solver = new ReciprocalAvoidance();
     const lateral = (fixed: number) => {
-      solver.reset(); solver.consider(1, 2, 1.25, 2);
+      solver.reset(); solver.consider(1, 2, 1.25, 2, 0.5);
       const out = { x: 0, z: 0 };
-      solver.solve(0, agents, 1.2, 0, 1.8, 0.1, 2, 0, new Uint8Array([0, fixed]), 1, out);
+      solver.solve(0, agents, 1.2, 0, 1.8, 0.1, 2, new Uint8Array([0, fixed]), 1, out);
       return Math.abs(out.z);
     };
     expect(lateral(1)).toBeCloseTo(2 * lateral(0), 5);
@@ -141,9 +184,9 @@ describe('finite-horizon pedestrian avoidance', () => {
     const agents = new AgentData(3), solver = new ReciprocalAvoidance();
     agents.current.x.set([0, 0.15, -0.15]); agents.current.vx[0] = 2; agents.radius.fill(0.25);
     const run = () => {
-      solver.reset(); solver.consider(1, 0.15, 0, 1); solver.consider(2, 0.15, 0, 1);
+      solver.reset(); solver.consider(1, 0.15, 0, 1, 0.5); solver.consider(2, 0.15, 0, 1, 0.5);
       const out = { x: 0, z: 0 };
-      solver.solve(0, agents, 0, 0, 0, FIXED_DT, 1.5, 0, undefined, 1, out);
+      solver.solve(0, agents, 0, 0, 0, FIXED_DT, 1.5, undefined, 1, out);
       return out;
     };
     const v = run();

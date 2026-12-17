@@ -44,8 +44,9 @@ function measure(detours: boolean) {
     a.preferredSpeed]) hash.update(field);
   const generation = a.generation.slice(), sidewalk = new Uint8Array(count);
   const episodes = new Int32Array(count), lastRoute = new Int16Array(count), consecutive = new Int32Array(count);
+  const entered = new Int32Array(count);
   const observations = marks.map(() => ({
-    trips: new Set<number>(), planned: new Set<number>(), sustained: new Set<number>(), maximumOutside: 0,
+    trips: new Set<number>(), planned: new Set<number>(), sustained: new Set<number>(), early: 0, maximumOutside: 0,
   }));
   let nextEpisode = 0, closedEntries = 0, vehicleGreenWithPedestrianSteps = 0;
   for (let step = 0; step <= seconds / FIXED_DT; step++) {
@@ -65,7 +66,7 @@ function measure(detours: boolean) {
       const route = onRoad ? flow.activeCrossing(id) : 0;
       if (route !== lastRoute[id]) {
         lastRoute[id] = route; consecutive[id] = 0;
-        if (route) episodes[id] = ++nextEpisode;
+        if (route) { episodes[id] = ++nextEpisode; entered[id] = step; }
       }
       if (!route) continue;
       const index = Math.abs(route) - 1;
@@ -78,12 +79,16 @@ function measure(detours: boolean) {
       if (flow.usingRoadDetour(id)) observation.planned.add(trip);
       observation.maximumOutside = Math.max(observation.maximumOutside, outside);
       consecutive[id] = outside > 0.5 ? consecutive[id] + 1 : 0;
-      if (consecutive[id] >= 30) observation.sustained.add(trip);
+      if (consecutive[id] === 30 && !observation.sustained.has(trip)) {
+        observation.sustained.add(trip);
+        // The entire one-second excursion must fit in the first five seconds on this road leg.
+        if ((step - entered[id]) * FIXED_DT < 5) observation.early++;
+      }
     }
   }
-  const crossings = observations.map(({ trips, planned, sustained, maximumOutside }, i) => ({
+  const crossings = observations.map(({ trips, planned, sustained, early, maximumOutside }, i) => ({
     crossing: names[i], crossingTrips: trips.size, planned: planned.size, sustained: sustained.size,
-    plannedAndSustained: [...sustained].filter(id => planned.has(id)).length,
+    sustainedInFirstFiveSeconds: early, plannedAndSustained: [...sustained].filter(id => planned.has(id)).length,
     maxOutsideMeters: Number(maximumOutside.toFixed(3)),
   }));
   return { initialSha256: hash.digest('hex'), crossings, closedEntries, vehicleGreenWithPedestrianSteps };

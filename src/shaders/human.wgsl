@@ -8,6 +8,7 @@ override elbow: f32;
 override neck: f32;
 override walkStride: f32;
 override runExtraStride: f32;
+override passingStrideReduction: f32;
 override leanAngle: f32;
 override bobHeight: f32;
 override runTilt: f32;
@@ -23,7 +24,7 @@ struct Instance {
   groundPoseHeading: vec4<f32>, // x, selfie pose, z, heading
   style: vec4<f32>,
   tint: vec4<f32>,
-  extra: vec4<f32>,
+  extra: vec4<f32>, // simulation ID, signed shoulder turn, opacity, head yaw
 };
 @group(0) @binding(0) var<uniform> scene: Scene;
 @group(1) @binding(0) var<storage, read> agents: array<Instance>;
@@ -68,7 +69,8 @@ fn aroundX(v: vec3<f32>, center: vec3<f32>, a: f32) -> vec3<f32> {
   let appearance = agent.style.w;
   let movement = smoothstep(0.02, 0.55, speed);
   let running = smoothstep(1.9, 3.2, speed);
-  let stride = (walkStride + running * runExtraStride) * movement;
+  let turn = agent.extra.y;
+  let stride = (walkStride + running * runExtraStride) * movement * (1.0 - passingStrideReduction * abs(turn));
   var p = input.position;
   var n = input.normal;
   let side = select(-1.0, 1.0, part == 4u || part == 6u || part == 8u || part == 10u || part == 12u || phone);
@@ -98,7 +100,7 @@ fn aroundX(v: vec3<f32>, center: vec3<f32>, a: f32) -> vec3<f32> {
     let shoulderPivot = vec3<f32>(side * shoulderX, shoulder, 0.0);
     let elbowPivot = vec3<f32>(side * shoulderX, elbow, 0.0);
     let reach = select(0.0, photo, side > 0.0);
-    let armAngle = mix(-cycle * stride * 0.76, -1.57, reach);
+    let armAngle = mix(-cycle * stride * 0.76 * (1.0 - 0.65 * abs(turn)), -1.57, reach);
     let elbowAngle = mix(-(0.10 + running * 0.8 + max(0.0, cycle) * 0.18) * movement, -0.50, reach);
     if (phone) {
       let grip = vec3<f32>(shoulderX, 0.65, 0.029);
@@ -111,6 +113,12 @@ fn aroundX(v: vec3<f32>, center: vec3<f32>, a: f32) -> vec3<f32> {
     }
     p = aroundX(p, shoulderPivot, armAngle);
     n = rotateX(n, armAngle);
+  }
+  if ((part == 0u || (part >= 3u && part <= 6u) || phone) && turn != 0.0) {
+    // Rotate the rib cage and attached arms. Keep hips planted and gaze independent.
+    let twist = 0.40 * turn * select(1.0, smoothstep(hip, shoulder, p.y), part == 0u);
+    p = rotateY(p, twist);
+    n = rotateY(n, twist);
   }
   if ((part < 7u || phone) && agent.tint.w != 0.0) {
     // A light contact rolls the upper body away from the other walker about the hips.
@@ -141,7 +149,7 @@ fn aroundX(v: vec3<f32>, center: vec3<f32>, a: f32) -> vec3<f32> {
   if (part >= 11u) { color = vec3<f32>(0.16, 0.17, 0.15); }
   if (phone) { color = select(vec3<f32>(0.13, 0.16, 0.18), vec3<f32>(0.50, 0.61, 0.67), input.normal.z < -0.5); }
   if (scene.settings.x > 0.5) {
-    color = select(select(vec3<f32>(0.88,0.52,0.23),vec3<f32>(0.31,0.58,0.84),agent.extra.y > 0.5),vec3<f32>(0.48,0.72,0.37),agent.extra.y > 1.5);
+    color = agent.tint.rgb;
   }
   var output: VertexOutput;
   output.position = scene.viewProjection * vec4<f32>(p, 1.0);

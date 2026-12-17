@@ -112,14 +112,15 @@ describe('crossing clearance after the light turns red', () => {
       sim.step();
       expect(sim.signal!.eastWest).toBe('green');
       sim.writeSnapshot(snapshot);
-      if (snapshot[7] === 2 && sign * a.current.vz[0] > 2.2) ran = true;
+      if (snapshot[3] > 2.2 && sign * a.current.vz[0] > 2.2) ran = true;
     }
     expect(ran).toBe(true);
     expect(onSidewalk(sim)).toBe(true);
     expect(sign * a.current.z[0]).toBeGreaterThan(18);
     for (let step = 0; step < 60; step++) sim.step();
     sim.writeSnapshot(snapshot);
-    expect(snapshot[7]).toBe(1);
+    expect(snapshot[3]).toBeGreaterThanOrEqual(0.06);
+    expect(snapshot[3]).toBeLessThanOrEqual(2.2);
     expect(sim.signal!.eastWest).toBe('green');
   });
 

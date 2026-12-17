@@ -88,7 +88,11 @@ export interface Scenario {
   /** Next destination from each target, or the destination for a trip starting at that portal. */
   targetTransitions?: number[];
   /** Draw a trip purpose first. The remaining share represents people leaving shops for the street. */
-  portalTripMix?: { through: number; shopping: number };
+  portalTripMix?: {
+    through: number; shopping: number;
+    /** Multiply destination weights between the two sidewalks of this marking, in both directions. */
+    preferredCrossing?: { markIndex: number; weight: number };
+  };
   /** Doorways to keep clear at initial placement, shared by alternative layouts of the same map. */
   initialDoorways?: PedestrianPortal[];
   /** Defaults to enabled for legacy Shibuya scenarios. */
@@ -134,7 +138,9 @@ export const DEFAULT_CONFIG: Required<SimulationConfig> = {
   crowdPreset: 'mixed', crowdModel: 'enhanced', densityGuidance: true, crossingCoordination: 'trail',
   simulationSpeed: 1, walkingSpeed: 1.35, avoidanceStrength: 1, signalMode: 'auto',
 };
-/** Packed slot: x,z,heading,speed,phase,appearance,scale,clip,r,g,b,life,opacity,headYaw,contactLean,selfiePose. */
+/** Maximum fractional stride reduction when turning to slip past someone. */
+export const PASSING_STRIDE_REDUCTION = 0.16;
+/** Packed slot: x,z,heading,speed,phase,appearance,scale,shoulderTurn,r,g,b,life,opacity,headYaw,contactLean,selfiePose. */
 export const SNAPSHOT_STRIDE = 16;
 /** A fixed vehicle slot holds x, z, heading (+Z forwards), life (0 when unused), and speed. */
 export const VEHICLE_SNAPSHOT_STRIDE = 5;

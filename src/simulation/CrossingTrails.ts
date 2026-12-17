@@ -1,3 +1,4 @@
+import { Random } from '../math/random';
 import type { Point2 } from '../types';
 import type { AgentData } from './AgentData';
 import type { Direction, Navigation } from './Navigation';
@@ -8,6 +9,7 @@ const SAMPLE_STEPS = 5;
 const SAMPLES = 18; // Last three seconds of accepted positions at 30 Hz.
 const RANGE = 3;
 const STRIDE = 0.6;
+const MIN_ALIGNMENT = 0.65;
 
 export interface MarkingAxis {
   from: Point2;
@@ -33,7 +35,7 @@ export class CrossingTrails {
   private readonly target = { x: 0, z: 0 };
 
   constructor(private readonly axes: MarkingAxis[], private readonly nav: Navigation, private readonly grid: SpatialGrid,
-    private readonly agents: AgentData, private readonly vehicles?: VehicleTraffic) {
+    private readonly agents: AgentData, private readonly seed: number, private readonly vehicles?: VehicleTraffic) {
     const n = agents.count;
     this.leader = new Int32Array(n).fill(-1); this.previousLeader = this.leader.slice();
     this.marking = new Int16Array(n); this.count = new Uint8Array(n); this.lastProgress = new Int32Array(n);
@@ -99,7 +101,7 @@ export class CrossingTrails {
   }
 
   /** Join the nearest segment and advance a stride along its polyline, stopping short of the leader. */
-  private targetOnTrail(id: number, j: number, dir: Direction): number {
+  private targetOnTrail(id: number, j: number, dir: Direction, minAlignment = MIN_ALIGNMENT): number {
     const s = this.agents.current, dx = s.x[j] - s.x[id], dz = s.z[j] - s.z[id];
     const mark = this.marking[id], axis = this.axes[Math.abs(mark) - 1];
     const ahead = dx * dir.x + dz * dir.z;
@@ -140,7 +142,7 @@ export class CrossingTrails {
       const t = (aim - this.distance[p]) / length;
       this.target.x = this.x[p] + t * (this.x[q] - this.x[p]); this.target.z = this.z[p] + t * (this.z[q] - this.z[p]);
       const tx = this.target.x - s.x[id], tz = this.target.z - s.z[id], len = Math.hypot(tx, tz);
-      if (len < 0.05 || tx * dir.x + tz * dir.z < len * 0.65) return Infinity;
+      if (len < 0.05 || tx * dir.x + tz * dir.z < len * minAlignment) return Infinity;
       return nearest + 0.08 * ahead;
     }
     return Infinity;
@@ -152,6 +154,9 @@ export class CrossingTrails {
     let best = this.previousLeader[id];
     if (best < 0 || !Number.isFinite(this.targetOnTrail(id, best, dir))) {
       if ((step + id) % SAMPLE_STEPS !== 0) return;
+      // Some walkers join only a nearly straight trail. Once attached they can follow its bends.
+      const random = new Random(this.seed ^ 0x54524c53 ^ Math.imul(id + 1, 0x9e3779b1) ^ Math.imul(a.generation[id] + 1, 0x85ebca77));
+      const joinAlignment = random.range(MIN_ALIGNMENT, 0.99);
       const grid = this.grid, first = grid.cellAt(x - RANGE, z - RANGE), last = grid.cellAt(x + RANGE, z + RANGE);
       let cost = Infinity;
       best = -1;
@@ -159,7 +164,7 @@ export class CrossingTrails {
         for (let c = first % grid.columns; c <= last % grid.columns; c++) {
           const cell = r * grid.columns + c;
           for (let i = grid.offsets[cell]; i < grid.offsets[cell + 1]; i++) {
-            const j = grid.indices[i], candidate = this.targetOnTrail(id, j, dir);
+            const j = grid.indices[i], candidate = this.targetOnTrail(id, j, dir, joinAlignment);
             if (candidate < cost) { best = j; cost = candidate; }
           }
         }

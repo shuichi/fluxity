@@ -27,13 +27,11 @@ const densityGuidance = density === 'on' && model === 'enhanced';
 const sim = new Simulation({ ...DEFAULT_CONFIG, scenario: 'shibuya', signalMode: 'auto', count, seed,
   crowdModel: model, crowdPreset: preset, densityGuidance });
 const agents = sim.agents;
-// Hash the original 13 packed fields and additional simulation inputs. New
-// pose-only fields are deliberately outside this shared initial-state check.
+// Include each person's initial pose as well as the simulation inputs.
 function initialDigest(): string {
   const snapshot = new Float32Array(count * SNAPSHOT_STRIDE);
   sim.writeSnapshot(snapshot);
-  const hash = createHash('sha256');
-  for (let i = 0; i < count; i++) hash.update(snapshot.subarray(i * SNAPSHOT_STRIDE, i * SNAPSHOT_STRIDE + 13));
+  const hash = createHash('sha256').update(snapshot);
   for (const field of [agents.current.vx, agents.current.vz, agents.targetX, agents.targetZ, agents.targetId,
     agents.radius, agents.speedFactor, agents.preferredSpeed, agents.portalStage]) hash.update(field);
   return hash.digest('hex');

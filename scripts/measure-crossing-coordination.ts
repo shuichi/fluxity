@@ -62,6 +62,7 @@ const buckets = { normal: fresh(), detour: fresh() };
 function fresh() { return { frames: 0, slow: 0, reversals: 0, sideTravel: 0 }; }
 const roadDetour = { frames: 0, stopped: 0 }, outsideDetour = { frames: 0, stopped: 0 };
 let roadFrames = 0, outsideFrames = 0, contacts = 0, overlappingPairFrames = 0, closedEntries = 0;
+let closePassFrames = 0;
 let centralContacts = 0, centralOverlapFrames = 0;
 let guidedOnDetour = 0, guidedOnOrdinaryTrack = 0;
 const trailFollowers = new Set<number>();
@@ -151,6 +152,10 @@ function countContacts(frame: number) {
           if (d2 > (rad + 0.05) ** 2) continue;
           const key = Math.min(id, other) * count + Math.max(id, other);
           const common = stripeMask[id] & stripeMask[other];
+          // Two moving walkers on the road, passing rather than queuing or walking together.
+          const { vx, vz } = a.current;
+          if (marked[other] && d2 >= rad * rad && vx[id] * vx[other] + vz[id] * vz[other] < 0
+            && Math.hypot(vx[id], vz[id]) >= 0.5 && Math.hypot(vx[other], vz[other]) >= 0.5) closePassFrames++;
           // When markings intersect, give this pair a single reproducible measurement axis.
           const mark = common ? marks[31 - Math.clz32(common & -common)] : undefined;
           const before = Math.hypot(old.x[id] - old.x[other], old.z[id] - old.z[other]);
@@ -295,7 +300,7 @@ const { normal, detour } = buckets;
 console.log(JSON.stringify({ scene, seed, count, mode, warmup, observationSeconds: duration, modelSha256, branchSha256,
   roadPersonSeconds: round(roadFrames * FIXED_DT), outsideAssignedStripePersonSeconds: round(outsideFrames * FIXED_DT),
   contacts, contactsPer100RoadPersonSeconds: round(100 * contacts / (roadFrames * FIXED_DT)),
-  overlappingPairSeconds: round(overlappingPairFrames * FIXED_DT), closedEntries,
+  overlappingPairSeconds: round(overlappingPairFrames * FIXED_DT), closePassPairSeconds: round(closePassFrames * FIXED_DT), closedEntries,
   trailGuidance: { uniquePeople: trailFollowers.size, ordinaryPersonSeconds: round(trailOrdinaryFrames * FIXED_DT),
     detourPersonSeconds: round(trailDetourFrames * FIXED_DT), longestChainPeople: controlled ? longestChainPeople : undefined },
   physicalStripe: { ...stripeContacts(stripeTotals), contactsWhileFollowing, byMarking: marks.map(mark => ({

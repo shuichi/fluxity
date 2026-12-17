@@ -269,24 +269,37 @@ async function gpuHarness() {
 }
 
 describe('pedestrian pose upload', () => {
-  it('interpolates gaze, shoulder and phone pose, and resets all three on a new life', async () => {
+  it('shows LOD tint without replacing the close-pass turn in debug mode', async () => {
+    const { renderer, device } = await gpuHarness();
+    const frame = new Float32Array(SNAPSHOT_STRIDE);
+    frame[6] = 1; frame[7] = -0.5; frame[12] = 1;
+    const stats = renderer.render(frame, frame, 1, 1, { quality: 'balanced', debug: true, frameSeconds: 1 / 60 });
+    const upload = device.queue.writeBuffer.mock.calls.find(args => args[4] === 64)!;
+    const record = new Float32Array(upload[2], 0, 16);
+    const expected = [[0.88, 0.52, 0.23], [0.31, 0.58, 0.84], [0.48, 0.72, 0.37]][stats.lodCounts.indexOf(1)];
+    expect(record.subarray(8, 11)).toEqual(new Float32Array(expected));
+    expect(record[13]).toBe(-0.5);
+    renderer.destroy();
+  });
+
+  it('interpolates gaze, roll, phone and shoulder turn, and resets them on a new life', async () => {
     const { renderer, device } = await gpuHarness();
     const previous = new Float32Array(SNAPSHOT_STRIDE);
     previous[6] = 1; previous[12] = 1; previous[13] = -0.5; previous[14] = 0.75;
-    previous[15] = 1;
+    previous[7] = 1; previous[15] = 1;
     const current = previous.slice();
     current[13] = 0.5; current[14] = -0.25;
-    current[15] = 0;
+    current[7] = -1; current[15] = 0;
     const uploadedPose = () => {
       device.queue.writeBuffer.mockClear();
       renderer.render(previous, current, 1, 0.25, { quality: 'balanced', debug: false, frameSeconds: 1 / 60 });
       const upload = device.queue.writeBuffer.mock.calls.find(args => args[4] === 64)!;
       const record = new Float32Array(upload[2], 0, 16);
-      return [record[15], record[11], record[1]];
+      return [record[15], record[11], record[1], record[13]];
     };
-    expect(uploadedPose()).toEqual([-0.25, 0.5, 0.75]);
+    expect(uploadedPose()).toEqual([-0.25, 0.5, 0.75, 0.5]);
     current[11] = 1;
-    expect(uploadedPose()).toEqual([0.5, -0.25, 0]);
+    expect(uploadedPose()).toEqual([0.5, -0.25, 0, -1]);
     renderer.destroy();
   });
 });

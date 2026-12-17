@@ -1,5 +1,6 @@
 import type { PedestrianPortal, Scenario } from '../types';
 import { Random } from '../math/random';
+import { PolygonRegion } from './UrbanGeometry';
 
 type TripPurpose = 'through' | 'shopping' | 'outbound';
 
@@ -7,8 +8,16 @@ type TripPurpose = 'through' | 'shopping' | 'outbound';
 export class PortalTripDemand {
   private readonly streets: number[] = [];
   private readonly doors: number[] = [];
-  constructor(private readonly portals: PedestrianPortal[], private readonly mix: NonNullable<Scenario['portalTripMix']>,
-    private readonly seed: number) {
+  private readonly portals: PedestrianPortal[];
+  private readonly mix: NonNullable<Scenario['portalTripMix']>;
+  private readonly banks: PolygonRegion[] = [];
+  private readonly portalBanks: number[];
+
+  constructor(scenario: Scenario, private readonly seed: number) {
+    const { portals, portalTripMix: mix } = scenario;
+    if (!portals || !mix) throw new Error('Trip demand requires portals and a trip mix.');
+    this.portals = portals;
+    this.mix = mix;
     if (mix.through < 0 || mix.shopping < 0 || !(mix.through + mix.shopping <= 1)) {
       throw new Error('Invalid pedestrian trip shares.');
     }
@@ -16,7 +25,21 @@ export class PortalTripDemand {
       (p.kind === 'street' ? this.streets : this.doors).push(index);
     });
     if (!this.streets.length || !this.doors.length) throw new Error('Mixed street and shopping trips require both types of portal.');
+    if (mix.preferredCrossing) {
+      const { markIndex, weight } = mix.preferredCrossing;
+      const mark = scenario.scramble?.crosswalks[markIndex];
+      if (!mark || !scenario.urbanMap || !Number.isFinite(weight) || weight <= 0) throw new Error('Invalid preferred crossing.');
+      const sidewalks = scenario.urbanMap.sidewalks.map(p => new PolygonRegion([p]));
+      for (const { x, z } of [mark.from, mark.to]) {
+        const bank = sidewalks.find(p => p.contains(x, z));
+        if (!bank || bank === this.banks[0]) throw new Error('Preferred crossing must join two distinct sidewalks.');
+        this.banks.push(bank);
+      }
+    }
+    this.portalBanks = portals.map(({ approach }) => this.bank(approach.x, approach.z));
   }
+
+  private bank(x: number, z: number): number { return this.banks.findIndex(p => p.contains(x, z)); }
 
   private tripSeed(id: number, generation: number): number {
     return this.seed ^ Math.imul(id + 1, 0x85ebca6b) ^ Math.imul(generation + 1, 0xc2b2ae35);
@@ -42,6 +65,9 @@ export class PortalTripDemand {
     }
     const originEdge = this.portals[origin]?.edge;
     const useOtherEdge = originEdge && candidates === this.streets && this.streets.some(i => this.portals[i].edge !== originEdge);
+    // Initial walkers start anywhere along a sidewalk. Later trips originate at a known portal.
+    const from = origin < 0 ? this.bank(x, z) : this.portalBanks[origin];
+    const preferred = this.mix.preferredCrossing;
     const weights: number[] = [];
     let total = 0;
     for (const index of candidates) {
@@ -49,7 +75,9 @@ export class PortalTripDemand {
       const distance = Math.hypot(portal.approach.x - x, portal.approach.z - z);
       // Prefer nearer shops and substantial cross-map trips. Width is a proxy for relative demand.
       const distanceWeight = portal.kind === 'door' ? 1 / (1 + distance / 80) : 0.3 + distance / (50 + distance);
-      const weight = index === origin || (useOtherEdge && portal.edge === originEdge) ? 0 : portal.width * distanceWeight;
+      const multiplier = preferred && from >= 0 && this.portalBanks[index] === 1 - from ? preferred.weight : 1;
+      const weight = index === origin || (useOtherEdge && portal.edge === originEdge) ? 0
+        : portal.width * distanceWeight * multiplier;
       weights.push(weight);
       total += weight;
     }

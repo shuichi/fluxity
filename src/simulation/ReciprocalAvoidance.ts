@@ -43,6 +43,7 @@ function reachableVelocity(tx: number, tz: number, vx: number, vz: number, speed
 export class ReciprocalAvoidance {
   private count = 0;
   private readonly ids = new Int32Array(MAX_PLANES);
+  private readonly radii = new Float64Array(MAX_PLANES);
   private readonly ranks = new Float64Array(MAX_PLANES);
   private readonly nx = new Float64Array(MAX_PLANES + 1);
   private readonly nz = new Float64Array(MAX_PLANES + 1);
@@ -52,7 +53,7 @@ export class ReciprocalAvoidance {
   reset(): void { this.count = 0; }
 
   /** Earliest predicted contacts take precedence, followed by the nearest other bodies. */
-  consider(id: number, distance: number, entry: number, horizon: number): void {
+  consider(id: number, distance: number, entry: number, horizon: number, radius: number): void {
     const rank = Number.isFinite(entry) ? entry + distance * 0.0001 : horizon + 1 + distance;
     let at = this.count;
     if (at === MAX_PLANES) {
@@ -60,19 +61,19 @@ export class ReciprocalAvoidance {
       at--;
     } else this.count++;
     while (at > 0 && rank < this.ranks[at - 1]) {
-      this.ranks[at] = this.ranks[at - 1]; this.ids[at] = this.ids[at - 1]; at--;
+      this.ranks[at] = this.ranks[at - 1]; this.ids[at] = this.ids[at - 1]; this.radii[at] = this.radii[at - 1]; at--;
     }
-    this.ranks[at] = rank; this.ids[at] = id;
+    this.ranks[at] = rank; this.ids[at] = id; this.radii[at] = radius;
   }
 
-  private makePlanes(id: number, agents: AgentData, horizon: number, dt: number, padding: number,
+  private makePlanes(id: number, agents: AgentData, horizon: number, dt: number,
     stationary: Uint8Array | undefined, passSide: number): void {
     const state = agents.current, vx = state.vx[id], vz = state.vz[id];
     for (let i = 0; i < this.count; i++) {
       const j = this.ids[i], fixed = !!stationary?.[j];
       const px = state.x[j] - state.x[id], pz = state.z[j] - state.z[id];
       const rx = vx - state.vx[j], rz = vz - state.vz[j];
-      const distance2 = px * px + pz * pz, radius = agents.radius[id] + agents.radius[j] + padding;
+      const distance2 = px * px + pz * pz, radius = this.radii[i];
       const overlapping = distance2 <= radius * radius;
       const invTime = 1 / (overlapping ? dt : horizon);
       const wx = rx - px * invTime, wz = rz - pz * invTime;
@@ -133,13 +134,13 @@ export class ReciprocalAvoidance {
   }
 
   solve(id: number, agents: AgentData, desiredX: number, desiredZ: number, speedLimit: number, dt: number,
-    horizon: number, padding: number, stationary: Uint8Array | undefined, passSide: number, out: Velocity, crossingBearing?: Direction): void {
+    horizon: number, stationary: Uint8Array | undefined, passSide: number, out: Velocity, crossingBearing?: Direction): void {
     const vx = agents.current.vx[id], vz = agents.current.vz[id], delta = PEDESTRIAN_ACCELERATION * dt;
     const speed = Math.max(speedLimit, Math.hypot(vx, vz) - delta);
     // Normal walking eases toward its preferred velocity. Encounters can use the full reachable disc.
     const blend = Math.min(1, dt / 0.3);
     reachableVelocity(vx + (desiredX - vx) * blend, vz + (desiredZ - vz) * blend, vx, vz, speed, delta, this.preferred);
-    this.makePlanes(id, agents, horizon, dt, padding, stationary, passSide);
+    this.makePlanes(id, agents, horizon, dt, stationary, passSide);
     if (this.project(vx, vz, speed, delta, 0, out)) {
       if (crossingBearing) {
         const sideX = crossingBearing.z, sideZ = -crossingBearing.x;

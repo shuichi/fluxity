@@ -3,6 +3,7 @@ import { shibuya } from '../scenarios/shibuya';
 import { AgentData } from '../simulation/AgentData';
 import { CrosswalkFlow } from '../simulation/CrosswalkFlow';
 import { Navigation } from '../simulation/Navigation';
+import type { VehicleTraffic } from '../simulation/VehicleTraffic';
 
 const nav = new Navigation(shibuya);
 const crossings = shibuya.scramble!.crosswalks.map((mark, index) => {
@@ -19,8 +20,8 @@ const radius = 0.27;
 
 type Crowd = 'empty' | 'full width' | 'middle pocket';
 
-function crossingFlow({ mark, point, length, ux, uz }: Crossing, crowd: Crowd, sign = 1, enable = true) {
-  const flow = new CrosswalkFlow(nav, 150, 42, false, enable);
+function crossingFlow({ mark, point, length, ux, uz }: Crossing, crowd: Crowd, sign = 1, enable = true, vehicles?: VehicleTraffic) {
+  const flow = new CrosswalkFlow(nav, 150, 42, false, enable, vehicles);
   if (crowd === 'empty') return flow;
   // Freeze only the traffic samples. Each trial walks independently on the actual Shibuya surface.
   const size = crowd === 'full width' ? 16 : 8;
@@ -40,7 +41,8 @@ function crossingFlow({ mark, point, length, ux, uz }: Crossing, crowd: Crowd, s
 function traverse(crossing: Crossing, flow: CrosswalkFlow, id: number, sign = 1, green = true, life = 0) {
   const { mark, index, point, length, ux, uz } = crossing;
   const lateral = ((id % 9) / 4 - 1) * Math.min(4, mark.width / 2 - 1);
-  const start = crossing === diagonal ? 0.16 : 0.28;
+  // Start beyond the sloping curb to isolate decisions made after departure.
+  const start = crossing === diagonal ? 0.21 : 0.28;
   const p = point((sign > 0 ? start : 1 - start) * length, lateral), direction = { x: 0, z: 0 };
   let waypoints: Float32Array | undefined;
   let maxOutside = -Infinity, outsideDistance = 0, selected = false, midOffset = 0;
@@ -70,6 +72,58 @@ function traverse(crossing: Crossing, flow: CrosswalkFlow, id: number, sign = 1,
   }
   throw new Error(`Walker ${id} stalled on crossing ${index}, direction ${sign}, at (${p.x}, ${p.z}).`);
 }
+
+it.each([-1, 1])('chooses an open shoulder at the curb and keeps its own destination bank (direction %s)', sign => {
+  const { point, length, ux, uz } = diagonal;
+  const target = shibuya.portals!.findIndex(p => p.id === (sign > 0 ? 'south-street-east' : 'north-shop'));
+  const start = point(sign > 0 ? 7 : length - 2.8, 7);
+  const direction = { x: 0, z: 0 }, urban = nav.urban!;
+  expect(urban.isSidewalk(start.x, start.z, radius)).toBe(true);
+  const begin = (flow: CrosswalkFlow, green = true) => {
+    flow.guide(0, 0, start.x, start.z, target, radius, direction, -1, 0, sign * 5, green);
+    return flow.usingRoadDetour(0);
+  };
+  const flow = crossingFlow(diagonal, 'full width', sign);
+  expect(begin(flow)).toBe(true);
+  expect(sign * (ux * direction.x + uz * direction.z)).toBeGreaterThan(0.9);
+  const [viaX, viaZ, endX, endZ] = flow.crossingWaypoints();
+  expect(urban.occupiesCrossing(viaX, viaZ, radius)).toBe(true);
+  expect(urban.isWalkable(viaX, viaZ, radius)).toBe(false);
+  const far = flow.nearestLanding(-5 * sign, endX, endZ);
+  expect(urban.sidewalks.lineInside(far.x, far.z, endX, endZ, radius)).toBe(true);
+  expect(flow.runningLanding(0, start.x, start.z, target)).toBeUndefined();
+  expect(flow.runningLanding(0, viaX, viaZ, target)).toEqual(flow.destinationLanding(0));
+  expect(begin(flow, false)).toBe(false);
+  expect(flow.crossingWaypoints()).toHaveLength(0);
+  expect(begin(crossingFlow(diagonal, 'full width', sign, false))).toBe(false);
+  let mask = 1, blocked = false;
+  const vehicles = { protectedCrossings: () => mask, blocksWalker: () => blocked } as unknown as VehicleTraffic;
+  const waiting = crossingFlow(diagonal, 'full width', sign, true, vehicles);
+  expect(begin(waiting)).toBe(false);
+  mask = 0;
+  expect(begin(waiting)).toBe(true);
+  blocked = true;
+  expect(begin(crossingFlow(diagonal, 'full width', sign, true, vehicles))).toBe(false);
+});
+
+it('lets some solo walkers take an open shortcut at departure even without counterflow', () => {
+  const flow = crossingFlow(crossings[3], 'empty');
+  const target = shibuya.portals!.findIndex(p => p.id === 'north-street');
+  const x = 2.697, z = -27.749; // Sidewalk beside the north marking.
+  expect(nav.urban!.isSidewalk(x, z, radius)).toBe(true);
+  const choose = (id: number, group = -1) => {
+    flow.guide(id, 0, x, z, target, radius, { x: 0, z: 0 }, group, 0, 0, true);
+    const outside = flow.usingRoadDetour(id);
+    flow.reset(id);
+    return outside;
+  };
+  const walkers = Array.from({ length: 32 }, (_, id) => id);
+  const shortcuts = walkers.filter(id => choose(id));
+  expect(shortcuts.length).toBeGreaterThan(0);
+  expect(shortcuts.length).toBeLessThan(walkers.length);
+  expect(walkers.filter(id => choose(id))).toEqual(shortcuts);
+  expect(walkers.some(id => choose(id, 0))).toBe(false);
+});
 
 it('keeps a seeded minority outside the stripe for several metres under counterflow, then rejoins their own tracks', () => {
   const flow = crossingFlow(diagonal, 'full width');

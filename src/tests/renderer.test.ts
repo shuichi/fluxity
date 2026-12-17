@@ -77,6 +77,11 @@ describe('rendering data contracts', () => {
     sampleEyePose(pose, frame, frame, 0, 1);
     expect(pose.eyeHeight).toBeCloseTo(1.535 - (0.844 - 0.067) * (1 - Math.cos(0.53)), 5);
     expect(pose.z).toBe(0);
+    const passing = frame.slice();
+    passing[7] = -1;
+    sampleEyePose(pose, frame, passing, 0, 0.5);
+    expect(pose.eyeHeight).toBeCloseTo(1.535 - (0.844 - 0.067) * (1 - Math.cos(0.53 * 0.92)), 5);
+    expect(pose.headYaw).toBe(0);
   });
 
   it('interpolates headings over the shortest angular arc', () => {

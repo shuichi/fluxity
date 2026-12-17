@@ -67,7 +67,22 @@ describe('PLATEAU Shibuya pedestrian map', () => {
     expect(invalidPositions(simulation)).toBe(0);
   }, 15000);
 
-  it('completes repeated trips from the original five spawn zones with a constant population', () => {
+  it('starts a crowd on both banks within walking distance of the first diagonal green', () => {
+    const { agents: a } = new Simulation({ ...DEFAULT_CONFIG, count: 1000, seed: 42 });
+    const diagonal = shibuya.scramble!.crosswalks[4];
+    for (const [index, end] of [[1, diagonal.from], [3, diagonal.to]] as const) {
+      const bank = shibuya.urbanMap!.sidewalks.map(p => new PolygonRegion([p])).find(p => p.contains(end.x, end.z))!;
+      let nearby = 0;
+      for (let id = index; id < a.count; id += shibuya.spawnZones.length) {
+        const x = a.current.x[id], z = a.current.z[id];
+        expect(bank.contains(x, z, a.radius[id] + 0.015)).toBe(true);
+        if (Math.hypot(x - end.x, z - end.z) < 12) nearby++;
+      }
+      expect(nearby).toBeGreaterThan(50);
+    }
+  });
+
+  it('completes repeated trips from the five spawn zones with a constant population', () => {
     const simulation = new Simulation({ ...DEFAULT_CONFIG, count: 5, signalMode: 'pedestrian', crowdPreset: 'none' });
     for (let step = 0; step < 6000; step++) {
       simulation.step();

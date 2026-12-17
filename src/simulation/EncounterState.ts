@@ -4,6 +4,10 @@ export class EncounterState {
   readonly gazeTarget: Int32Array;
   readonly gazeLife: Uint32Array;
   readonly lean: Float32Array;
+  /** Signed normalized turn. Positive draws the left shoulder back. */
+  readonly shoulderTurn: Float32Array;
+  readonly shoulderTarget: Float32Array;
+  readonly closeMargin: Float32Array;
   readonly horizon: Float32Array;
   readonly brakingCost: Float32Array;
   readonly reconsiderIn: Float32Array;
@@ -18,6 +22,9 @@ export class EncounterState {
     this.gazeTarget = new Int32Array(count).fill(-1);
     this.gazeLife = new Uint32Array(count);
     this.lean = new Float32Array(count);
+    this.shoulderTurn = new Float32Array(count);
+    this.shoulderTarget = new Float32Array(count);
+    this.closeMargin = new Float32Array(count);
     this.horizon = new Float32Array(count);
     this.brakingCost = new Float32Array(count);
     this.reconsiderIn = new Float32Array(count);
@@ -36,6 +43,8 @@ export class EncounterState {
     bits ^= bits >>> 15;
     this.horizon[id] = 1.4 + (bits & 65535) * (0.45 / 65535);
     this.brakingCost[id] = 0.11 + (bits >>> 16) * (0.17 / 65535);
+    this.closeMargin[id] = 0.01 + 0.02 * ((Math.imul(bits, 0x9e3779b1) >>> 0) / 4294967296);
+    this.shoulderTurn[id] = this.shoulderTarget[id] = 0;
     this.passSide[id] = this.yielding[id] = 0;
     this.reconsiderIn[id] = this.gazeLead[id] = this.holdFor[id] = this.contactLatch[id] = this.lean[id] = 0;
     this.gazeTarget[id] = -1; this.gazeLife[id] = 0;
@@ -43,6 +52,14 @@ export class EncounterState {
 
   advance(id: number, dt: number): void {
     this.gazeTarget[id] = -1;
+    // Smooth the previous step's closest pass. Keep releasing even when a
+    // doorway, activity or signal now bypasses reciprocal avoidance.
+    const target = this.shoulderTarget[id], turn = this.shoulderTurn[id];
+    if (target || turn) {
+      const next = turn + (target - turn) * Math.min(1, (target ? 9 : 5) * dt);
+      this.shoulderTurn[id] = Math.abs(next) < 0.002 ? 0 : next;
+      this.shoulderTarget[id] = 0;
+    }
     if (this.lean[id]) {
       this.lean[id] *= Math.max(0, 1 - 6 * dt);
       if (Math.abs(this.lean[id]) < 0.002) this.lean[id] = 0;

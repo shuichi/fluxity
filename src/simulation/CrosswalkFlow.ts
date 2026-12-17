@@ -129,6 +129,11 @@ export class CrosswalkFlow {
       forwardGroups: new Map(), reverseGroups: new Map() };
   }
 
+  /** Sample local density alone, without adding a directional counterflow cost. */
+  densityAt(x: number, z: number): number | undefined {
+    return this.traffic?.cost(x, z, 0, 0);
+  }
+
   /** Refresh entry costs from the previous tick's read-only motion state, before choosing tracks. */
   updateTraffic(agents: AgentData, dt: number): void {
     const traffic = this.traffic;
@@ -453,9 +458,27 @@ export class CrosswalkFlow {
       }
       if (!this.canApproach(crossing, track, sign, x, z, radius)) return false;
     }
-    if (allowDetour && activeCrossing && crossing.detours?.guide(id, generation, sign, along, positionAcross, track.offset,
-      sign > 0 ? track.start : crossing.length - track.end,
-      sign > 0 ? track.end : crossing.length - track.start, target, x, z, radius, groupKey >= 0, urgent, out)) return true;
+    const guided = allowDetour && (activeCrossing || this.nav.scramble!.isSidewalk(x, z, radius))
+      && crossing.detours?.guide(id, generation, sign, along, positionAcross, track.offset,
+        sign > 0 ? track.start : crossing.length - track.end,
+        sign > 0 ? track.end : crossing.length - track.start, target, x, z, radius, groupKey >= 0, urgent, out);
+    if (!guided && !this.aimAtTrack(crossing, track, sign, along, x, z, radius, !!activeCrossing, out)) return false;
+    if (!activeCrossing) {
+      this.selected[id] = track; this.active[id] = signedCrossing;
+      if (signedCrossing > 0) { crossing.forward++; track.forwardUsers++; }
+      else { crossing.reverse++; track.reverseUsers++; }
+      if (groupKey >= 0) {
+        const group = groups.get(groupKey);
+        if (group) group.members++; else groups.set(groupKey, { center, members: 1 });
+        this.groups[id] = groupKey;
+      }
+      if (diverted) this.densityDiversions++;
+    }
+    return true;
+  }
+
+  private aimAtTrack(crossing: Crossing, track: Track, sign: number, along: number, x: number, z: number,
+    radius: number, active: boolean, out: Direction): boolean {
     const trackX = crossing.from.x + crossing.uz * track.offset, trackZ = crossing.from.z - crossing.ux * track.offset;
     // Merge gradually when arriving on a different track, maintaining forward progress.
     const lateralError = (x - trackX) * crossing.uz - (z - trackZ) * crossing.ux;
@@ -480,26 +503,15 @@ export class CrosswalkFlow {
     }
     // A walker displaced by a neighbor can steer straight back to their own
     // track without admitting a new trip or sidewalk approach through the margin.
-    if (leavesSidewalkEarly || !this.nav.lineOfSight(x, z, aimX, aimZ, radius, !!activeCrossing)) {
+    if (leavesSidewalkEarly || !this.nav.lineOfSight(x, z, aimX, aimZ, radius, active)) {
       // Approaching from the side may require following the sidewalk up to the mouth first.
       ahead = sign > 0 ? track.start : track.end;
       if (sign * (ahead - along) < -2.6) return false;
       aimX = trackX + crossing.ux * ahead; aimZ = trackZ + crossing.uz * ahead;
-      if ((leavesSidewalkEarly && !sidewalk!.lineInside(x, z, aimX, aimZ, radius)) || !this.nav.lineOfSight(x, z, aimX, aimZ, radius, !!activeCrossing)) return false;
+      if ((leavesSidewalkEarly && !sidewalk!.lineInside(x, z, aimX, aimZ, radius)) || !this.nav.lineOfSight(x, z, aimX, aimZ, radius, active)) return false;
     }
     const distance = Math.hypot(aimX - x, aimZ - z);
     if (distance < 0.05) return false;
-    if (!activeCrossing) {
-      this.selected[id] = track; this.active[id] = signedCrossing;
-      if (signedCrossing > 0) { crossing.forward++; track.forwardUsers++; }
-      else { crossing.reverse++; track.reverseUsers++; }
-      if (groupKey >= 0) {
-        const group = groups.get(groupKey);
-        if (group) group.members++; else groups.set(groupKey, { center, members: 1 });
-        this.groups[id] = groupKey;
-      }
-      if (diverted) this.densityDiversions++;
-    }
     out.x = (aimX - x) / distance; out.z = (aimZ - z) / distance;
     return true;
   }

@@ -12,8 +12,8 @@ type StartsAtEast = (id: number) => boolean;
 
 function cohort() {
   // The cohort starts at identical positions to isolate how CrosswalkFlow assigns
-  // the entry width. Disable trail coordination and supply only the route velocity.
-  return new Simulation({ ...DEFAULT_CONFIG, count: 64, signalMode: 'pedestrian', crossingCoordination: 'individual' }, {
+  // the entry width. Disable both steering and final body reservations for this route-only fixture.
+  return new Simulation({ ...DEFAULT_CONFIG, count: 64, signalMode: 'pedestrian', crossingCoordination: 'individual', avoidanceStrength: 0 }, {
     compute(id, agents, _grid, dir, _settings, out, pace = 1) {
       out.x = dir.x * agents.preferredSpeed[id] * pace;
       out.z = dir.z * agents.preferredSpeed[id] * pace;

@@ -37,6 +37,8 @@ export interface CrossingPriority {
 
 export interface AvoidanceContext {
   reciprocal?: boolean;
+  /** Smoothed number of people per square metre around a Shibuya crosser. */
+  crossingDensity?: number;
   /** Along the occupied marking, or along a planned road detour through it. */
   crossingBearing?: Direction;
   /** A follower braking behind a leader still participates in reciprocal avoidance. */
@@ -157,13 +159,16 @@ export class Steering implements LocalAvoidance {
     const mayChoose = !holding && !!encounters && !nearDoorway && avoidance > 0 && preferredSpeed > 0;
     const reciprocal = !holding && !!context?.reciprocal && avoidance > 0 && !sidewalkOnly && !nearDoorway
       && !this.crossing?.clearing[id] && !context.stationary?.[id] && (preferredSpeed > 0 || !!context.followingTrail);
-    const padding = 0.09 * Math.min(1.5, avoidance);
+    const marginScale = Math.min(1.5, avoidance);
+    const padding = 0.09 * marginScale;
+    const passingPadding = (0.10 * (1 - Math.min(1, context?.crossingDensity ?? 0))
+      + (encounters?.closeMargin[id] ?? 0.02)) * marginScale;
     const waitingPadding = context?.queueNeighborsFirst ? 0.06 : 0;
     const personalPadding = holding ? waitingPadding : reciprocal ? 0.035 : 0.34;
     if (reciprocal) this.reciprocal.reset();
     const reconsider = mayChoose && encounters!.reconsiderIn[id] <= 0;
     const horizon = mayChoose ? encounters!.horizon[id] : 1.6;
-    let nearContact = false, contactClosing = 0, contactSide = 0;
+    let nearContact = false, contactClosing = 0, contactSide = 0, shoulderTarget = 0;
     let gazeRisk = 0, gazeTarget = -1, nearestConflictTime = Infinity, neighborCount = 0;
     let examined = 0;
     const range = reciprocal ? Math.min(MAX_SCAN_RINGS * grid.cellSize, Math.max(grid.cellSize,
@@ -260,10 +265,32 @@ export class Steering implements LocalAvoidance {
           // Predict the closest approach to the walker at our current intended speed.
           const rvx = dirX * preferredSpeed - state.vx[j], rvz = dirZ * preferredSpeed - state.vz[j];
           if (reciprocal) {
-            const body = radius + padding;
+            const vx = state.vx[id] - state.vx[j], vz = state.vz[id] - state.vz[j];
+            const speed2 = vx * vx + vz * vz;
+            let margin = padding;
+            if (speed2 > 0.16 && context.crossingDensity !== undefined) {
+              // Both measured and intended motion must pass beside the other body.
+              // An intersecting course or a fixed obstacle keeps full protection.
+              const miss2 = (dx * vz - dz * vx) ** 2 / speed2;
+              const intended2 = rvx * rvx + rvz * rvz;
+              if (miss2 >= radius * radius && intended2 > 0.16
+                && (dx * rvz - dz * rvx) ** 2 >= radius * radius * intended2
+                && !context.stationary?.[j] && !this.crossing?.clearing[j]) {
+                margin = passingPadding;
+              }
+              const time = (dx * vx + dz * vz) / speed2;
+              if (time >= 0 && time < 0.55 && miss2 < (radius + 0.20) ** 2 && forward > 0
+                && state.vx[id] ** 2 + state.vz[id] ** 2 > 0.04) {
+                // Bearing at closest approach distinguishes a shoulder pass from a follower.
+                const side = (dx - vx * time) * Math.cos(state.heading[id]) - (dz - vz * time) * Math.sin(state.heading[id]);
+                const turn = Math.min(1, (radius + 0.20 - Math.sqrt(miss2)) / 0.14) * Math.min(1, (0.55 - time) / 0.25);
+                if (Math.abs(side) > radius * 0.65 && turn > Math.abs(shoulderTarget)) shoulderTarget = Math.sign(side) * turn;
+              }
+            }
+            const body = radius + margin;
             const entry = Math.min(collisionTime(dx, dz, rvx, rvz, body, horizon),
-              collisionTime(dx, dz, state.vx[id] - state.vx[j], state.vz[id] - state.vz[j], body, horizon));
-            this.reciprocal.consider(j, distance, entry, horizon);
+              collisionTime(dx, dz, vx, vz, body, horizon));
+            this.reciprocal.consider(j, distance, entry, horizon, body);
             if (forward > 0 && entry < horizon) {
               const urgency = 1 - entry / horizon;
               if (urgency > gazeRisk) { gazeRisk = urgency; gazeTarget = j; }
@@ -293,6 +320,7 @@ export class Steering implements LocalAvoidance {
     }
     this.candidateChecks += examined;
     if (encounters) {
+      encounters.shoulderTarget[id] = shoulderTarget;
       encounters.contact(id, nearContact, contactClosing, contactSide);
       encounters.gazeTarget[id] = gazeTarget;
       if (gazeTarget >= 0) encounters.gazeLife[id] = agents.generation[gazeTarget];
@@ -368,7 +396,7 @@ export class Steering implements LocalAvoidance {
     limitSpeed(desiredX, desiredZ, limit, result);
     if (reciprocal) {
       this.reciprocal.solve(id, agents, result.x, result.z, context.speedLimit ?? limit, context.dt ?? FIXED_DT,
-        horizon, padding, context.stationary, encounters?.passSide[id] ?? 1, result, context.crossingBearing);
+        horizon, context.stationary, encounters?.passSide[id] ?? 1, result, context.crossingBearing);
       this.resolvedNextVelocity = true;
     }
   }

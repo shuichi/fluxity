@@ -57,7 +57,7 @@ describe('Shibuya entrances', () => {
       expect(portals.filter(p => p.kind === 'door')).toHaveLength(shops === 'five' ? 5 : 50);
       const edges = portals.filter(p => p.kind === 'street').map(p => p.edge);
       expect(new Set(edges)).toEqual(new Set(streets === 'north' ? ['north'] : ['north', 'south', 'east', 'west']));
-      const demand = new PortalTripDemand(portals, scenario.portalTripMix!, 42);
+      const demand = new PortalTripDemand(scenario, 42);
       const served = new Set<number>();
       for (let id = 0; id < 10000; id++) {
         const purpose = demand.purpose(id, 1);
@@ -73,6 +73,34 @@ describe('Shibuya entrances', () => {
       // The first street cannot be a through destination from itself. Outbound trips still reach it.
       expect(served.size).toBe(portals.length);
     }
+  });
+
+  it('favors both directions of the diagonal for initial and replacement trips on the connected sidewalks', () => {
+    const demand = new PortalTripDemand(shibuya, 42);
+    const neutral = new PortalTripDemand({ ...shibuya,
+      portalTripMix: { ...shibuya.portalTripMix!, preferredCrossing: undefined } }, 42);
+    const portals = shibuya.portals!;
+    const sidewalks = shibuya.urbanMap!.sidewalks.map(p => new PolygonRegion([p]));
+    const north = portals.findIndex(p => p.id === 'north-street-west');
+    const station = portals.findIndex(p => p.id === 'east-street-south');
+    for (const [start, finish] of [[north, station], [station, north]]) {
+      const { x, z } = portals[start].approach, end = portals[finish].approach;
+      const opposite = sidewalks.find(p => p.contains(end.x, end.z))!;
+      const across = portals.map(p => Number(opposite.contains(p.approach.x, p.approach.z)));
+      for (const generation of [0, 1]) {
+        const origin = generation === 0 ? -1 : start;
+        let before = 0, after = 0;
+        for (let id = 0; id < 1000; id++) {
+          before += across[neutral.target(id, generation, x, z, origin)];
+          after += across[demand.target(id, generation, x, z, origin)];
+        }
+        expect(after).toBeGreaterThan(before);
+        expect(after).toBeLessThan(1000);
+      }
+    }
+    // The northwest shop across the adjoining road belongs to a different sidewalk.
+    const { x, z } = portals.find(p => p.id === 'northwest-shop')!.approach;
+    for (let id = 0; id < 100; id++) expect(demand.target(id, 0, x, z)).toBe(neutral.target(id, 0, x, z));
   });
 
   it('continues all street lanes on actual rendered pavement up to their mapped endpoints', () => {

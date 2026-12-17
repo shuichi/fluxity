@@ -380,7 +380,7 @@ export class WebGPURenderer {
       person = this.followedPose;
     }
     this.camera.update(this.width / this.height, options.frameSeconds, person);
-    this.instances.update(from, current, n, t, this.camera, this.height, options.quality, followedId);
+    this.instances.update(from, current, n, t, this.camera, this.height, options.quality, options.debug, followedId);
     const carCount = options.vehicles ? this.vehicleInstances.update(options.vehicles.previous, options.vehicles.current, t) : 0;
     this.uniforms.set(this.camera.viewProjection, 0);
     this.uniforms.set(this.camera.position, 16); this.uniforms[19] = Number(this.photographicAppearance);

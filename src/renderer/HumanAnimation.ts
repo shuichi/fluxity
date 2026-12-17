@@ -1,3 +1,5 @@
+import { PASSING_STRIDE_REDUCTION } from '../types';
+
 // Rounded, standing dimensions in metres from the AIST 1991–92 young-adult
 // pooled medians (B1, B2, B19, D2). Shoulder breadth includes both deltoids.
 export const HUMAN_HEIGHT = 1.65;
@@ -16,7 +18,6 @@ export const HUMAN_JOINTS = {
 
 export const HUMAN_GAIT = {
   walkStride: 0.53, runExtraStride: 0.31,
+  passingStrideReduction: PASSING_STRIDE_REDUCTION,
   leanAngle: 0.21, bobHeight: 0.012, runTilt: 0.09,
 } as const;
-
-export const ANIMATION_CLIPS = { idle: 0, walk: 1, run: 2 } as const;

@@ -45,11 +45,15 @@ export function createShibuyaScenario(shopLayout: 'five' | 'expanded', streetLay
   const selected = [...portals];
   if (shopLayout === 'expanded') selected.push(...extraDoors);
   if (streetLayout === 'all') selected.push(...extraStreets);
+  const diagonalIndex = 4, diagonal = layout.crosswalks[diagonalIndex];
+  const spawnZones: Scenario['spawnZones'] = [...layout.spawnZones];
+  // Keep each crowd on its own bank, including the first green at both ends of the diagonal.
+  spawnZones[0] = { ...spawnZones[0], sidewalkAnchor: { x: -42, z: -40 } };
+  spawnZones[1] = { x: -3, z: -22, width: 19, depth: 20, sidewalkAnchor: diagonal.from };
+  spawnZones[3] = { x: 20, z: 23, width: 20, depth: 18, sidewalkAnchor: diagonal.to };
   return {
     ...legacyShibuya,
-    // The northwest rectangle spans two sidewalks on opposite sides of a road.
-    spawnZones: layout.spawnZones.map((zone, i) => i === 0
-      ? { ...zone, sidewalkAnchor: { x: -42, z: -40 } } : zone),
+    spawnZones,
     scramble: {
       ...legacyShibuya.scramble!,
       detourSurface: detours.polygons,
@@ -62,7 +66,8 @@ export function createShibuyaScenario(shopLayout: 'five' | 'expanded', streetLay
     spawnTargets: undefined,
     targetTransitions: undefined,
     initialDoorways: allDoors,
-    portalTripMix: { through: 0.50, shopping: 0.25 },
+    // The diagonal links the Hachiko forecourt and the north shopping frontage.
+    portalTripMix: { through: 0.50, shopping: 0.25, preferredCrossing: { markIndex: diagonalIndex, weight: 3 } },
     portalRecoveryByDefault: false,
     sidewalkRecoveryByDefault: true,
   };

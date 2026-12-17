@@ -11,6 +11,7 @@ export const INSTANCE_FLOATS = 16;
 export const INSTANCE_STRIDE = INSTANCE_FLOATS * Float32Array.BYTES_PER_ELEMENT;
 // Include the extended shoe at full running stride near the edge of the frustum.
 const CULL_RADIUS = Math.hypot(HUMAN_HEIGHT / 2, HUMAN_JOINTS.hip);
+const LOD_TINTS = [[0.88, 0.52, 0.23], [0.31, 0.58, 0.84], [0.48, 0.72, 0.37]] as const;
 
 /** Sample the same pose for the visible mesh and the camera riding with it. */
 export function samplePersonPose(pose: PersonPose, from: Float32Array, to: Float32Array, offset: number, alpha: number): number {
@@ -37,7 +38,8 @@ export function sampleEyePose(pose: PersonPose, from: Float32Array, to: Float32A
   const sample = (field: number) => from[offset + field] + (to[offset + field] - from[offset + field]) * t;
   const speed = sample(3), phase = sample(4);
   const moving = smoothstep(0.02, 0.55, speed), running = smoothstep(1.9, 3.2, speed);
-  const stride = (HUMAN_GAIT.walkStride + HUMAN_GAIT.runExtraStride * running) * moving;
+  const stride = (HUMAN_GAIT.walkStride + HUMAN_GAIT.runExtraStride * running) * moving
+    * (1 - HUMAN_GAIT.passingStrideReduction * Math.abs(sample(7)));
   const roll = sample(14) * HUMAN_GAIT.leanAngle;
   const rise = HUMAN_EYE_HEIGHT - HUMAN_JOINTS.hip;
   const drop = (HUMAN_JOINTS.hip - HUMAN_JOINTS.ankle) * (1 - Math.cos(Math.sin(phase) * stride));
@@ -74,7 +76,7 @@ export class InstanceBuffer {
   }
 
   update(from: Float32Array, current: Float32Array, count: number, alpha: number,
-    camera: Camera, viewportHeight: number, quality: Quality, followedId?: number): void {
+    camera: Camera, viewportHeight: number, quality: Quality, debug: boolean, followedId?: number): void {
     this.frustum.update(camera.viewProjection);
     this.counts[0] = 0; this.counts[1] = 0; this.counts[2] = 0;
     this.visible = 0;
@@ -106,13 +108,14 @@ export class InstanceBuffer {
       this.scratch[p + 5] = from[s + 3] + (current[s + 3] - from[s + 3]) * t;
       this.scratch[p + 6] = from[s + 4] + (current[s + 4] - from[s + 4]) * t;
       this.scratch[p + 7] = current[s + 5];
-      this.scratch[p + 8] = current[s + 8];
-      this.scratch[p + 9] = current[s + 9];
-      this.scratch[p + 10] = current[s + 10];
+      const tint = debug ? LOD_TINTS[lod] : undefined;
+      this.scratch[p + 8] = tint ? tint[0] : current[s + 8];
+      this.scratch[p + 9] = tint ? tint[1] : current[s + 9];
+      this.scratch[p + 10] = tint ? tint[2] : current[s + 10];
       // The procedural shader derives its gait from speed; tint.w carries the shoulder reaction.
       this.scratch[p + 11] = from[s + 14] + (current[s + 14] - from[s + 14]) * t;
       this.scratch[p + 12] = id;
-      this.scratch[p + 13] = lod;
+      this.scratch[p + 13] = from[s + 7] + (current[s + 7] - from[s + 7]) * t;
       this.scratch[p + 14] = opacity;
       this.scratch[p + 15] = this.pose.headYaw;
     }

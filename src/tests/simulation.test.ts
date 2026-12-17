@@ -44,6 +44,7 @@ describe('deterministic, finite SoA simulation', () => {
     const simulation = new Simulation({ ...DEFAULT_CONFIG, count: 32 }); simulation.step();
     simulation.attention.headYaw[4] = -0.48;
     simulation.encounters.lean[4] = 0.32;
+    simulation.encounters.shoulderTurn[4] = -0.71;
     const data = snapshot(simulation), a = simulation.agents;
     expect(() => simulation.writeSnapshot(new Float32Array(10))).toThrow(RangeError);
     for (let i = 0; i < a.count; i++) {
@@ -51,6 +52,7 @@ describe('deterministic, finite SoA simulation', () => {
       expect(data[offset]).toBe(a.current.x[i]); expect(data[offset + 1]).toBe(a.current.z[i]);
       expect(data[offset + 3]).toBeCloseTo(Math.hypot(a.current.vx[i], a.current.vz[i]), 5);
       expect(data[offset + 5]).toBe(a.appearance[i]);
+      expect(data[offset + 7]).toBe(simulation.encounters.shoulderTurn[i]);
       expect(data[offset + 13]).toBe(simulation.attention.headYaw[i]);
       expect(data[offset + 14]).toBe(simulation.encounters.lean[i]);
       expect(data[offset + 11]).toBe(0); expect(data[offset + 12]).toBe(1);
@@ -70,6 +72,14 @@ describe('deterministic, finite SoA simulation', () => {
       expect(Math.hypot(state.vx[i] - oldVX[i], state.vz[i] - oldVZ[i])).toBeLessThanOrEqual(3.8 * FIXED_DT + 1e-4);
     }
     expect(simulation.stats.meanSpeed).toBeGreaterThan(0);
+  });
+  it('advances the gait at a shorter stride for the same distance during a shoulder turn', () => {
+    const simulation = new Simulation({ ...APP_DEFAULT_CONFIG, count: 1 });
+    const { current, next } = simulation.agents;
+    simulation.encounters.shoulderTurn[0] = 1;
+    simulation['writeMotion'](0, FIXED_DT, current.x[0], current.z[0] + 0.045);
+    expect(next.phase[0] - current.phase[0]).toBeCloseTo(0.045 * 4.5 / 0.84, 5);
+    expect(next.vz[0]).toBeCloseTo(1.35);
   });
   it('turns through the shorter arc and respects angular-rate limits', () => {
     const simulation = new Simulation({ ...DEFAULT_CONFIG, count: 100 });

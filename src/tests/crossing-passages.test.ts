@@ -5,7 +5,8 @@ import { CrossingPassages } from '../simulation/CrossingPassages';
 import { DoorwayClearance } from '../simulation/DoorwayClearance';
 import { Navigation } from '../simulation/Navigation';
 import { SpatialGrid } from '../simulation/SpatialGrid';
-import type { CrossingCoordination } from '../types';
+import { Simulation } from '../simulation/Simulation';
+import { DEFAULT_CONFIG, type CrossingCoordination } from '../types';
 import { crossingScene } from '../../scripts/crossing-coordination-scene';
 
 const nav = new Navigation(shibuya);
@@ -17,7 +18,7 @@ const ux = (mark.to.x - mark.from.x) / length, uz = (mark.to.z - mark.from.z) / 
 // Freeze positions to isolate the short-term direction supplied to local avoidance.
 function encounter(mode: CrossingCoordination, leaderRoute: number, opposingRoute: number, order = [0, 1, 2, 3, 4, 5]) {
   const agents = new AgentData(6), grid = new SpatialGrid(shibuya.bounds, agents.count);
-  const guides = new CrossingPassages(nav, grid, agents);
+  const guides = new CrossingPassages(nav, grid, agents, 42);
   const routes = [4, leaderRoute, opposingRoute, opposingRoute, 4, 4];
   const along = [0, 2.7, 4.5, 5.4, -1.2, -1.2], across = [0, -1.15, 0, 0, -0.5, 0.5];
   for (let id = 0; id < agents.count; id++) {
@@ -55,7 +56,7 @@ it('keeps the route bearing in one-way flow without a passing decision ahead', (
 });
 
 it('measures lateral speed across the occupied marking or the active road detour', () => {
-  const a = new AgentData(1), grid = new SpatialGrid(shibuya.bounds, 3), passages = new CrossingPassages(nav, grid, a);
+  const a = new AgentData(1), grid = new SpatialGrid(shibuya.bounds, 3), passages = new CrossingPassages(nav, grid, a, 42);
   a.radius[0] = 0.25;
   a.current.x[0] = (mark.from.x + mark.to.x) / 2; a.current.z[0] = (mark.from.z + mark.to.z) / 2;
   grid.rebuild(a.current.x, a.current.z, 1); passages.beginStep(0, 'trail');
@@ -83,8 +84,9 @@ it.each(['follow', 'trail'] as const)('disables %s guidance during clearance or 
 // Two successive walkers traverse the north marking. The front walker makes a
 // small S-shaped pass and has already returned to the original track by step 100.
 function trailWalk({ otherRoute = 4, reverse = false, obstruct = false, stall = false, edge = 0, reset = false,
-  reverseOrder = false, alongShift = 0 } = {}) {
-  const a = new AgentData(3), grid = new SpatialGrid(shibuya.bounds, 3), passages = new CrossingPassages(nav, grid, a);
+  reverseOrder = false, alongShift = 0, seed = 42, generation = 0, followerOffset = 0 } = {}) {
+  const a = new AgentData(3), grid = new SpatialGrid(shibuya.bounds, 3), passages = new CrossingPassages(nav, grid, a, seed);
+  a.generation[0] = generation;
   const s = a.current;
   function place(id: number, along: number, side: number, speed: number) {
     s.x[id] = mark.from.x + (length / 2 + alongShift + along) * ux + (edge + side) * uz;
@@ -97,7 +99,7 @@ function trailWalk({ otherRoute = 4, reverse = false, obstruct = false, stall = 
     const t = stall ? Math.min(90, step) : step;
     const along = -2.7 + t * 0.04, bend = stall ? 0 : 0.65 * Math.max(0, 1 - Math.abs(along + 0.5));
     const gap = stall ? Math.max(0.60, 1.25 - Math.max(0, step - 88) * 0.06) : 2.7;
-    place(0, along - gap, 0, 1.2); place(1, along, bend, reverse ? -1.2 : stall && step > 90 ? 0 : 1.2);
+    place(0, along - gap, followerOffset, 1.2); place(1, along, bend, reverse ? -1.2 : stall && step > 90 ? 0 : 1.2);
     place(2, along + (step === 100 && obstruct ? 0 : 6), 0, 0);
     if (reset && step === 100) { a.generation[1]++; passages.reset(1); }
     grid.rebuild(s.x, s.z, a.count); passages.beginStep(step, 'trail');
@@ -116,6 +118,20 @@ it('steers along a bend already walked after the leader has returned to the stra
   expect(last.side).toBeGreaterThan(0.3);
   expect(trailWalk({ reverseOrder: true })).toEqual(actual);
   expect(trailWalk({ otherRoute: 3 }).at(-1)).toEqual(last);
+});
+
+it('varies willingness to turn onto a trail by seed and life, then keeps a leader through a bend', () => {
+  // At step 80 the nearest trail point is 45 cm to one side and the aim is another 60 cm ahead.
+  const offset = { followerOffset: -0.45 };
+  const willing = trailWalk(offset);
+  expect(willing[80].leader).toBe(1);
+  expect(trailWalk({ ...offset, reverseOrder: true })).toEqual(willing);
+  for (const walker of [{ generation: 1 }, { seed: 47 }]) {
+    expect(trailWalk({ ...offset, ...walker })[80].leader).toBe(-1);
+    const aligned = trailWalk(walker);
+    expect(aligned.slice(80).every(sample => sample.leader === 1)).toBe(true);
+    expect(aligned.at(-1)!.side).toBeGreaterThan(0.3);
+  }
 });
 
 it('can follow recorded footsteps where the route own landing is less than three metres ahead', () => {
@@ -156,9 +172,34 @@ it('forms a chain of at least three moving walkers in the two-way crossing', () 
   expect(longestRun).toBeGreaterThanOrEqual(15);
 });
 
+it.each(['individual', 'anticipate', 'follow', 'trail'] as const)(
+  'reserves both steps across the curb in %s, including the person still on the sidewalk', crossingCoordination => {
+    const sim = new Simulation({ ...DEFAULT_CONFIG, count: 2, crossingCoordination, signalMode: 'pedestrian', crowdPreset: 'none' }, {
+      resolvedNextVelocity: true,
+      compute(id, _agents, _grid, _direction, _settings, velocity) {
+        const speed = id === 0 ? -1.2 : 1.2;
+        velocity.x = speed * ux; velocity.z = speed * uz;
+      },
+    }, { ...shibuya, portals: undefined, vehicleLanes: undefined });
+    const a = sim.agents;
+    a.radius.fill(0.25); a.scale.fill(1);
+    // The walker on the road goes first. Ignoring the other step would leave a 2 cm overlap.
+    for (const id of [0, 1]) {
+      const along = 7.61 - id * 0.56;
+      a.current.x[id] = mark.from.x + along * ux;
+      a.current.z[id] = mark.from.z + along * uz;
+      expect(nav.urban!.occupiesCrossing(a.current.x[id], a.current.z[id], 0.265)).toBe(id === 0);
+    }
+    sim.step();
+    const { x, z } = a.current, separation = Math.hypot(x[1] - x[0], z[1] - z[0]);
+    expect(separation).toBeGreaterThanOrEqual(0.50);
+    expect(separation).toBeLessThan(0.501);
+  },
+);
+
 it('guards a follower and a diagonal entrant at the marking edge without adding speed', () => {
   const a = new AgentData(2), grid = new SpatialGrid(shibuya.bounds, 2);
-  const passages = new CrossingPassages(nav, grid, a), guard = new DoorwayClearance([], grid, a, nav);
+  const guard = new DoorwayClearance([], grid, a, nav);
   const point = (along: number, side: number) => ({
     x: mark.from.x + (length / 2 + along) * ux + side * uz,
     z: mark.from.z + (length / 2 + along) * uz - side * ux,
@@ -173,8 +214,8 @@ it('guards a follower and a diagonal entrant at the marking edge without adding 
     a.radius[id] = radius; a.scale[id] = 1;
   }
   grid.rebuild(a.current.x, a.current.z, 2);
-  expect(passages.touchesRoadMarking(start[1].x, start[1].z, radius)).toBe(false);
-  expect(passages.touchesRoadMarking(wanted[1].x, wanted[1].z, radius)).toBe(true);
+  expect(nav.urban!.occupiesCrossing(start[1].x, start[1].z, radius)).toBe(true);
+  expect(nav.urban!.occupiesCrossing(wanted[1].x, wanted[1].z, radius)).toBe(true);
   const plain = { x: 0, z: 0 };
   expect(guard.limit(1, wanted[1].x, wanted[1].z, 1 / 30, plain, false)).toBe(true);
   expect(plain).toEqual(wanted[1]);

@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG, FIXED_DT, MAX_AGENTS, SNAPSHOT_STRIDE } from '../types';
+import { DEFAULT_CONFIG, FIXED_DT, MAX_AGENTS, PASSING_STRIDE_REDUCTION, SNAPSHOT_STRIDE } from '../types';
 import type { Point2, Scenario, SignalState, SimulationConfig, SimulationSettings } from '../types';
 import { Random } from '../math/random';
 import { getScenario } from '../scenarios';
@@ -35,6 +35,7 @@ import { sidewalkSpawnPlaces } from './SidewalkSpawn';
 const TAU = Math.PI * 2;
 const VEHICLES_STOPPED = { eastWest: 'red', northSouth: 'red' } as const;
 const RADIUS_AT_UNIT_SCALE = 0.25;
+const CURB_NEIGHBOR_REACH = 2 * RADIUS_AT_UNIT_SCALE * MAX_PERSON_SCALE;
 const CURB_APPROACH_MARGIN = 0.3;
 const PALETTE = [
   [0.20, 0.35, 0.34], [0.79, 0.43, 0.30], [0.88, 0.76, 0.55], [0.33, 0.43, 0.55],
@@ -62,6 +63,7 @@ export class Simulation {
   private readonly enhancedCrossing: boolean;
   private readonly encounterContext = {
     reciprocal: false, followingTrail: false, roadAccess: false, speedLimit: 0, dt: FIXED_DT,
+    crossingDensity: undefined as number | undefined,
     stationary: undefined as Uint8Array | undefined, crossingBearing: undefined as Direction | undefined,
   };
   private readonly traffic: TrafficSignal | undefined;
@@ -135,7 +137,7 @@ export class Simulation {
       this.crosswalkFlow = new CrosswalkFlow(this.navigation, count, config.seed,
         this.enhancedCrossing && (config.densityGuidance ?? DEFAULT_CONFIG.densityGuidance), this.enhancedCrossing, this.vehicles, this.waypoints);
       if (this.enhancedCrossing && this.navigation.urban) {
-        this.crossingPassages = new CrossingPassages(this.navigation, this.grid, this.agents, this.vehicles);
+        this.crossingPassages = new CrossingPassages(this.navigation, this.grid, this.agents, config.seed, this.vehicles);
       }
       this.signalQueue = new SignalQueue(this.agents, this.grid, this.navigation);
       if (mappedShibuya && this.navigation.urban) {
@@ -151,7 +153,7 @@ export class Simulation {
     if (doors.length || this.crossingPassages) this.doorways = new DoorwayClearance(doors, this.grid, this.agents, this.navigation);
     if (this.scenario.portals) {
       if (this.scenario.portalTripMix && !this.scenario.targetTransitions) {
-        this.tripDemand = new PortalTripDemand(this.scenario.portals, this.scenario.portalTripMix, config.seed);
+        this.tripDemand = new PortalTripDemand(this.scenario, config.seed);
       }
       this.portals = new PortalFlow(this.scenario.portals, this.navigation, this.agents, this.random, this.doorways, this.tripDemand,
         this.vehicles && this.permitsPortalStep);
@@ -412,7 +414,8 @@ export class Simulation {
     }
     write.x[i] = x; write.z[i] = z; write.vx[i] = vx; write.vz[i] = vz; write.heading[i] = heading;
     // Unbounded phase avoids interpolation seams; stride length is measured in world meters.
-    write.phase[i] = read.phase[i] + speed * dt * 4.5;
+    const strideScale = 1 - PASSING_STRIDE_REDUCTION * Math.abs(this.encounters.shoulderTurn[i]);
+    write.phase[i] = read.phase[i] + speed * dt * 4.5 / strideScale;
     a.stalledTime[i] = !holdingAtSignal && !this.activities?.stationary[i] && speed < a.preferredSpeed[i] * 0.2 ? a.stalledTime[i] + dt : 0;
     return speed;
   }
@@ -450,8 +453,8 @@ export class Simulation {
     this.forecourt?.update(dt);
     this.encounterContext.dt = dt;
     const socialAvoidance = this.settings.avoidanceStrength > 0;
-    const guardedCrossing = socialAvoidance && pedestrian === 'green' && this.settings.crossingCoordination === 'trail'
-      ? this.crossingPassages : undefined;
+    const guardedRoad = socialAvoidance && pedestrian === 'green' && this.enhancedCrossing
+      ? this.navigation.urban : undefined;
     const courtesy = socialAvoidance ? this.courtesy : undefined;
     const headway = socialAvoidance ? this.headway : undefined;
     if (this.portals) this.portals.yieldForEmergence = socialAvoidance;
@@ -480,7 +483,8 @@ export class Simulation {
       const roadDetour = this.crosswalkFlow?.usesDetourSurface(i);
       // A forward merge measures progress from the point where it was selected.
       // Time spent stalled in the previous lane must not cancel the first step.
-      if (!crossingClosed && roadDetour && a.stalledTime[i] >= 2 && !wasReturning && !this.crosswalkFlow!.usingForwardMerge(i)) {
+      if (!crossingClosed && roadDetour && a.stalledTime[i] >= 2 && !wasReturning && !this.crosswalkFlow!.usingForwardMerge(i)
+        && !this.navigation.urban!.isSidewalk(read.x[i], read.z[i], radius)) {
         this.crosswalkFlow!.returnFromBlockedDetour(i, read.x[i], read.z[i]);
       }
       const greenReturn = !crossingClosed && !!this.navigation.urban && (wasReturning || this.crosswalkFlow?.needsRoadReturn(i)
@@ -623,6 +627,7 @@ export class Simulation {
       const reciprocal = this.enhancedCrossing && followingTrack && !crossingClosed && freeToAct && !takingPhoto;
       const roadAccess = clearance ? !!clearance.roadAccess[i] : !!followingTrack && this.crosswalkFlow!.usesDetourSurface(i);
       this.encounterContext.reciprocal = !!reciprocal;
+      this.encounterContext.crossingDensity = reciprocal ? this.crosswalkFlow!.densityAt(read.x[i], read.z[i]) : undefined;
       this.encounterContext.followingTrail = trailLimit !== undefined;
       this.encounterContext.roadAccess = roadAccess;
       const inSignalQueue = this.enhancedCrossing && sidewalkOnly && (waitingAtSignal || staging || followingTrack);
@@ -674,10 +679,13 @@ export class Simulation {
         // Let ordinary walkers beside an active retreat take their own collision-checked steps.
         const nearDispersal = stallRecovery?.dispersalNeighborhood[this.grid.cells[i]] && !a.portalStage[i]
           && (sidewalkOnly || this.navigation.urban!.isSidewalk(read.x[i], read.z[i], radius));
-        const onTrailCrossing = !!guardedCrossing && !clearRoad && (guardedCrossing.touchesRoadMarking(read.x[i], read.z[i], radius)
-          || guardedCrossing.touchesRoadMarking(x, z, radius));
+        // Include the sidewalk neighbor of a walker straddling the curb. Both
+        // must reserve their step even if only one body reaches the road.
+        const reach = radius + CURB_NEIGHBOR_REACH;
+        const guardedStep = !!guardedRoad && !clearRoad
+          && (guardedRoad.occupiesCrossing(read.x[i], read.z[i], reach) || guardedRoad.occupiesCrossing(x, z, reach));
         this.doorways.limit(i, x, z, dt, this.projected, stayOnSidewalk,
-          !!dispersing || !!nearDispersal || !!shiftingAtSignal, roadAccess, onTrailCrossing);
+          !!dispersing || !!nearDispersal || !!shiftingAtSignal, roadAccess, guardedStep);
         x = this.projected.x; z = this.projected.z;
       }
       const stepX = Math.fround(x), stepZ = Math.fround(z);
@@ -732,7 +740,7 @@ export class Simulation {
       const offset = i * SNAPSHOT_STRIDE, speed = Math.hypot(state.vx[i], state.vz[i]);
       target[offset] = state.x[i]; target[offset + 1] = state.z[i]; target[offset + 2] = state.heading[i];
       target[offset + 3] = speed; target[offset + 4] = state.phase[i]; target[offset + 5] = a.appearance[i];
-      target[offset + 6] = a.scale[i]; target[offset + 7] = speed < 0.06 ? 0 : speed > 2.2 ? 2 : 1;
+      target[offset + 6] = a.scale[i]; target[offset + 7] = this.encounters.shoulderTurn[i];
       target[offset + 8] = a.tint[i * 3]; target[offset + 9] = a.tint[i * 3 + 1]; target[offset + 10] = a.tint[i * 3 + 2];
       target[offset + 11] = a.generation[i]; target[offset + 12] = a.opacity[i];
       const photo = this.activities?.selfiePose[i] ?? 0;
