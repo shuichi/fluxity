@@ -15,15 +15,16 @@
     "benchmark:shibuya": "node --import tsx scripts/benchmark.ts --scenario=shibuya --signal=pedestrian --steps=60 --counts=1000,5000"
   },
   "dependencies": {
-    "gl-matrix": "^3.4.4"
+    "gl-matrix": "^3.4.4",
+    "onnxruntime-web": "1.31.1"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
     "@webgpu/types": "^0.1.64",
+    "tsx": "^4.20.0",
     "typescript": "~5.9.3",
     "vite": "^7.2.2",
-    "vitest": "^3.2.4",
-    "tsx": "^4.20.0"
+    "vitest": "^3.2.4"
   },
   "engines": {
     "node": ">=22.12.0"

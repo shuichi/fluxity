@@ -1,0 +1,10 @@
+Fluxity uses the unmodified YOLOX-Tiny COCO model published by Megvii-BaseDetection.
+Project https://github.com/Megvii-BaseDetection/YOLOX
+Model https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_tiny.onnx
+SHA-256 427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7
+Apache License 2.0, see YOLOX-LICENSE.txt.
+
+ONNX Runtime Web 1.31.1 (Microsoft Corporation)
+https://github.com/microsoft/onnxruntime
+MIT License, see ONNXRuntime-LICENSE.txt.
+Vite bundles the WebAssembly runtime with the local detection worker.

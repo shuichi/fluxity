@@ -8,7 +8,7 @@ import rainSource from '../shaders/rain.wgsl?raw';
 import { MAX_AGENTS, SNAPSHOT_STRIDE } from '../types';
 import type { OverlayData, PedestrianPortal, Quality, RenderStats, Scenario, SignalState } from '../types';
 import { NavigationOverlays, OVERLAY_VERTEX_LAYOUT } from './NavigationOverlays';
-import { Camera, type PersonPose, STREET_NEAR_PLANE } from './Camera';
+import { Camera, DEFAULT_FOV, type PersonPose, STREET_NEAR_PLANE } from './Camera';
 import { doorwayBlocksEye } from './Doorways';
 import { createHumanMesh, HUMAN_VERTEX_STRIDE } from './HumanMesh';
 import { HUMAN_GAIT, HUMAN_JOINTS } from './HumanAnimation';
@@ -376,7 +376,7 @@ export class WebGPURenderer {
     if (!this.doors.length) return true;
     sampleEyePose(this.followedPose, previous, current, id * SNAPSHOT_STRIDE, alpha);
     const aspect = this.width / Math.max(1, this.height);
-    const nearRadius = STREET_NEAR_PLANE * Math.hypot(1, Math.tan(this.camera.fov / 2) * aspect);
+    const nearRadius = STREET_NEAR_PLANE * Math.hypot(1, Math.tan(DEFAULT_FOV / 2) * aspect);
     return !this.doors.some(door => doorwayBlocksEye(door, this.followedPose, nearRadius));
   }
 

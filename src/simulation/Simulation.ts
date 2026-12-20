@@ -153,7 +153,7 @@ export class Simulation {
     if (doors.length || this.crossingPassages) this.doorways = new DoorwayClearance(doors, this.grid, this.agents, this.navigation);
     if (this.scenario.portals) {
       if (this.scenario.portalTripMix && !this.scenario.targetTransitions) {
-        this.tripDemand = new PortalTripDemand(this.scenario, config.seed);
+        this.tripDemand = new PortalTripDemand(this.scenario, config.seed, mappedShibuya ? config.crossingWeights : undefined);
       }
       this.portals = new PortalFlow(this.scenario.portals, this.navigation, this.agents, this.random, this.doorways, this.tripDemand,
         this.vehicles && this.permitsPortalStep);

@@ -19,7 +19,14 @@ export interface SignalState {
   crossing: number;
 }
 export type Quality = 'performance' | 'balanced' | 'ultra';
-export type CameraView = 'perspective' | 'overview' | 'street';
+export type CameraView = 'perspective' | 'overview' | 'street' | 'live';
+/** Shibuya layout order, from → to then to → from for each marking. */
+export interface CrossingCounts {
+  cycle: number;
+  startStep: number;
+  current: number[];
+  previous?: { startStep: number; counts: number[] };
+}
 export type CrowdPreset = 'none' | 'runner' | 'selfie' | 'group' | 'mixed';
 export type CrowdModel = 'baseline' | 'enhanced';
 export type CrossingCoordination = 'individual' | 'anticipate' | 'follow' | 'trail';
@@ -131,12 +138,15 @@ export interface SimulationConfig extends SimulationSettings {
   crowdPreset?: CrowdPreset;
   crowdModel?: CrowdModel;
   densityGuidance?: boolean;
+  /** Directional trip demand, in the same order as CrossingCounts. */
+  crossingWeights?: number[];
 }
 export const POPULATION_COUNTS = [1000, 2000, 3000, 4000, 5000] as const;
 export const MAX_AGENTS = Math.max(...POPULATION_COUNTS);
 export const DEFAULT_CONFIG: Required<SimulationConfig> = {
   count: 1000, seed: 42, scenario: 'shibuya',
   crowdPreset: 'mixed', crowdModel: 'enhanced', densityGuidance: true, crossingCoordination: 'trail',
+  crossingWeights: Array(10).fill(1),
   simulationSpeed: 1, walkingSpeed: 1.35, avoidanceStrength: 1, signalMode: 'auto', rain: false,
 };
 /** Open canopy radius in metres, shared by steering and rendering. */
@@ -166,6 +176,7 @@ export interface SnapshotMessage {
   meanSpeed: number;
   congestion: number;
   signal?: SignalState;
+  crossingCounts?: CrossingCounts;
   /** A featured participant in the same snapshot, when the preset has one. */
   subjectId?: number;
 }

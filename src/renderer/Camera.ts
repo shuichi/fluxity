@@ -24,6 +24,8 @@ export interface PersonPose {
 }
 
 export const STREET_NEAR_PLANE = 0.15;
+export const DEFAULT_FOV = 42 * Math.PI / 180;
+const LIVE_FOV = 22.365 * Math.PI / 180;
 const CLICK_SLOP = 4; // CSS pixels, independent of render resolution.
 const PERSON_TURN_RATE = Math.PI / 2; // Radians per second of screen time.
 const PERSON_TURN_TIME = 0.25; // Seconds for small corrections to ease into a turn.
@@ -35,7 +37,7 @@ export class Camera {
   readonly projection = mat4.create();
   readonly position = vec3.create();
   readonly target = vec3.fromValues(0, 0, 0);
-  readonly fov = 42 * Math.PI / 180;
+  fov = DEFAULT_FOV;
   /** Horizontal NDC of the pedestrian's line of sight, pinned to the nearer edge when off-screen. */
   gazeScreenX = 0;
   distance = 185;
@@ -44,6 +46,7 @@ export class Camera {
   private extent = 180;
   private scramble = false;
   private urban = false;
+  private live = false;
   private centerX = 0;
   private centerZ = 0;
   private drag: Drag | null = null;
@@ -72,6 +75,7 @@ export class Camera {
       if (event.buttons !== 1 || modified(event)) drag.canPick = false;
       if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) <= CLICK_SLOP) return;
       drag.moved = true;
+      if (this.live) return;
       const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
       drag.x = event.clientX; drag.y = event.clientY;
       if (drag.pan) {
@@ -101,6 +105,7 @@ export class Camera {
       event.preventDefault();
       if (this.personHeading !== undefined) return;
       if (this.drag) this.drag.canPick = false;
+      if (this.live) return;
       this.distance = clamp(this.distance * Math.exp(event.deltaY * 0.001), 5, this.extent * 3.8);
     }, { passive: false, signal });
     canvas.addEventListener('contextmenu', (event) => event.preventDefault(), { signal });
@@ -118,6 +123,7 @@ export class Camera {
   reset(): void { this.setView('perspective'); }
 
   frameParticipant(x: number, z: number, heading: number): void {
+    this.live = false;
     vec3.set(this.target, x, 1.05, z);
     this.yaw = heading + 1.1;
     this.elevation = 0.20;
@@ -125,8 +131,14 @@ export class Camera {
   }
 
   setView(view: CameraView): void {
+    this.drag = null;
+    this.live = view === 'live' && this.scramble && this.urban;
     this.target[0] = this.centerX; this.target[1] = 0; this.target[2] = this.centerZ;
-    if (view === 'overview') {
+    if (this.live) {
+      // Perspective fit to the FNN Shibuya feed. See camera.test.ts for the ground control points.
+      vec3.set(this.target, 9.02, 0, 5.94);
+      this.yaw = -0.74013; this.elevation = 0.40282; this.distance = 91.51;
+    } else if (view === 'overview') {
       this.yaw = 0; this.elevation = 1.53; this.distance = this.extent * 1.35;
     } else if (view === 'street') {
       this.yaw = 0.58; this.elevation = 0.085; this.distance = 22;
@@ -148,7 +160,10 @@ export class Camera {
   update(aspect: number, frameSeconds = 0, person?: PersonPose): void {
     // A larger near plane at aerial distances preserves depth precision for paving/roofs.
     const near = person || this.distance < 35 ? STREET_NEAR_PLANE : 0.75;
-    mat4.perspectiveZO(this.projection, this.fov, aspect, near, 1400);
+    const live = this.live && !person;
+    this.fov = live ? LIVE_FOV : DEFAULT_FOV;
+    // Keep the 16:9 frame exact even when the backing texture is rounded to whole pixels.
+    mat4.perspectiveZO(this.projection, this.fov, live ? 16 / 9 : aspect, near, 1400);
     if (person) {
       this.drag = null;
       if (this.personHeading === undefined) {

@@ -33,6 +33,7 @@ function offlineBuild(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [offlineBuild()],
+  worker: { format: 'es' },
   server: { port: 5173, strictPort: true },
   build: {
     target: 'es2022',

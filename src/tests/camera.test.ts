@@ -1,6 +1,6 @@
 import { vec3 } from 'gl-matrix';
 import { describe, expect, it, vi } from 'vitest';
-import { Camera } from '../renderer/Camera';
+import { Camera, DEFAULT_FOV } from '../renderer/Camera';
 
 function cameraFixture() {
   const canvas = Object.assign(new EventTarget(), { setPointerCapture: vi.fn() });
@@ -14,6 +14,81 @@ function cameraFixture() {
   };
   return { canvas, camera, pick, pointer };
 }
+
+describe('fixed Shibuya camera', () => {
+  const bounds = { minX: -125, minZ: -125, maxX: 125, maxZ: 125 };
+
+  it('projects the markings near their observed locations in the FNN frame', () => {
+    const { camera } = cameraFixture();
+    camera.setBounds(bounds, true, true);
+    camera.setView('live');
+    camera.update(16 / 9);
+    // Estimated (x,z) in metres and (u,v) in pixels from top left, 873×491.
+    // https://www.youtube.com/watch?v=dfVK7ld38Ys, 2026-12-19 around 22:20 JST.
+    const rms = (points: number[][]) => {
+      let squared = 0;
+      for (const [x, z, u, v] of points) {
+        const [px, py, depth] = vec3.transformMat4(vec3.create(), [x, 0, z], camera.viewProjection);
+        expect(depth).toBeGreaterThan(0);
+        expect(depth).toBeLessThan(1);
+        squared += ((px + 1) * 873 / 2 - u) ** 2 + ((1 - py) * 491 / 2 - v) ** 2;
+      }
+      return Math.sqrt(squared / points.length);
+    };
+    // Fit the upright camera to visible crossing corners (north, east, diagonal, south).
+    expect(rms([
+      [0.4, -14.44, 205, 189], [18.83, -11.71, 372, 162], [5.8, -23.75, 173, 156], [20.68, -21.55, 314, 125],
+      [20.29, -6.6, 446, 173], [18.77, 12.4, 579, 221], [27.48, -2.47, 557, 155], [26.24, 13.02, 647, 208],
+      [-10, -11.13, 101, 258], [10.2, 18.76, 554, 296], [0.81, -14.78, 184, 210], [19.17, 12.39, 581, 236],
+      [-19.33, 12.9, 134, 407], [11.51, 16.57, 597, 302], [8.46, 23.76, 634, 329],
+    ])).toBeLessThan(20);
+    // Independent check on the north chevron, excluded from the fit.
+    expect(rms([[12.59, -11.44, 331, 172], [11.12, -5.1, 378, 201], [15.07, -4.54, 416, 188]])).toBeLessThan(12);
+  });
+
+  it('locks the framing across drags, wheel events, resizing and a first-person round trip', () => {
+    const { camera, canvas, pick, pointer } = cameraFixture();
+    camera.setBounds(bounds, true, true);
+    camera.setView('live');
+    camera.update(16 / 9);
+    const fixed = Array.from(camera.viewProjection);
+    for (const shiftKey of [false, true]) {
+      pointer('pointerdown', 40, 30, { shiftKey });
+      pointer('pointermove', 90, 50, { shiftKey });
+      pointer('pointerup', 40, 30, { shiftKey });
+    }
+    canvas.dispatchEvent(Object.assign(new Event('wheel'), { deltaY: 300 }));
+    camera.update(873 / 491);
+    expect(Array.from(camera.viewProjection)).toEqual(fixed);
+    pointer('pointerdown');
+    pointer('pointerup');
+    expect(pick).toHaveBeenCalledExactlyOnceWith(40, 30);
+    camera.update(1.5, 0, { x: 2, z: 3, scale: 1, heading: 1, headYaw: 0 });
+    expect(camera.fov).toBe(DEFAULT_FOV);
+    camera.update(16 / 9);
+    expect(Array.from(camera.viewProjection)).toEqual(fixed);
+    camera.frameParticipant(0, 0, 0);
+    camera.update(1.5);
+    expect(camera.fov).toBe(DEFAULT_FOV);
+    const yaw = camera.yaw;
+    pointer('pointerdown');
+    pointer('pointermove', 90, 50);
+    expect(camera.yaw).not.toBe(yaw);
+  });
+
+  it('returns to the normal perspective when changing to a basic scenario', () => {
+    const { camera } = cameraFixture();
+    camera.setBounds(bounds, true, true);
+    camera.setView('live');
+    camera.setBounds(bounds);
+    camera.update(1);
+    const perspective = Array.from(camera.viewProjection);
+    expect(camera.fov).toBe(DEFAULT_FOV);
+    camera.setView('live');
+    camera.update(1);
+    expect(Array.from(camera.viewProjection)).toEqual(perspective);
+  });
+});
 
 describe('pedestrian viewpoint', () => {
   it('treats a primary tap with slight jitter as a selection and keeps the orbit steady', () => {

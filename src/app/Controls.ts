@@ -1,4 +1,7 @@
-import type { CameraView, CrossingCoordination, CrowdModel, CrowdPreset, OverlayOptions, Quality, ScenarioId, SignalMode, SignalState, SimulationConfig } from '../types';
+import type { mat4 } from 'gl-matrix';
+import type { CameraView, CrossingCoordination, CrossingCounts, CrowdModel, CrowdPreset, OverlayOptions, Quality, ScenarioId, SignalMode, SignalState, SimulationConfig } from '../types';
+import { CrossingPanel } from './CrossingPanel';
+import { crossingGuides } from './crossingGuides';
 import { DEFAULT_CONFIG, POPULATION_COUNTS } from '../types';
 import { SIGNAL_CYCLE_SECONDS } from '../simulation/TrafficSignal';
 import { pedestrianLamp } from '../renderer/TrafficLights';
@@ -41,6 +44,7 @@ const icons = {
   perspective: icon('<path d="m12 3 9 5-9 5-9-5 9-5ZM3 8v8l9 5 9-5V8M12 13v8"/>'),
   overview: icon('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>'),
   street: icon('<circle cx="12" cy="5" r="2"/><path d="m7 12 5-3 5 3M12 9v6m-4 6 4-6 4 6"/>'),
+  live: icon('<rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 7-4v12l-7-4z"/>'),
   sliders: icon('<path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
   arrow: icon('<path d="M5 12h14m-6-6 6 6-6 6"/>'),
   back: icon('<path d="M20 12H4m7-7-7 7 7 7"/>'),
@@ -66,6 +70,7 @@ export class Controls {
   private readonly root: HTMLElement;
   private readonly gazeMarker: HTMLElement;
   private readonly controlPanel: HTMLElement;
+  private readonly crossingPanel: CrossingPanel;
   private readonly abort = new AbortController();
   private config: SimulationConfig;
   private signalAnnouncement = '';
@@ -92,10 +97,17 @@ export class Controls {
         </div>
       </header>
       <main class="workspace" aria-label="Interactive crowd simulation">
-        <canvas id="scene" aria-label="Interactive three-dimensional crowd" aria-describedby="camera-hint orbit-hint" tabindex="0"></canvas>
+        <div id="scene-area">
+          <div class="scene-frame">
+            <canvas id="scene" aria-label="Interactive three-dimensional crowd" aria-describedby="camera-hint orbit-hint" tabindex="0"></canvas>
+            <svg id="crossing-guides" viewBox="0 0 960 540" aria-hidden="true"></svg>
+          </div>
+          <div id="reference-frame" hidden></div>
+        </div>
         <div class="scene-shade" aria-hidden="true"></div>
         <div id="gaze-marker" aria-hidden="true" hidden></div>
         <aside class="control-panel" id="control-panel" aria-label="Simulation controls">
+          <form id="crossing-panel" class="control-section" aria-label="Compare Shibuya crossing flows" hidden></form>
           <div class="panel-heading"><span class="eyebrow">SIMULATION</span><span class="panel-number">01—05</span></div>
           <section class="control-section scene-section">
             <label class="field-label" for="scenario">Environment</label>
@@ -170,6 +182,7 @@ export class Controls {
             <button class="icon-button active" data-camera="perspective" aria-label="Perspective view" aria-pressed="true" title="Perspective">${icons.perspective}</button>
             <button class="icon-button" data-camera="overview" aria-label="Overhead view" aria-pressed="false" title="Overhead">${icons.overview}</button>
             <button class="icon-button" data-camera="street" aria-label="Street level view" aria-pressed="false" title="Street level">${icons.street}</button>
+            <button class="icon-button" id="live-camera" data-camera="live" aria-label="Live cam · Compare Shibuya crossing flows" aria-pressed="false" title="Fixed camera · Compare crossing flows">${icons.live}<span>Live cam</span></button>
             <span class="toolbar-divider"></span>
             <button class="icon-button" data-camera="reset" aria-label="Reset camera" title="Reset camera">${icons.reset}</button>
           </div>
@@ -196,6 +209,8 @@ export class Controls {
     this.gazeMarker = this.get('gaze-marker');
     this.controlPanel = this.get('control-panel');
     this.statsElement = this.get('stats');
+    this.crossingPanel = new CrossingPanel(this.get('crossing-panel'), config, this.abort.signal,
+      crossingWeights => callbacks.onConfig({ crossingWeights }, true));
     this.setConfig(config);
     this.setSignal(undefined);
     const on = (element: EventTarget, type: string, listener: EventListener) => element.addEventListener(type, listener, { signal: this.abort.signal });
@@ -350,6 +365,8 @@ export class Controls {
     this.get('scene-description').textContent = details.description;
     this.get('scenario-note').textContent = details.note;
     this.get('map-credit').hidden = config.scenario !== 'shibuya';
+    this.get('live-camera').hidden = config.scenario !== 'shibuya';
+    this.crossingPanel.setConfig(config);
     this.get('appearance-controls').hidden = config.scenario !== 'shibuya';
     this.get('option-waypoints').hidden = config.scenario !== 'shibuya';
     this.get('option-influence').hidden = config.scenario !== 'shibuya';
@@ -430,6 +447,30 @@ export class Controls {
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
     });
+    this.setLiveView(view === 'live');
+  }
+
+  private setLiveView(live: boolean): void {
+    if (this.root.classList.contains('live-view') === live) return;
+    this.root.classList.toggle('live-view', live);
+    this.crossingPanel.setVisible(live);
+    this.controlPanel.scrollTop = 0;
+    if (live) {
+      this.controlPanel.classList.remove('is-collapsed');
+      this.controlPanel.inert = false;
+      this.get('panel-toggle').setAttribute('aria-expanded', 'true');
+      this.canvas.setAttribute('aria-describedby', 'flow-help');
+    } else {
+      this.canvas.setAttribute('aria-describedby', this.get('person-view-controls').hidden ? 'camera-hint orbit-hint' : 'camera-hint');
+    }
+  }
+
+  setCrossingGuides(matrix: mat4): void {
+    this.root.querySelector('#crossing-guides')!.innerHTML = crossingGuides(matrix);
+  }
+
+  setCrossingCounts(counts: CrossingCounts | undefined, step: number): void {
+    this.crossingPanel.setCounts(counts, step);
   }
 
   setPersonView(active: boolean): void {
@@ -442,6 +483,7 @@ export class Controls {
     this.get('orbit-hint').hidden = active;
     this.get('camera-hint').textContent = active ? 'Red ring shows gaze · Esc to return' : personPickHint;
     this.canvas.setAttribute('aria-describedby', active ? 'camera-hint' : 'camera-hint orbit-hint');
+    this.setLiveView(!active && this.get('live-camera').classList.contains('active'));
     if (returnFocusToScene) this.canvas.focus({ preventScroll: true });
   }
 
@@ -469,6 +511,7 @@ export class Controls {
   }
 
   showError(message: string): void {
+    this.crossingPanel.setVisible(false);
     this.setStatus(message, 'error');
     this.setBenchmarkRunning(false);
     this.get('benchmark-panel').hidden = true;

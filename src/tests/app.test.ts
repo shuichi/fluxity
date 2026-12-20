@@ -12,9 +12,10 @@ const harness = vi.hoisted(() => ({
     renderBenchmark: vi.fn(), setBenchmarkRunning: vi.fn(), setBenchmarkStatus: vi.fn(),
     showError: vi.fn(), destroy: vi.fn(),
     setSignal: vi.fn(), setPersonView: vi.fn(), setGazeMarker: vi.fn(), setCameraActive: vi.fn(), setSubjectAvailable: vi.fn(),
+    setCrossingCounts: vi.fn(), setCrossingGuides: vi.fn(),
   },
   renderer: {
-    setScenario: vi.fn(), destroy: vi.fn(), camera: { reset: vi.fn(), setView: vi.fn(), frameParticipant: vi.fn(), target: new Float32Array(3), gazeScreenX: -0.45 },
+    setScenario: vi.fn(), destroy: vi.fn(), camera: { reset: vi.fn(), setView: vi.fn(), update: vi.fn(), viewProjection: new Float32Array(16), frameParticipant: vi.fn(), target: new Float32Array(3), gazeScreenX: -0.45 },
     setPhotographicAppearance: vi.fn(),
     canPlacePersonCamera: vi.fn(() => true),
     pickPerson: vi.fn<(x: number, y: number) => Promise<PickedPerson | null>>(),
@@ -34,6 +35,8 @@ vi.mock('../app/Controls', () => ({
     readonly setConfig = harness.controls.setConfig;
     readonly setStatus = harness.controls.setStatus;
     readonly setSignal = harness.controls.setSignal;
+    readonly setCrossingCounts = harness.controls.setCrossingCounts;
+    readonly setCrossingGuides = harness.controls.setCrossingGuides;
     readonly setSubjectAvailable = harness.controls.setSubjectAvailable;
     readonly setCameraActive = harness.controls.setCameraActive;
     readonly setPersonView = harness.controls.setPersonView;
@@ -118,6 +121,26 @@ describe('application / worker integration', () => {
     frame();
   });
   afterEach(() => { app.destroy(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  it('keeps counts when entering the fixed view and ignores old snapshots after retuning demand', () => {
+    const worker = FakeWorker.instance, first = worker.latestInit();
+    const counts = { cycle: 1, startStep: 0, current: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] };
+    worker.emit({ ...worker.snapshot(57), crossingCounts: counts });
+    controls().onCamera('live');
+    expect(harness.renderer.camera.setView).toHaveBeenCalledWith('live');
+    expect(harness.controls.setCrossingGuides).toHaveBeenCalledWith(harness.renderer.camera.viewProjection);
+    expect(worker.latestInit()).toBe(first);
+    worker.emit(worker.snapshot(56));
+    expect(harness.controls.setCrossingCounts).toHaveBeenLastCalledWith(counts, 57);
+    const crossingWeights = [1, 1, 1, 1, 1, 1, 1, 1, 0.5, 2];
+    controls().onConfig({ crossingWeights }, true);
+    expect(worker.latestInit().config).toMatchObject({ seed: first.config.seed, crossingWeights });
+    expect(worker.latestInit().generation).toBeGreaterThan(first.generation);
+    worker.emit({ ...worker.snapshot(58, 2, first), crossingCounts: counts });
+    expect(harness.controls.setCrossingCounts).toHaveBeenLastCalledWith(undefined, 0);
+    controls().onReset();
+    expect(worker.latestInit().config.crossingWeights).toEqual(crossingWeights);
+  });
 
   it('replays crossing path and entry choices with the same seed', () => {
     const worker = FakeWorker.instance;

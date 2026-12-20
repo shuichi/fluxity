@@ -1,5 +1,6 @@
 import { FIXED_DT, SNAPSHOT_STRIDE, VEHICLE_SNAPSHOT_STRIDE } from '../types';
 import type { OverlayData, OverlayOptions, WorkerInput, WorkerOutput } from '../types';
+import { CrossingCounter } from './CrossingCounter';
 import { Simulation } from './Simulation';
 
 // Keep the simulation package itself independent of DOM/worker global types.
@@ -8,6 +9,7 @@ const scope = globalThis as unknown as {
   postMessage(message: WorkerOutput, transfer?: Transferable[]): void;
 };
 let simulation: Simulation | undefined;
+let crossingCounter: CrossingCounter | undefined;
 let generation = 0;
 let paused = false;
 let accumulator = 0;
@@ -59,7 +61,7 @@ function publish(includeStatic = false): void {
     type: 'snapshot', generation, buffer, count: simulation.agents.count, vehicleCapacity: simulation.vehicleCapacity,
     step: simulation.stepCount, simulationTime: simulation.time, stepMs: lastStepMs,
     meanSpeed: simulation.stats.meanSpeed, congestion: simulation.stats.congestion,
-    signal: simulation.signal, subjectId: simulation.activities?.subjectId,
+    signal: simulation.signal, crossingCounts: crossingCounter?.counts, subjectId: simulation.activities?.subjectId,
   }, [buffer]);
   publishOverlays(includeStatic);
 }
@@ -71,6 +73,8 @@ scope.onmessage = (event: MessageEvent<WorkerInput>): void => {
       case 'init':
         generation = message.generation;
         simulation = new Simulation(message.config);
+        crossingCounter = simulation.scenario.id === 'shibuya'
+          ? new CrossingCounter(simulation.agents, simulation.scenario.scramble!.crosswalks, simulation.signal!) : undefined;
         overlays = message.overlays;
         influenceRevision = 0;
         previousCrossingWaypoints = undefined;
@@ -88,7 +92,10 @@ scope.onmessage = (event: MessageEvent<WorkerInput>): void => {
       case 'settings':
         simulation?.updateSettings(message.settings);
         // Signal changes are visible immediately, even when no numerical step is running.
-        if (message.settings.signalMode !== undefined) publish();
+        if (simulation && message.settings.signalMode !== undefined) {
+          crossingCounter?.observe(simulation.stepCount);
+          publish();
+        }
         break;
       case 'pause':
         paused = message.paused; accumulator = 0; lastTime = performance.now();
@@ -114,7 +121,10 @@ setInterval(() => {
   let steps = 0, totalMs = 0;
   try {
     while (accumulator + 1e-9 >= FIXED_DT && steps < 3) {
-      const start = performance.now(); simulation.step(FIXED_DT); totalMs += performance.now() - start;
+      const start = performance.now();
+      simulation.step(FIXED_DT);
+      crossingCounter?.observe(simulation.stepCount);
+      totalMs += performance.now() - start;
       accumulator -= FIXED_DT; steps++;
     }
     if (steps > 0) { lastStepMs = totalMs / steps; publish(); }

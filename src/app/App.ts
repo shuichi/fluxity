@@ -109,6 +109,10 @@ export class App {
         this.leavePersonView();
         if (view === 'reset') this.renderer?.camera.reset();
         else this.renderer?.camera.setView(view);
+        if (view === 'live' && this.renderer) {
+          this.renderer.camera.update(16 / 9);
+          this.controls.setCrossingGuides(this.renderer.camera.viewProjection);
+        }
       },
       onFrameSubject: () => {
         if (this.trackedSubject) {
@@ -264,6 +268,7 @@ export class App {
     this.stats.simulationTime = 0;
     this.controls.setSubjectAvailable(false);
     this.controls.setSignal(undefined);
+    this.controls.setCrossingCounts(undefined, 0);
     this.controls.setStatus('Preparing the crowd', 'loading');
     this.send({ type: 'init', config: this.config, generation: this.generation, paused: this.paused || document.hidden,
       overlays: this.activeOverlays() });
@@ -287,11 +292,13 @@ export class App {
       const first = !this.timeline.current;
       const stepped = message.step - (this.timeline.current?.message.step ?? message.step);
       this.timeline.accept(message, performance.now());
+      if (this.timeline.current?.message !== message) return;
       this.stats.stepMs = message.stepMs;
       this.stats.meanSpeed = message.meanSpeed;
       this.stats.congestion = message.congestion;
       this.stats.simulationTime = message.simulationTime;
       this.controls.setSignal(message.signal, message.simulationTime);
+      this.controls.setCrossingCounts(message.crossingCounts, message.step);
       const tracked = this.trackedSubject;
       if (tracked) {
         const offset = tracked.id * SNAPSHOT_STRIDE, data = this.timeline.current!.data;
