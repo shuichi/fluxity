@@ -1,3 +1,5 @@
+import { PassageQuality } from './PassageQuality';
+
 /** Coordinates in the cropped 960 × 540 camera frame. Time is in video seconds. */
 export interface Detection {
   x: number; y: number; width: number; height: number; score: number;
@@ -16,7 +18,7 @@ export interface Gate {
 export interface Track { id: number; x: number; y: number }
 
 interface Person extends Track {
-  time: number; height: number; vx: number; vy: number; hits: number;
+  time: number; height: number; vx: number; vy: number; hits: number; firstFrame: number;
   startX: number; startCenterY: number; peakScore: number; path: number;
   side: Int8Array; pending: number; counted: number;
   recent: Foot[]; diagonal: number | 'duplicate';
@@ -107,6 +109,8 @@ function match(people: Person[], feet: Foot[], time: number): Int32Array {
 
 export class PedestrianTracker {
   readonly counts = new Array<number>(10).fill(0);
+  readonly quality = new PassageQuality();
+  private frame = 0;
   private readonly gates;
   private people: Person[] = [];
   private nextId = 1;
@@ -126,6 +130,8 @@ export class PedestrianTracker {
   reset(): void {
     this.people = [];
     this.counts.fill(0);
+    this.quality.reset();
+    this.frame = 0;
     this.nextId = 1;
     this.lastTime = -Infinity;
   }
@@ -133,6 +139,7 @@ export class PedestrianTracker {
   update(time: number, detections: Detection[]): (Track & { confirmed: boolean })[] {
     if (!Number.isFinite(time) || time <= this.lastTime) return [];
     this.lastTime = time;
+    this.frame++;
     // Keep a confirmed track over one missed frame even at 2 Hz. Never count a predicted position.
     this.people = this.people.filter(p => time - p.time <= (p.hits === 1 ? 0.6 : 1.05));
     const feet = detections.map(box => ({
@@ -144,7 +151,7 @@ export class PedestrianTracker {
       let p = this.people[owners[i] - 1];
       if (!p) {
         p = { id: this.nextId++, x: foot.x, y: foot.y, height: foot.height, time, vx: 0, vy: 0, hits: 1,
-          startX: foot.x, startCenterY: foot.y - foot.height / 2, peakScore: foot.score, path: 0,
+          firstFrame: this.frame, startX: foot.x, startCenterY: foot.y - foot.height / 2, peakScore: foot.score, path: 0,
           side: new Int8Array(5), pending: 0, counted: 0, recent: [], diagonal: 0 };
         this.people.push(p);
       } else {
@@ -203,7 +210,19 @@ export class PedestrianTracker {
           duplicate = this.people.some(q => q.diagonal === side && samePassage(p, q, side * dx, side * dy));
           p.diagonal = duplicate ? 'duplicate' : side;
         }
-        if (!duplicate) this.counts[index * 2 + (side > 0 ? 0 : 1)]++;
+        if (!duplicate) {
+          const direction = index * 2 + (side > 0 ? 0 : 1);
+          this.counts[direction]++;
+          // Use the current measurements only. Stale predictions and one-frame
+          // fragments must not inflate occupancy around the counting line.
+          let neighbours = 0;
+          for (const other of this.people) {
+            if (other === p || other.hits < 2 || other.peakScore < 0.02 || other.diagonal === 'duplicate') continue;
+            const q = other.recent.at(-1)!;
+            if (q.time === foot.time && Math.hypot(q.x - foot.x, q.y - foot.y) < (q.height + foot.height) / 2) neighbours++;
+          }
+          this.quality.record(direction, neighbours, p.hits / (this.frame - p.firstFrame + 1), p.peakScore);
+        }
         p.counted |= bit;
       }
       p.pending &= ~bit;

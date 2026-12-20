@@ -40,6 +40,43 @@ function encounter(speeds: [number, number], separation: number, stationary = ne
 }
 
 describe('finite-horizon pedestrian avoidance', () => {
+  it.each([-1, 1])('starts a shared pass on side %i before either personal reaction window', side => {
+    const { agents, e, tick } = encounter([1.35, -1.35], 5.8);
+    agents.current.z[1] = 0.15 * side;
+    e.horizon.set([1.4, 1.85]);
+    agents.generation.set([5, 8]);
+    // Time to contact is about 1.94 s. Braking on just one side
+    // would put both walkers on an intersecting path again.
+    let minimum = tick(0.8);
+    expect(Array.from(e.gazeTarget)).toEqual([1, 0]);
+    expect(Array.from(e.gazeLife)).toEqual([8, 5]);
+    expect(agents.current.vz[0] * side).toBeLessThan(-0.05);
+    expect(agents.current.vz[0]).toBeCloseTo(-agents.current.vz[1], 6);
+    expect(agents.current.vx[0]).toBeGreaterThan(1.3);
+    for (let frame = 1; frame <= 90; frame++) {
+      minimum = Math.min(minimum, tick(0.8));
+      if (agents.current.x[0] < agents.current.x[1]) {
+        expect(agents.current.vz[0] * side).toBeLessThanOrEqual(0.001);
+        expect(agents.current.vz[1] * side).toBeGreaterThanOrEqual(-0.001);
+      }
+    }
+    expect(minimum).toBeGreaterThan(0.5);
+    expect(agents.current.x[0]).toBeGreaterThan(agents.current.x[1]);
+    expect(Array.from(e.gazeTarget)).toEqual([-1, -1]);
+  });
+
+  it('keeps a clear oncoming path and a same-direction pair out of the shared correction', () => {
+    const passing = encounter([1.35, -1.35], 5.8), following = encounter([1.35, 0.75], 1.8);
+    passing.agents.current.z[1] = 0.8;
+    for (const { agents, tick, e } of [passing, following]) {
+      e.horizon.fill(1.4);
+      tick(0.8);
+      expect(e.gazeTarget[0]).toBe(-1);
+      expect(agents.current.vz[0]).toBeCloseTo(0);
+      expect(agents.current.vx[0]).toBeCloseTo(1.35);
+    }
+  });
+
   it('anticipates an umbrella conflict even when the two bodies could pass abreast', () => {
     const { agents, e, tick } = encounter([1.35, -1.35], 4);
     agents.current.z[1] = 0.8;

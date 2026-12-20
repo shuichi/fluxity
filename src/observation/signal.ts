@@ -1,24 +1,29 @@
 /** The crop supplied by the observer is always a 960 × 540 RGBA frame. */
-export interface Lamp { x: number; y: number; radius: number }
+export interface Lamp { x: number; y: number; radius: number; walk?: [number, number] }
 type LampColour = 'red' | 'green' | 'unknown';
 export type Light = LampColour | 'single green' | 'single red';
 const WIDTH = 960, HEIGHT = 540;
 
 // Each window covers both bulbs of one of the three visible FNN walk signals.
 export const FNN_LAMPS: Lamp[] = [
-  { x: 137, y: 181, radius: 10 },
-  { x: 543, y: 135, radius: 10 },
-  { x: 677, y: 296, radius: 10 },
+  { x: 137, y: 181, radius: 10, walk: [137, 177] },
+  { x: 543, y: 135, radius: 10, walk: [542, 134] },
+  { x: 677, y: 296, radius: 10, walk: [673, 291] },
 ];
 
 // Positive for red, negative for walk green (including cyan LEDs), zero for weak
 // colour, neutral highlights, amber or blue. Use contrast rather than brightness.
-function colour(pixels: Uint8ClampedArray, i: number): number {
+function colour(pixels: Uint8ClampedArray, i: number, walk?: [number, number]): number {
   const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
   if (!pixels[i + 3]) return 0;
   const red = r - Math.max(g, b);
   if (r >= 80 && red >= Math.max(24, 0.25 * r)) return red;
   if (g >= 80 && g - r >= Math.max(24, 0.25 * g) && b <= 1.35 * g) return r - g;
+  // Compression can desaturate the small walk LED. Only admit a weak
+  // cyan pair at the calibrated bulb itself. Cap the strength below
+  // 24 / 1.5 so even the weakest accepted red takes priority.
+  if (walk && g >= 70 && g - r >= Math.max(16, 0.13 * g) && b >= 0.7 * g && b <= 1.25 * g
+    && (i / 4 % WIDTH - walk[0]) ** 2 + (Math.floor(i / (4 * WIDTH)) - walk[1]) ** 2 <= 9) return -15;
   return 0;
 }
 
@@ -34,11 +39,11 @@ export function readLamp(rgba: Uint8ClampedArray, lamp: Lamp): LampColour {
     const right = Math.min(WIDTH - 1, x + half);
     for (let col = Math.max(0, Math.ceil(x - half)); col <= right; col++) {
       const i = 4 * (row * WIDTH + col);
-      const a = colour(rgba, i);
+      const a = colour(rgba, i, lamp.walk);
       if (!a) continue;
-      const horizontal = col + 1 <= right ? colour(rgba, i + 4) : 0;
+      const horizontal = col + 1 <= right ? colour(rgba, i + 4, lamp.walk) : 0;
       const vertical = row < HEIGHT - 1 && (col - x) ** 2 + (row + 1 - y) ** 2 <= radius ** 2
-        ? colour(rgba, i + 4 * WIDTH) : 0;
+        ? colour(rgba, i + 4 * WIDTH, lamp.walk) : 0;
       red = Math.max(red, Math.min(a, Math.max(horizontal, vertical)));
       green = Math.max(green, Math.min(-a, Math.max(-horizontal, -vertical)));
     }

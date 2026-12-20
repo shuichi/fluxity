@@ -1,6 +1,6 @@
 import { DEFAULT_CONFIG, FIXED_DT, type CrossingCounts, type SimulationConfig } from '../types';
 import { CROSSING_NAMES } from './crossingGuides';
-import { compareCounts } from '../observation/fit';
+import { compareCounts, fitWeight, MIN_FIT_CONFIDENCE } from '../observation/fit';
 import type { MeasuredCycle } from '../observation/Observation';
 import { LiveObservation } from './LiveObservation';
 import { SIGNAL_CYCLE_SECONDS } from '../simulation/TrafficSignal';
@@ -24,16 +24,24 @@ export function countingInterval(counts: CrossingCounts | undefined, step: numbe
   return { cycle: counts.cycle, start: counts.startStep, end: step, simulated: counts.current, complete: false };
 }
 
+export function observationConfidence(observed: (number | undefined)[], measurement?: MeasuredCycle,
+  edited: ReadonlySet<number> = new Set()) {
+  return observed.map((n, i) => n === undefined ? 0 : measurement && !edited.has(i) ? measurement.confidence[i] : 1);
+}
+
 export function crossingCSV(interval: NonNullable<ReturnType<typeof countingInterval>>, observed: (number | undefined)[],
-  config: SimulationConfig, measurement?: MeasuredCycle) {
+  config: SimulationConfig, measurement?: MeasuredCycle, edited: ReadonlySet<number> = new Set()) {
   const { cycle, start, end, complete, simulated } = interval;
   const { seed, count, crossingWeights = DEFAULT_CONFIG.crossingWeights } = config;
   const { differences } = compareCounts(simulated, observed);
+  const confidence = observationConfidence(observed, measurement, edited);
   const data = directions.map(({ crossing, from, to }, i) =>
     [seed, count, cycle, interval.fitted ? 'fit' : complete ? 'complete' : 'partial', start, end,
       crossing, from, to, simulated[i], observed[i], differences[i], crossingWeights[i],
-      measurement ? 'video' : 'manual', measurement?.start, measurement?.end].join(','));
-  data.unshift('seed,population,cycle,interval,start_step,end_step,crossing,from,to,simulated,observed,delta,applied_weight,source,video_start_s,video_end_s');
+      measurement && !edited.has(i) ? 'video' : 'manual', measurement?.start, measurement?.end,
+      measurement?.counts[i] === undefined ? undefined : measurement.raw[i], measurement?.counts[i],
+      confidence[i], fitWeight(observed[i], confidence[i])].join(','));
+  data.unshift('seed,population,cycle,interval,start_step,end_step,crossing,from,to,simulated,observed,delta,applied_weight,source,video_start_s,video_end_s,tracked,estimated,confidence,fit_weight');
   return data.join('\r\n');
 }
 
@@ -45,6 +53,7 @@ function setText(element: Element, value: string): void {
 export class CrossingPanel {
   private readonly live: LiveObservation;
   private measurement?: MeasuredCycle;
+  private readonly edited = new Set<number>();
   private prediction?: number[];
   private counts?: CrossingCounts;
   private step = 0;
@@ -68,6 +77,7 @@ export class CrossingPanel {
       </div>
       <div id="live-observation"></div>
       <p id="flow-help">Count once per line from green to green. Arrows mark the first direction. West is out of frame. Blank = unmeasured.</p>
+      <p>Observed includes estimated misses in crowds. Below each estimate are tracked passages and confidence. Fit skips scores below ${MIN_FIT_CONFIDENCE * 100}%. Editing a row gives it full weight.</p>
       <div class="flow-period">
         <select aria-label="Counting interval"><option>Current cycle</option><option disabled>Last full cycle</option><option disabled>Fit result</option></select>
         <strong id="flow-cycle"></strong>
@@ -79,7 +89,7 @@ export class CrossingPanel {
           return `<tr>
             <th scope="row">${i % 2 ? '' : `<b>${crossing}</b>`}<span>${from} → ${to}</span></th>
             <td class="flow-count"></td>
-            <td><input type="number" aria-label="Observed ${name}" placeholder="—" min="0" step="1" inputmode="numeric"></td>
+            <td><input type="number" aria-label="Observed ${name}" aria-describedby="quality-${i}" placeholder="—" min="0" step="1" inputmode="numeric"><small class="flow-quality" id="quality-${i}"></small></td>
             <td class="flow-delta"></td>
             <td><input type="number" aria-label="Weight ${name}" required min="0" max="5" step="0.1" inputmode="decimal"></td>
           </tr>`;
@@ -94,7 +104,8 @@ export class CrossingPanel {
       </div>`;
     this.rows = [...form.querySelectorAll('tbody tr')].map(row => {
       const [observed, weight] = row.querySelectorAll('input');
-      return { observed, weight, sim: row.querySelector('.flow-count')!, delta: row.querySelector('.flow-delta')! };
+      return { observed, weight, sim: row.querySelector('.flow-count')!, delta: row.querySelector('.flow-delta')!,
+        quality: row.querySelector<HTMLElement>('.flow-quality')! };
     });
     this.period = form.querySelector('select')!;
     this.cycle = form.querySelector('#flow-cycle')!;
@@ -104,8 +115,12 @@ export class CrossingPanel {
     const workspace = form.closest('.workspace')!;
     this.player = workspace.querySelector<HTMLElement>('#reference-frame')!;
     this.live = new LiveObservation(form.querySelector('#live-observation')!, this.player, this.videoButton, config, signal,
-      () => this.observed, cycle => {
+      () => {
+        const observed = this.observed;
+        return { observed, confidence: observationConfidence(observed, this.measurement, this.edited) };
+      }, cycle => {
         this.measurement = cycle;
+        this.edited.clear();
         this.rows.forEach(({ observed }, i) => { observed.value = String(cycle.counts[i] ?? ''); });
         this.prediction = undefined;
         this.period.selectedIndex = this.counts?.previous ? 1 : 0;
@@ -121,8 +136,9 @@ export class CrossingPanel {
       workspace.querySelector('#crossing-guides')!.toggleAttribute('hidden', !(event.target as HTMLInputElement).checked);
     }, { signal });
     form.addEventListener('input', event => {
-      if (this.rows.some(row => row.observed === event.target)) {
-        this.measurement = undefined;
+      const changed = this.rows.findIndex(row => row.observed === event.target);
+      if (changed !== -1) {
+        this.edited.add(changed);
         this.prediction = undefined;
         this.live.edited();
       }
@@ -133,6 +149,7 @@ export class CrossingPanel {
     form.querySelector('#flow-clear')!.addEventListener('click', () => {
       for (const row of this.rows) row.observed.value = '';
       this.measurement = undefined;
+      this.edited.clear();
       this.prediction = undefined;
       this.live.edited();
       this.render();
@@ -224,6 +241,13 @@ export class CrossingPanel {
       setText(row.sim, simulated ? String(simulated[i]) : '—');
       const delta = differences[i];
       setText(row.delta, delta === undefined ? '—' : `${delta > 0 ? '+' : ''}${delta}`);
+      const video = this.measurement;
+      const manual = this.edited.has(i);
+      const score = video?.confidence[i] ?? 0;
+      const eligible = video && !manual && video.counts[i] !== undefined;
+      setText(row.quality, eligible ? `${video.raw[i]} · ${Math.round(score * 100)}%`
+        : manual && row.observed.value ? 'Manual' : '');
+      row.quality.classList.toggle('held', !!eligible && score < MIN_FIT_CONFIDENCE);
     });
     setText(this.error, mean === undefined ? 'No matched counts' : `Mean |Δ|  ${mean.toFixed(1)} · ${samples}/10 directions`);
     this.download.disabled = !simulated;
@@ -234,7 +258,7 @@ export class CrossingPanel {
     if (!interval) return;
     const link = document.createElement('a');
     link.download = `shibuya-${this.config.seed}-cycle-${interval.cycle}.csv`;
-    link.href = URL.createObjectURL(new Blob(['\uFEFF', crossingCSV(interval, this.observed, this.config, this.measurement)], { type: 'text/csv;charset=utf-8' }));
+    link.href = URL.createObjectURL(new Blob(['\uFEFF', crossingCSV(interval, this.observed, this.config, this.measurement, this.edited)], { type: 'text/csv;charset=utf-8' }));
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }

@@ -115,6 +115,62 @@ it('fills several open departure lanes on red without settling on the arrival cu
   expect(lanes.size).toBeGreaterThanOrEqual(3);
 });
 
+it('moves a small group off the arrival curb, closes open gaps and settles again on red', () => {
+  const sim = new Simulation({ ...DEFAULT_CONFIG, count: 6, signalMode: 'allRed', crowdPreset: 'none' });
+  const a = sim.agents, queue = sim['signalQueue']!, flow = sim['crosswalkFlow']!;
+  const target = sim.scenario.portals!.findIndex(portal => portal.id === 'southwest-shop');
+  const route = flow.plannedRoute(0, 15, 22, target);
+  for (let i = 0; i < a.count; i++) {
+    sim['assignTarget'](i, target);
+    a.current.x[i] = 12.3 + (i % 3) * 0.8;
+    a.current.z[i] = 17.4 + Math.floor(i / 3) * 0.8;
+    a.current.vx[i] = a.current.vz[i] = 0;
+    queue.route[i] = route;
+  }
+  const rows = () => {
+    let arrival = 0, departure = 0;
+    for (let i = 0; i < a.count; i++) {
+      const x = a.current.x[i], z = a.current.z[i];
+      const landing = flow.waitingLanding(route, x, z, flow.nearestLanding(route, x, z));
+      if (!landing) arrival++;
+      else if (Math.hypot(x - landing.x, z - landing.z) < 1.6) departure++;
+    }
+    return { arrival, departure };
+  };
+  expect(rows().arrival).toBeGreaterThan(0);
+  expect(rows().departure).toBe(0);
+  for (let step = 0; step < 540; step++) {
+    sim.step();
+    expect(sim.signal!.crossing).toBe(0);
+    expect(sim.signal!.waiting).toBe(a.count);
+  }
+  expect(rows().arrival).toBe(0);
+  expect(rows().departure).toBeGreaterThanOrEqual(2);
+  const x = a.current.x.slice(), z = a.current.z.slice();
+  for (let step = 0; step < 120; step++) sim.step();
+  for (let i = 0; i < a.count; i++) {
+    expect(Math.hypot(a.current.x[i] - x[i], a.current.z[i] - z[i])).toBeLessThan(0.02);
+    expect(queue.route[i]).toBe(route);
+  }
+});
+
+it.each([
+  { crowdModel: 'enhanced', rain: false, moves: true },
+  { crowdModel: 'enhanced', rain: true, moves: false },
+  { crowdModel: 'baseline', rain: false, moves: false },
+] as const)('checks the way through a pair of waiters ($crowdModel, rain=$rain)', ({ crowdModel, rain, moves }) => {
+  const sim = new Simulation({ ...DEFAULT_CONFIG, count: 3, signalMode: 'allRed', crowdPreset: 'none', crowdModel, rain });
+  const a = sim.agents;
+  // The free space beyond this pair fits an umbrella, but the way through does not.
+  a.current.x.set([13.4, 12.4, 12.4]);
+  a.current.z.set([21.4, 20.7, 22.1]);
+  a.opacity.fill(1);
+  sim.grid.rebuild(a.current.x, a.current.z, a.count);
+  const out = { x: 0, z: 0 };
+  expect(sim['waitingSpace']!.guide(0, -2, 0, out, rain)).toBe(moves);
+  if (moves) expect(out.x).toBeLessThan(0);
+});
+
 it('separates touching waiters even when neighboring grid cells are crowded', () => {
   const sim = new Simulation({ ...DEFAULT_CONFIG, count: 102, signalMode: 'allRed', crowdPreset: 'none' });
   const a = sim.agents, grid = sim.grid, queue = sim['signalQueue']!, flow = sim['crosswalkFlow']!;

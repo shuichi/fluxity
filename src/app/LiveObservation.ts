@@ -1,5 +1,5 @@
 import type { SimulationConfig } from '../types';
-import type { FitInput, FitOutput } from '../observation/fit';
+import { fitWeight, type FitInput, type FitOutput } from '../observation/fit';
 import type { MeasuredCycle, ObservationFrame } from '../observation/Observation';
 import { CameraSource } from './CameraSource';
 
@@ -19,7 +19,7 @@ export class LiveObservation {
 
   constructor(root: HTMLElement, private readonly player: HTMLElement, private readonly videoButton: HTMLButtonElement,
     private config: SimulationConfig, signal: AbortSignal,
-    private readonly getObserved: () => (number | undefined)[],
+    private readonly getObserved: () => Pick<FitInput, 'observed' | 'confidence'>,
     private readonly setObserved: (cycle: MeasuredCycle) => void,
     private readonly fitted: (predicted: number[], improvedWeights?: number[]) => void) {
     root.innerHTML = `
@@ -107,8 +107,8 @@ export class LiveObservation {
   }
 
   private accept(cycle: MeasuredCycle): void {
-    const matched = cycle.counts.filter(n => n !== undefined).length;
-    this.measurement.textContent = `Video · ${(cycle.end - cycle.start).toFixed(1)} s · ${matched}/10 directions. Weak tracks omitted.`;
+    const matched = cycle.counts.filter((n, i) => fitWeight(n, cycle.confidence[i])).length;
+    this.measurement.textContent = `Video · ${(cycle.end - cycle.start).toFixed(1)} s · ${matched}/10 directions eligible for fit.`;
     this.setObserved(cycle);
     if (this.automatic.checked && !this.automatic.disabled) this.startFit();
   }
@@ -120,9 +120,13 @@ export class LiveObservation {
   }
 
   private startFit(): void {
-    const observed = this.getObserved();
+    const { observed, confidence } = this.getObserved();
     if (observed.every(n => n === undefined)) {
       this.progress.textContent = 'Wait for a full cycle or enter observed counts.';
+      return;
+    }
+    if (!observed.some((n, i) => fitWeight(n, confidence[i]))) {
+      this.progress.textContent = 'Fit skipped · low confidence. Verify and enter counts manually.';
       return;
     }
     const worker = this.job = new Worker(new URL('../observation/FitWorker.ts', import.meta.url), { type: 'module' });
@@ -137,7 +141,7 @@ export class LiveObservation {
       if (worker !== this.job) return;
       if (data.type === 'progress') {
         this.progress.textContent = `Trial ${data.trial}/${data.trials} · ${Math.floor(100 * data.step / data.totalSteps)}%`
-          + (data.bestError === undefined ? '' : ` · best mean |Δ| ${data.bestError.toFixed(2)}`);
+          + (data.bestError === undefined ? '' : ` · best weighted mean |Δ| ${data.bestError.toFixed(2)}`);
         return;
       }
       const next = this.queued;
@@ -145,11 +149,11 @@ export class LiveObservation {
       if (data.type === 'error') { this.progress.textContent = data.message; return; }
       const improved = data.bestError < data.baselineError;
       this.fitted(data.predicted, improved ? data.weights : undefined);
-      this.progress.textContent = `First cycle · mean |Δ| ${data.baselineError.toFixed(2)} → ${data.bestError.toFixed(2)} · `
+      this.progress.textContent = `First cycle · weighted mean |Δ| ${data.baselineError.toFixed(2)} → ${data.bestError.toFixed(2)} · `
         + (improved ? 'applied' : 'kept weights');
       if (next) this.accept(next);
     };
-    worker.postMessage({ observed, config: this.config } satisfies FitInput);
+    worker.postMessage({ observed, confidence, config: this.config } satisfies FitInput);
   }
 
   cancelFit(): void {

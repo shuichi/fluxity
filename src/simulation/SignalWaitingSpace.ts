@@ -1,12 +1,14 @@
-import type { Point2 } from '../types';
+import { UMBRELLA_RADIUS, type Point2 } from '../types';
 import type { AgentData } from './AgentData';
-import type { CrosswalkFlow } from './CrosswalkFlow';
+import { FRONT_ROW_DEPTH, type CrosswalkFlow } from './CrosswalkFlow';
 import type { Direction, Navigation } from './Navigation';
 import type { SpatialGrid } from './SpatialGrid';
 
 const RADIUS = 1.6;
 const REVIEW_STEPS = 60;
 const MAX_SHIFT = 7;
+const GAP_STEPS = [1.2, 2];
+const DISPERSAL_STEPS = [2, 4, 6];
 const directions = Array.from({ length: 24 }, (_, i) => ({
   x: Math.cos(i * Math.PI / 12), z: Math.sin(i * Math.PI / 12),
 }));
@@ -59,7 +61,7 @@ export class SignalWaitingSpace {
   }
 
   /** Pass the signed waiting route while eligible, zero when the wait ends. */
-  guide(id: number, route: number, step: number, out: Direction): boolean {
+  guide(id: number, route: number, step: number, out: Direction, rain: boolean): boolean {
     let wait = this.waits[id];
     if (wait && wait.route !== route) { this.reset(id); wait = undefined; }
     if (!route) return false;
@@ -72,7 +74,7 @@ export class SignalWaitingSpace {
     }
     if (!wait.target && step >= wait.review) {
       wait.review = step + REVIEW_STEPS;
-      const target = this.choose(id, wait, x, z, radius);
+      const target = this.choose(id, wait, x, z, radius, this.stageAtCurb && rain ? 2 * UMBRELLA_RADIUS : 0);
       if (target) {
         this.shiftedRoute[id] = route;
         wait.target = target;
@@ -86,7 +88,7 @@ export class SignalWaitingSpace {
     // If the gap fills or this walker cannot make progress, give up the reservation and pause.
     if (length < 0.35 || !this.nav.urban!.sidewalks.lineInside(x, z, wait.target.x, wait.target.z, radius)
       || (reviewing && (length > wait.distance - 0.2
-        || this.neighbors(id, wait.target.x, wait.target.z, false) > this.neighbors(id, x, z, false) + 1))) {
+        || this.neighbors(id, wait.target.x, wait.target.z) > this.neighbors(id, x, z) + 1))) {
       this.release(wait);
       wait.review = step + REVIEW_STEPS;
       return false;
@@ -97,18 +99,30 @@ export class SignalWaitingSpace {
     return true;
   }
 
-  private choose(id: number, wait: Wait, x: number, z: number, radius: number): Point2 | undefined {
-    const here = this.neighbors(id, x, z, false);
-    if (here < 9) return;
+  private choose(id: number, wait: Wait, x: number, z: number, radius: number, umbrella: number): Point2 | undefined {
+    const here = this.neighbors(id, x, z);
+    const closingGap = here < 9;
+    let maxDepartureDistance = Infinity;
+    if (closingGap) {
+      // Keep stable front rows and distant overflow places. Near the curb allow
+      // one stride of lateral give to clear the arriving side of the same zebra.
+      if (!this.stageAtCurb || here < 2) return;
+      const curb = this.crossings.nearestLanding(wait.route, x, z);
+      const landing = this.crossings.waitingLanding(wait.route, x, z, curb);
+      const departure = landing ?? this.crossings.nearestLanding(wait.route, x, z, true);
+      const distanceHere = Math.hypot(x - departure.x, z - departure.z);
+      if (landing && (distanceHere < FRONT_ROW_DEPTH || distanceHere > 4)) return;
+      maxDepartureDistance = distanceHere + (landing ? -0.6 : 0.6);
+    }
     const sidewalk = this.nav.urban!.sidewalks;
-    const crowdLimit = here - Math.max(3, here * 0.25);
+    const crowdLimit = closingGap ? here + 2 : here - Math.max(3, here * 0.25);
     let best = this.stageAtCurb ? Infinity : crowdLimit, choice: Point2 | undefined;
-    for (const distance of [2, 4, 6]) for (let k = 0; k < directions.length; k += 2) {
+    for (const distance of closingGap ? GAP_STEPS : DISPERSAL_STEPS) for (let k = 0; k < directions.length; k += 2) {
       const dir = directions[(id * 7 + k) % directions.length];
       const px = x + distance * dir.x, pz = z + distance * dir.z;
       if (Math.hypot(px - wait.origin.x, pz - wait.origin.z) > MAX_SHIFT) continue;
       const cell = this.grid.cellAt(px, pz);
-      const load = this.neighbors(id, px, pz, true) + 2 * this.reservations[cell] + 0.35 * distance;
+      const load = this.neighbors(id, px, pz, umbrella, closingGap) + 2 * this.reservations[cell] + 0.35 * distance;
       if (load >= crowdLimit || load >= best) continue;
       const curb = this.crossings.nearestLanding(wait.route, px, pz);
       const extra = Math.max(0, Math.hypot(curb.x - px, curb.z - pz) - wait.curbDistance);
@@ -117,7 +131,9 @@ export class SignalWaitingSpace {
       if (!entrance) continue;
       // With several uncrowded places available, fill the width of the departure
       // curb before walking further back into the sidewalk.
-      const score = load + (this.stageAtCurb ? 1.6 * Math.hypot(px - entrance.x, pz - entrance.z) : 0.5 * extra);
+      const gap = Math.hypot(px - entrance.x, pz - entrance.z);
+      if (gap > maxDepartureDistance) continue;
+      const score = load + (this.stageAtCurb ? 1.6 * gap : 0.5 * extra);
       if (score >= best || !sidewalk.lineInside(x, z, px, pz, radius)
         || !sidewalk.lineInside(px, pz, entrance.x, entrance.z, radius)) continue;
       choice = { x: px, z: pz }; best = score;
@@ -125,10 +141,12 @@ export class SignalWaitingSpace {
     return choice;
   }
 
-  /** People inside a local disk. An occupied destination has no available standing space. */
-  private neighbors(id: number, x: number, z: number, requireVacancy: boolean): number {
+  /** Omit umbrella width to count people only. Pass zero for a dry vacancy check. */
+  private neighbors(id: number, x: number, z: number, umbrella?: number, sweep = false): number {
     const a = this.agents, s = a.current, g = this.grid;
-    const first = g.cellAt(x - RADIUS, z - RADIUS), last = g.cellAt(x + RADIUS, z + RADIUS);
+    const dx = sweep ? s.x[id] - x : 0, dz = sweep ? s.z[id] - z : 0;
+    const first = g.cellAt(x + Math.min(0, dx) - RADIUS, z + Math.min(0, dz) - RADIUS);
+    const last = g.cellAt(x + Math.max(0, dx) + RADIUS, z + Math.max(0, dz) + RADIUS);
     let count = 0;
     for (let row = Math.floor(first / g.columns); row <= Math.floor(last / g.columns); row++) {
       for (let col = first % g.columns; col <= last % g.columns; col++) {
@@ -136,9 +154,18 @@ export class SignalWaitingSpace {
         for (let k = g.offsets[cell]; k < g.offsets[cell + 1]; k++) {
           const j = g.indices[k];
           if (j === id || a.opacity[j] < 0.05) continue;
-          const d2 = (s.x[j] - x) ** 2 + (s.z[j] - z) ** 2;
-          if (requireVacancy && d2 < (a.radius[id] + a.radius[j] + 0.05) ** 2) return Infinity;
-          if (d2 <= RADIUS * RADIUS) count++;
+          const rx = s.x[j] - x, rz = s.z[j] - z;
+          const r2 = rx * rx + rz * rz;
+          if (umbrella !== undefined) {
+            const width = Math.max(a.radius[id] + a.radius[j], umbrella) + 0.05;
+            if (r2 < width * width) return Infinity;
+            // Short steps may close a gap, but must not cut through a row.
+            if (sweep) {
+              const t = (rx * dx + rz * dz) / (dx * dx + dz * dz);
+              if (t > 0 && t < 1 && (rx - t * dx) ** 2 + (rz - t * dz) ** 2 < width * width) return Infinity;
+            }
+          }
+          if (r2 <= RADIUS * RADIUS) count++;
         }
       }
     }

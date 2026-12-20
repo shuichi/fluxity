@@ -6,6 +6,10 @@ const MAX_PLANES = 12;
 const EPS = 1e-8;
 // A walker can normally move one body radius across their path per second.
 const LATERAL_STEP_SECONDS = 1;
+// Opposed walkers share a planning interval. Individual attention spans
+// otherwise put the same encounter on a braking cap for one and a tangent
+// for the other, just as they start to choose a side.
+const ONCOMING_SECONDS = 2.25;
 export const PEDESTRIAN_ACCELERATION = 3.8;
 
 /** First entry of a relative velocity into the finite-horizon velocity obstacle of two discs. */
@@ -42,6 +46,8 @@ function reachableVelocity(tx: number, tz: number, vx: number, vz: number, speed
 /** Scratch space reused for one pedestrian at a time in the worker. */
 export class ReciprocalAvoidance {
   private count = 0;
+  /** Closest oncoming walker requiring a correction, for an early glance. */
+  oncomingTarget = -1;
   private readonly ids = new Int32Array(MAX_PLANES);
   private readonly radii = new Float64Array(MAX_PLANES);
   private readonly ranks = new Float64Array(MAX_PLANES);
@@ -69,13 +75,16 @@ export class ReciprocalAvoidance {
   private makePlanes(id: number, agents: AgentData, horizon: number, dt: number,
     stationary: Uint8Array | undefined, passSide: number): void {
     const state = agents.current, vx = state.vx[id], vz = state.vz[id];
+    this.oncomingTarget = -1;
+    let nearest2 = Infinity;
     for (let i = 0; i < this.count; i++) {
       const j = this.ids[i], fixed = !!stationary?.[j];
       const px = state.x[j] - state.x[id], pz = state.z[j] - state.z[id];
       const rx = vx - state.vx[j], rz = vz - state.vz[j];
       const distance2 = px * px + pz * pz, radius = this.radii[i];
       const overlapping = distance2 <= radius * radius;
-      const invTime = 1 / (overlapping ? dt : horizon);
+      const oncoming = !fixed && vx * state.vx[j] + vz * state.vz[j] < -0.5 && px * rx + pz * rz > 0;
+      const invTime = 1 / (overlapping ? dt : oncoming ? ONCOMING_SECONDS : horizon);
       const wx = rx - px * invTime, wz = rz - pz * invTime;
       const w2 = wx * wx + wz * wz, dot = wx * px + wz * pz;
       let nx: number, nz: number, correction: number;
@@ -97,6 +106,10 @@ export class ReciprocalAvoidance {
       }
       this.nx[i] = nx; this.nz[i] = nz;
       this.offsets[i] = nx * vx + nz * vz + (fixed ? 1 : 0.5) * correction;
+      if (oncoming && correction > EPS && distance2 < nearest2) {
+        this.oncomingTarget = j;
+        nearest2 = distance2;
+      }
     }
   }
 

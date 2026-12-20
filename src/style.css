@@ -2606,6 +2606,8 @@ input[type=range]::-moz-range-thumb {
 #crossing-panel td input:invalid { border-color:#ca543d; }
 .flow-delta { color:#755121; min-width:4ch; }
 .flow-count { font-weight:600; min-width:4ch; }
+.flow-quality:not(:empty) { display:block; margin:3px auto 1px; font:500 10px/1.2 var(--mono); color:#365b37; }
+.flow-quality.held:not(:empty) { color:#974319; }
 .flow-result { padding-top:9px; border-top:1px solid var(--line); }
 .flow-actions { flex-wrap:wrap; }
 .flow-actions .primary-button { flex:1; white-space:nowrap; min-height:32px; padding:8px; }

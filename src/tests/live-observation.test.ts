@@ -43,17 +43,19 @@ function setup() {
     return element;
   } } as unknown as HTMLElement;
   let observed: MeasuredCycle['counts'] = [];
-  const accept = vi.fn((cycle: MeasuredCycle) => { observed = cycle.counts; });
+  let confidence: number[] = [];
+  const accept = vi.fn((cycle: MeasuredCycle) => { observed = cycle.counts; confidence = cycle.confidence; });
   const fitted = vi.fn();
   const controller = new AbortController();
   const live = new LiveObservation(root, { hidden: true } as HTMLElement, {} as HTMLButtonElement,
-    DEFAULT_CONFIG, controller.signal, () => observed, accept, fitted);
+    DEFAULT_CONFIG, controller.signal, () => ({ observed, confidence }), accept, fitted);
   elements.get('#track-tab')!.dispatchEvent(new Event('click'));
-  const emit = (end: number, diagonal?: number) => {
+  const emit = (end: number, diagonal?: number, score = 0.75) => {
     const counts = new Array(10).fill(undefined);
     counts[8] = diagonal;
     camera.sample({ active: true, light: 'green', elapsed: 0, lost: false, tracks: [], counts: new Array(10).fill(0),
-      complete: { start: end - 140, end, counts } }, false);
+      complete: { start: end - 140, end, counts, raw: counts.map(n => n ?? 0),
+        confidence: counts.map(n => n === undefined ? 0 : score) } }, false);
   };
   return { live, emit, accept, fitted, controller, jobs: TrialWorker.jobs };
 }
@@ -65,6 +67,14 @@ afterEach(() => {
 });
 
 describe('live measurements and automatic fitting', () => {
+  it('displays uncertain counts without running low-confidence automatic trials', () => {
+    const { emit, jobs, accept } = setup();
+    emit(140, 35, 0.24);
+    expect(accept).toHaveBeenCalledOnce();
+    expect(jobs).toHaveLength(0);
+    emit(280, 48, 0.65);
+    expect(jobs[0].input.confidence[8]).toBe(0.65);
+  });
   it('ignores unmeasured cycles, fits the latest queued cycle and applies only a strict improvement', () => {
     const { emit, jobs, accept, fitted } = setup();
     emit(140);

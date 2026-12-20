@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countingInterval, crossingCSV } from '../app/CrossingPanel';
+import { countingInterval, crossingCSV, observationConfidence } from '../app/CrossingPanel';
 import { compareCounts } from '../observation/fit';
 import { DEFAULT_CONFIG } from '../types';
 
@@ -32,9 +32,15 @@ describe('directional crossing comparisons', () => {
     const last = countingInterval(counts, 9940, true)!;
     const rows = crossingCSV(last, [undefined, 0, 14], { ...DEFAULT_CONFIG, crossingWeights: [1, 1, 0.5, 1, 1, 1, 1, 1, 1, 2] }).split('\r\n');
     expect(rows).toHaveLength(11);
-    expect(rows[1]).toBe('42,1000,1,complete,4680,9870,West,NW,SW,10,,,1,manual,,');
-    const video = { start: 18.5, end: 158.8, counts: [undefined, undefined, 14] };
-    expect(crossingCSV(last, video.counts, DEFAULT_CONFIG, video)).toContain('South,SW,Hachikō,12,14,-2,1,video,18.5,158.8');
+    expect(rows[1]).toBe('42,1000,1,complete,4680,9870,West,NW,SW,10,,,1,manual,,,,,0,0');
+    const video = { start: 18.5, end: 158.8, counts: [undefined, undefined, 14, 10],
+      raw: [0, 0, 11, 8], confidence: [0, 0, 0.55, 0.22] };
+    expect(crossingCSV(last, video.counts, DEFAULT_CONFIG, video)).toContain('South,SW,Hachikō,12,14,-2,1,video,18.5,158.8,11,14,0.55,0.55');
+    expect(crossingCSV(last, video.counts, DEFAULT_CONFIG, video)).toContain('video,18.5,158.8,8,10,0.22,0');
+    const edited = new Set([3]);
+    const manual = [undefined, undefined, 14, 0];
+    expect(observationConfidence(manual, video, edited)).toEqual([0, 0, 0.55, 1]);
+    expect(crossingCSV(last, manual, DEFAULT_CONFIG, video, edited)).toContain('manual,18.5,158.8,8,10,1,1');
     expect(rows[2]).toContain('West,SW,NW,11,0,11,1');
     expect(rows[3]).toContain('South,SW,Hachikō,12,14,-2,0.5');
     expect(rows[10]).toContain('Diagonal,Hachikō,North,19,,,2');

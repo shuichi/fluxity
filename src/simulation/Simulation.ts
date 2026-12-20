@@ -588,7 +588,7 @@ export class Simulation {
       }
       const waitingAtSignal = waitingRoute !== 0 || (Number.isFinite(curbDistance) && (!!intendedRoute || !this.crosswalkFlow));
       const shiftingAtSignal = !returningFromSpace && this.waitingSpace?.guide(i,
-        pedestrian === 'red' && socialAvoidance && a.preferredSpeed[i] > 0 ? waitingRoute : 0, this.stepCount, this.direction);
+        pedestrian === 'red' && socialAvoidance && a.preferredSpeed[i] > 0 ? waitingRoute : 0, this.stepCount, this.direction, this.settings.rain);
       if (shiftingAtSignal && queue?.route[i]) queue.reset(i);
       const holdingAtSignal = waitingRoute !== 0 && !shiftingAtSignal;
       if (waitingAtSignal) {

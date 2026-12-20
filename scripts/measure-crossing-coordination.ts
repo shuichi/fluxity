@@ -11,6 +11,7 @@ import { crossingScene } from './crossing-coordination-scene';
 const { values } = parseArgs({ options: {
   scene: { type: 'string', default: 'shibuya' }, mode: { type: 'string', default: 'individual' },
   seed: { type: 'string', default: '42' }, count: { type: 'string', default: '1000' },
+  rain: { type: 'boolean', default: false },
 } });
 const scene = values.scene, mode = values.mode, seed = Number(values.seed);
 if (scene !== 'shibuya' && scene !== 'opposing' && scene !== 'one-way') throw Error('Invalid scene');
@@ -27,6 +28,7 @@ const modelSha256 = sources.digest('hex');
 const sim = controlled ? crossingScene(scene === 'one-way', seed) : new Simulation({
   ...DEFAULT_CONFIG, count, seed, signalMode: 'allRed', crossingCoordination: 'individual',
 });
+sim.updateSettings({ rain: values.rain });
 const stepAt = (seconds: number) => Math.round(seconds / FIXED_DT);
 const round = (n: number) => Number(n.toFixed(4));
 const warmup = controlled ? 0 : 15, duration = controlled ? 24 : 75;
@@ -297,7 +299,7 @@ midOffsets.sort((x, y) => x - y);
 const byRoute = [...new Set(cohort.map(p => p.route))].sort((x, y) => x - y)
   .map(route => ({ route, ...arrivals(cohort.filter(p => p.route === route)) }));
 const { normal, detour } = buckets;
-console.log(JSON.stringify({ scene, seed, count, mode, warmup, observationSeconds: duration, modelSha256, branchSha256,
+console.log(JSON.stringify({ scene, seed, count, mode, rain: values.rain, warmup, observationSeconds: duration, modelSha256, branchSha256,
   roadPersonSeconds: round(roadFrames * FIXED_DT), outsideAssignedStripePersonSeconds: round(outsideFrames * FIXED_DT),
   contacts, contactsPer100RoadPersonSeconds: round(100 * contacts / (roadFrames * FIXED_DT)),
   overlappingPairSeconds: round(overlappingPairFrames * FIXED_DT), closePassPairSeconds: round(closePassFrames * FIXED_DT), closedEntries,

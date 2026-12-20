@@ -5,7 +5,9 @@ export interface MeasuredCycle {
   /** Video seconds at the two confirmed walk onsets. */
   start: number;
   end: number;
+  raw: number[];
   counts: (number | undefined)[];
+  confidence: number[];
 }
 
 export interface ObservationFrame {
@@ -26,6 +28,9 @@ export class Observation {
   private readonly clearFrames = new Uint32Array(5);
   private lastTime?: number;
   private start = 0;
+  private frames = 0;
+  private lastRed?: number;
+  private onsetDelay = 0;
 
   constructor(gates: Gate[]) {
     this.tracker = new PedestrianTracker(gates);
@@ -34,6 +39,8 @@ export class Observation {
   reset(): void {
     this.cycle.reset();
     this.lastTime = undefined;
+    this.lastRed = undefined;
+    this.frames = 0;
     this.tracker.reset();
     this.clearFrames.fill(0);
   }
@@ -44,20 +51,23 @@ export class Observation {
       (time < this.lastTime || time - this.lastTime > 1.05));
     const lost = interrupted && this.cycle.active;
     if (interrupted) this.reset();
+    if (light === 'red') this.lastRed = time;
     const event = this.cycle.update(time, light);
     let complete: MeasuredCycle | undefined;
     if (event === 'complete') {
-      // A blocked stripe or a lone track is insufficient evidence for demand.
-      const counts = this.tracker.counts.map((n, i) =>
-        this.clearFrames[Math.floor(i / 2)] >= 3 && n >= 2 ? n : undefined);
-      complete = { start: this.start, end: time, counts };
+      const estimate = this.tracker.quality.estimate(this.tracker.counts, this.clearFrames,
+        this.frames / (time - this.start), Math.max(this.onsetDelay, time - this.lastRed!));
+      complete = { start: this.start, end: time, ...estimate };
     }
     if (event) {
       this.start = time;
+      this.onsetDelay = this.lastRed === undefined ? 0 : time - this.lastRed;
+      this.frames = 0;
       this.tracker.reset();
       this.clearFrames.fill(0);
     }
     const active = this.cycle.active;
+    if (active && time !== this.lastTime) this.frames++;
     if (active && light === 'red' && time !== this.lastTime) {
       for (const index of new Set(visible)) this.clearFrames[index]++;
     }

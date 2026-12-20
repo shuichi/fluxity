@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FNN_LAMPS, readLamp, readLights, WalkCycle, type Light } from '../observation/signal';
 import observations from '../../docs/results/shibuya-fnn-signals.json';
 import laterObservations from '../../docs/results/shibuya-fnn-10h-signals.json';
+import noonObservations from '../../docs/results/shibuya-fnn-noon-signals.json';
 
 describe('camera walk signal', () => {
   const lamp = { x: 200, y: 250, radius: 6 };
@@ -39,6 +40,21 @@ describe('camera walk signal', () => {
     expect(readLamp(data, { x: 959, y: 0, radius: 4 })).toBe('unknown');
     expect(readLamp(data, { ...lamp, x: NaN })).toBe('unknown');
     expect(readLamp(data.subarray(0, 64), lamp)).toBe('unknown');
+  });
+
+  it('uses dim cyan only at a calibrated walk bulb, with a strong stop taking priority', () => {
+    const { data, pixel } = frame();
+    const lamp = FNN_LAMPS[2];
+    const dim = [58, 79, 72, 255];
+    pixel(678, 296, dim);
+    pixel(678, 297, dim);
+    pixel(673, 291, dim);
+    expect(readLamp(data, lamp)).toBe('unknown');
+    pixel(673, 292, dim);
+    expect(readLights(data)).toBe('single green');
+    pixel(673, 288, [106, 78, 78, 255]);
+    pixel(674, 288, [106, 78, 78, 255]);
+    expect(readLights(data)).toBe('single red');
   });
 
   it('requires two FNN walk signals to agree even with an obstruction or contrary light', () => {
@@ -80,10 +96,10 @@ function run(cycle: WalkCycle, from: number, to: number, light: Light | ((frame:
 }
 
 describe('observed walk cycles', () => {
-  it('recovers both sets of three rainy morning intervals from the recorded FNN lamp votes', () => {
+  it('recovers the morning and noon intervals from the recorded FNN lamp votes', () => {
     // Replay the three lamp colours and the original sampling times, not video.
     const rgba = new Uint8ClampedArray(960 * 540 * 4);
-    for (const { start, end, readings } of [...observations, ...laterObservations]) {
+    for (const { start, end, readings } of [...observations, ...laterObservations, ...noonObservations]) {
       const cycle = new WalkCycle(), events = [];
       for (const [ms, lamps] of readings) {
         if (typeof ms !== 'number' || typeof lamps !== 'string') throw new Error('Invalid signal observation');
