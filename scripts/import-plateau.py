@@ -31,7 +31,7 @@ import mapbox_earcut
 import numpy as np
 from pyproj import Transformer
 from PIL import Image
-from shapely import make_valid
+from shapely import make_valid, set_precision
 from shapely.geometry import GeometryCollection, Point, Polygon, box
 from shapely.ops import unary_union
 
@@ -646,7 +646,8 @@ def crossing_polygon(crossing):
 
 def write_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, ensure_ascii=False, separators=(',', ':')) + '\n')
+    with path.open('w', encoding='utf-8', newline='\n') as out:
+        out.write(json.dumps(value, ensure_ascii=False, separators=(',', ':')) + '\n')
 
 
 def crossing_maneuvers(marks, map_data, road_markings):
@@ -661,7 +662,9 @@ def crossing_maneuvers(marks, map_data, road_markings):
     # can land fully on the sidewalk. No new sidewalk is introduced.
     surface = union([widened.intersection(road), walkable]).intersection(widened.buffer(5))
     islands = union([Polygon(feature['points']) for feature in road_markings['surfaces'] if feature['kind'] == 'island'])
-    return json_polygons(clean(surface.difference(islands)))
+    # Snap the whole surface before serialization. Rounding individual corners
+    # can turn narrow seams between pavement and road into two-point holes.
+    return json_polygons(set_precision(clean(surface.difference(islands)), 0.0001))
 
 
 def main():

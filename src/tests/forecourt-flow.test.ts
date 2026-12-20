@@ -52,8 +52,10 @@ it('moves inland earlier when the route along the north edge of the planting is 
   expect(busy.initial.x).toBeLessThan(empty.initial.x - 0.15);
 });
 
-it('takes the open entrance when starting across the gap in the sidewalk from the plaza', () => {
+it('walks straight into the forecourt from the west without going north to the crossing', () => {
   const start = { x: 5.5, z: 39 };
-  expect(sidewalk.lineInside(start.x, start.z, 20, 39, radius)).toBe(false);
-  expect(trip(start, 'forecourt-building').minZ).toBeLessThan(27);
+  expect(sidewalk.lineInside(start.x, start.z, 20, 39, radius)).toBe(true);
+  const { initial, minZ } = trip(start, 'forecourt-building');
+  expect(initial.x).toBeGreaterThan(0);
+  expect(minZ).toBeGreaterThan(37);
 });

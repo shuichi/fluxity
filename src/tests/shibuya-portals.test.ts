@@ -16,7 +16,17 @@ describe('Shibuya entrances', () => {
     }
     expect(sidewalk.contains(29, 26)).toBe(false); // Planting bed.
     expect(sidewalk.contains(32, 45)).toBe(false); // Forecourt building.
-    expect(sidewalk.contains(9, 40)).toBe(false); // Beyond the mapped opening.
+    expect(sidewalk.contains(1, 40)).toBe(false); // Road west of the forecourt.
+  });
+
+  it('keeps both seams of the west forecourt connection clear at body width', () => {
+    const nav = new Navigation(shibuya);
+    for (const area of [nav.urban!.sidewalks, nav.urban!.walkable]) {
+      expect(area.lineInside(5.5, 39, 20, 39, 0.34)).toBe(true);
+      expect(area.lineInside(13, 24, 7, 52, 0.34)).toBe(true);
+      expect(area.contains(7, 57)).toBe(false);
+    }
+    expect(nav.isSpawnable(9, 40, 0.34)).toBe(true);
   });
 
   it('keeps the full passage width on reachable pavement up to its authored facade', () => {
@@ -103,11 +113,12 @@ describe('Shibuya entrances', () => {
     for (let id = 0; id < 100; id++) expect(demand.target(id, 0, x, z)).toBe(neutral.target(id, 0, x, z));
   });
 
-  it('continues all street lanes on actual rendered pavement up to their mapped endpoints', () => {
+  it('renders continuous pavement through the west forecourt and up to the street endpoints', () => {
     const floats = readFileSync('public/data/shibuya/vertices.bin'), ints = readFileSync('public/data/shibuya/indices.bin');
     const vertices = new Float32Array(floats.buffer, floats.byteOffset, floats.byteLength / 4);
     const indices = new Uint32Array(ints.buffer, ints.byteOffset, ints.byteLength / 4);
     const sidewalks = new PolygonRegion(shibuya.urbanMap!.sidewalks);
+    const probes = [{ x: 13, z: 27 }, { x: 9, z: 40 }, { x: 7, z: 52 }].map(p => ({ ...p, paved: false }));
     for (const { id, approach, end, width } of shibuya.portals!.filter(p => p.kind === 'street')) {
       const length = Math.hypot(end.x - approach.x, end.z - approach.z);
       const dx = (end.x - approach.x) / length, dz = (end.z - approach.z) / length;
@@ -119,25 +130,24 @@ describe('Shibuya entrances', () => {
           .some(d => !sidewalks.contains(end.x + dx * d, end.z + dz * d));
         expect(endsAtBreak, id).toBe(true);
       }
-      const probes = [];
       for (let d = 0; d <= length; d += 0.5) for (const lane of [-0.5, 0, 0.5]) {
         probes.push({ x: approach.x + dx * d - dz * width * lane, z: approach.z + dz * d + dx * width * lane, paved: false });
       }
-      for (let i = 0; i < indices.length; i += 3) {
-        if (vertices[indices[i] * 10 + 9] !== SCENE_MATERIAL.mappedPaving) continue;
-        const triangle = [indices[i] * 10, indices[i+1] * 10, indices[i+2] * 10];
-        for (const p of probes) {
-          if (p.paved) continue;
-          const sides = triangle.map((a, j) => {
-            const b = triangle[(j + 1) % 3];
-            return (vertices[b] - vertices[a]) * (p.z - vertices[a+2])
-              - (vertices[b+2] - vertices[a+2]) * (p.x - vertices[a]);
-          });
-          p.paved = sides.every(side => side >= -1e-5) || sides.every(side => side <= 1e-5);
-        }
-      }
-      expect(probes.every(p => p.paved)).toBe(true);
     }
+    for (let i = 0; i < indices.length; i += 3) {
+      if (vertices[indices[i] * 10 + 9] !== SCENE_MATERIAL.mappedPaving) continue;
+      const triangle = [indices[i] * 10, indices[i+1] * 10, indices[i+2] * 10];
+      for (const p of probes) {
+        if (p.paved) continue;
+        const sides = triangle.map((a, j) => {
+          const b = triangle[(j + 1) % 3];
+          return (vertices[b] - vertices[a]) * (p.z - vertices[a+2])
+            - (vertices[b+2] - vertices[a+2]) * (p.x - vertices[a]);
+        });
+        p.paved = sides.every(side => side >= -1e-5) || sides.every(side => side <= 1e-5);
+      }
+    }
+    expect(probes.filter(p => !p.paved)).toEqual([]);
   });
 
   it('puts an opaque recessed entrance at each doorway in the photographic and plain city mesh', () => {

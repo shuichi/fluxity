@@ -32,6 +32,9 @@ class ConversionTests(unittest.TestCase):
         markings = json.loads((root / 'data/shibuya/road-markings.json').read_text())
         actual = plateau.crossing_maneuvers(layout['crosswalks'], data, markings)
         self.assertEqual(actual, data['crossingManeuvers'])
+        for item in actual:
+            shell, *holes = [[(p['x'], p['z']) for p in ring] for ring in item['rings']]
+            self.assertTrue(Polygon(shell, holes).is_valid)
         surface = plateau.from_json(actual)
         for feature in markings['surfaces']:
             if feature['kind'] == 'island':

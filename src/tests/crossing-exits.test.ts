@@ -255,10 +255,18 @@ it('lets a stalled walker use the open part of the same Shibuya bank past a pack
   expect(grid.counts[grid.cellAt(alternate.x, alternate.z)]).toBe(0);
 });
 
+it('keeps the southwest curb reachable across the seam between the road and sidewalk', () => {
+  const nav = new Navigation(shibuya);
+  const x = -23.339244842529297, z = 20.530488967895508, radius = 0.24680432617664338;
+  // A folded edge in the rounded surface used to obstruct this straight approach.
+  expect(nav.lineOfSight(x, z, -22.82927131652832, 18.863954544067383, radius, true)).toBe(true);
+});
+
 it('finds the near bank around an obstructed mouth after being pushed outside the Shibuya markings', () => {
   const nav = new Navigation(shibuya), exits = new CrossingExits(nav, new SpatialGrid(shibuya.bounds, 1));
-  const x = -23.339244842529297, z = 20.530488967895508, radius = 0.24680432617664338;
-  const old = { x: -22.82927131652832, z: 18.863954544067383 }, landing = { x: 0, z: 0 }, waypoint = { x: 0, z: 0 };
+  const x = -23.34, z = 20.53, radius = 0.24;
+  // This landing lies around the bend beyond the western end of the crossing.
+  const old = { x: -26, z: 22 }, landing = { x: 0, z: 0 }, waypoint = { x: 0, z: 0 };
   const bank = shibuya.urbanMap!.sidewalks.map(p => new PolygonRegion([p])).find(p => p.contains(old.x, old.z))!;
   expect(nav.urban!.canPassOnCrossing(x, z, radius)).toBe(true);
   expect(nav.lineOfSight(x, z, old.x, old.z, radius, true)).toBe(false);

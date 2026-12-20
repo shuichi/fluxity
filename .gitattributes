@@ -1,0 +1,6 @@
+# Keep byte-level PLATEAU and detour hashes stable across checkouts.
+/data/shibuya/layout.json text eol=lf
+/data/shibuya/road-markings.json text eol=lf
+/src/scenarios/data/shibuya-map.json text eol=lf
+/src/scenarios/data/scramble-detours.json text eol=lf
+/public/data/shibuya/manifest.json text eol=lf

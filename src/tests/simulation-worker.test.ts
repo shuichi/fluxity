@@ -53,7 +53,8 @@ describe('worker transfer ownership and clock', () => {
     await import('../simulation/SimulationWorker');
     const scope = globalThis as unknown as { onmessage(event: { data: WorkerInput }): void };
     const send = (data: WorkerInput): void => scope.onmessage({ data });
-    const config = { ...DEFAULT_CONFIG, count: 256 };
+    // Keep crossing routes idle so only the influence samples change during this test.
+    const config = { ...DEFAULT_CONFIG, count: 256, signalMode: 'allRed' as const };
     const sampleWindowMs = 320;
     const all = { waypoints: true, influence: true, grid: true };
     send({ type: 'init', config, generation: 1, paused: true });

@@ -15,7 +15,8 @@
     "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/18/232798/103245.jpg",
     "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/18/232798/103246.jpg",
     "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/18/232799/103245.jpg",
-    "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/18/232799/103246.jpg"
+    "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/18/232799/103246.jpg",
+    "https://www.youtube.com/watch?v=dfVK7ld38Ys"
   ],
   "crosswalks": [
     {
@@ -153,6 +154,14 @@
         { "x": 16, "z": 26 },
         { "x": 10, "z": 26 }
       ]]
+    },
+    {
+      "rings": [[
+        { "x": 2.497, "z": 53.9187 },
+        { "x": 10.5, "z": 25 },
+        { "x": 16, "z": 25 },
+        { "x": 10, "z": 57 }
+      ]]
     }
   ],
   "blockedAreas": [
@@ -241,6 +250,7 @@
     "Crosswalk rectangles extend into sidewalks to make continuous walkable surfaces; zebra paint is clipped to the carriageway.",
     "Hachiko forecourt pedestrian area and a small planting exclusion are conservative manual overlays; PLATEAU building footprints take precedence.",
     "The second pedestrian area covers the paved corner between the curb landings and the forecourt, estimated from the same GSI seamless aerial tiles as the crossing markings.",
+    "The third area joins the western sidewalk to the Hachiko forecourt based on pedestrian access seen in the FNN live view. Its sides overlap existing pavement and its southern edge follows the ground mesh.",
     "Demo doorways align with ground-floor facade planes. Each end is 0.8 m behind the wall. The north street continues on rendered pavement beyond the walking area.",
     "Initial routes mix four trips across the junction with one local storefront trip per zone.",
     "Ground is flattened. Station interiors, decks, stairs and underground passages are excluded.",

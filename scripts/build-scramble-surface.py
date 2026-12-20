@@ -43,7 +43,8 @@ def main():
     output = [{'rings': [[{'x': round(x, 4), 'z': round(z, 4)} for x, z in list(ring.coords)[:-1]]
                          for ring in [p.exterior, *p.interiors]]} for p in polygons]
     path = ROOT / 'src/scenarios/data/scramble-detours.json'
-    path.write_text(json.dumps({'sources': sources, 'polygons': output}, separators=(',', ':')) + '\n')
+    with path.open('w', encoding='utf-8', newline='\n') as out:
+        out.write(json.dumps({'sources': sources, 'polygons': output}, separators=(',', ':')) + '\n')
 
 
 if __name__ == '__main__':
