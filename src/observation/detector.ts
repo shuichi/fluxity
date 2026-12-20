@@ -13,11 +13,15 @@ export const GATES: Gate[] = [
 export const TILE = 208;
 export const CROPS = GATES.map(({ ax, ay, bx, by, index }, i) => {
   const size = [174, 170, 130, 158][i];
+  // Keep partial boxes near the East signposts. In the foreground (South)
+  // weak boxes often duplicate part of a person already detected.
+  const minScore = [0.04, 0.003, 0.01, 0.01][i];
   return {
     x: Math.round((ax + bx - size) / 2), y: Math.round((ay + by - size) / 2 - 16),
-    size, left: i % 2 * TILE, top: Math.floor(i / 2) * TILE, index,
+    size, minScore, left: i % 2 * TILE, top: Math.floor(i / 2) * TILE, index,
   };
 });
+const minimumScore = Math.min(...CROPS.map(crop => crop.minScore));
 
 export function cameraCrop(width: number, height: number) {
   const scale = Math.min(width / 960, height / 540);
@@ -76,12 +80,10 @@ export function decodePeople(output: Float32Array): Detection[] {
     const cells = 416 / stride;
     for (let row = 0; row < cells; row++) for (let col = 0; col < cells; col++, k += 85) {
       const score = output[k + 4] * output[k + 5];
-      if (!(score >= 0.01)) continue;
+      if (!(score >= minimumScore)) continue;
       const cx = (col + output[k]) * stride, cy = (row + output[k + 1]) * stride;
       const crop = CROPS[(cx >= TILE ? 1 : 0) + (cy >= TILE ? 2 : 0)];
-      // The near (South) crop resolves much larger pedestrians. Weak boxes
-      // there often duplicate a leg or a partially occluded torso.
-      if (crop.index === 1 && score < 0.04) continue;
+      if (score < crop.minScore) continue;
       const w = Math.exp(output[k + 2]) * stride, h = Math.exp(output[k + 3]) * stride;
       const x = cx - crop.left - w / 2, y = cy - crop.top - h / 2;
       if (!(x >= 0 && x + w <= TILE && y >= 0 && y + h < TILE - 1 && w < 1.2 * h && w > 2)) continue;

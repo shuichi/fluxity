@@ -1,6 +1,7 @@
 /** The crop supplied by the observer is always a 960 × 540 RGBA frame. */
 export interface Lamp { x: number; y: number; radius: number }
-export type Light = 'red' | 'green' | 'unknown' | 'single green';
+type LampColour = 'red' | 'green' | 'unknown';
+export type Light = LampColour | 'single green' | 'single red';
 const WIDTH = 960, HEIGHT = 540;
 
 // Each window covers both bulbs of one of the three visible FNN walk signals.
@@ -23,7 +24,7 @@ function colour(pixels: Uint8ClampedArray, i: number): number {
 
 /** Require neighbouring pixels of the same hue. A single hot pixel or two
  * similarly strong competing colours cannot establish a signal change. */
-export function readLamp(rgba: Uint8ClampedArray, lamp: Lamp): Light {
+export function readLamp(rgba: Uint8ClampedArray, lamp: Lamp): LampColour {
   const { x, y, radius } = lamp;
   if (rgba.length !== WIDTH * HEIGHT * 4 || !(radius >= 1 && radius <= HEIGHT / 2)
     || !(x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT)) return 'unknown';
@@ -47,7 +48,7 @@ export function readLamp(rgba: Uint8ClampedArray, lamp: Lamp): Light {
   return 'unknown';
 }
 
-/** A single lamp can corroborate an existing walk phase, never establish an edge. */
+/** A single lamp can corroborate other readings, never establish an edge. */
 export function readLights(rgba: Uint8ClampedArray): Light {
   let red = 0, green = 0;
   for (const lamp of FNN_LAMPS) {
@@ -58,6 +59,7 @@ export function readLights(rgba: Uint8ClampedArray): Light {
   if (red >= 2) return 'red';
   if (green >= 2) return 'green';
   if (green === 1 && red === 0) return 'single green';
+  if (red === 1 && green === 0) return 'single red';
   return 'unknown';
 }
 
@@ -68,8 +70,8 @@ export class WalkCycle {
   private lastSeen?: number;
   private lastEvidence?: number;
   private start?: number;
-  private confirmed: Light = 'unknown';
-  private candidate: Light = 'unknown';
+  private confirmed: LampColour = 'unknown';
+  private candidate: LampColour = 'unknown';
   private since = 0;
   private samples = 0;
 
@@ -103,12 +105,23 @@ export class WalkCycle {
     // separate from the two-lamp samples that vote on the next transition.
     if (light === 'single green') {
       if (this.active && this.confirmed === 'green') this.lastEvidence = time;
+      // Keep a recent stop while waiting for a second walk lamp. A single
+      // lamp cannot keep a stale stop alive or add a vote for the transition.
+      if (this.confirmed === 'red' && this.lastSeen !== undefined && time - this.lastSeen <= 5) this.lastEvidence = time;
+      return;
+    }
+    // During flashing, wait for the other lamps to confirm a possible stop.
+    // A solitary red cannot extend a short green or establish a stop on its own.
+    if (light === 'single red') {
+      if (mayFlash) this.lastEvidence = time;
       return;
     }
 
     // Allow brief dark frames from LED flicker and the flashing walk interval.
     // Require three positive samples over at least half a second to change colour.
-    if (light !== this.candidate || this.lastSeen === undefined || time - this.lastSeen > 1.5) {
+    const bridged = light === 'green' && this.confirmed === 'red'
+      && this.lastSeen !== undefined && this.lastEvidence !== undefined && this.lastEvidence > this.lastSeen;
+    if (light !== this.candidate || this.lastSeen === undefined || time - this.lastSeen > (bridged ? 2 : 1.5)) {
       this.candidate = light;
       this.since = time;
       this.samples = 0;

@@ -38,7 +38,7 @@ describe('FNN camera geometry and tiled person detection', () => {
     box(13, 13, 0, 0.9);
     box(14, 13, -0.9, 0.7);
     box(25, 13, 0.9, 0.9); // Straddles the tile boundary.
-    box(39, 13, 0, 0.01); // Joint probability below 0.01.
+    box(39, 13, 0, 0.003); // Below even the threshold for East.
     box(39, 39, 0, 0.8);
     const boxes = decodePeople(output);
     expect(boxes).toHaveLength(2);
@@ -60,6 +60,16 @@ describe('FNN camera geometry and tiled person detection', () => {
     expect(boxes[0].x).toBeGreaterThan(CROPS[1].x);
     expect(boxes[0].width).toBeGreaterThan(boxes[0].height);
     expect(boxes[0].height).toBeLessThan(12);
+  });
+
+  it('uses faint boxes for the East crop only', () => {
+    const output = new Float32Array(3549 * 85);
+    for (const row of [13, 39]) for (const col of [13, 39]) {
+      output.set([0, 0, Math.log(2), Math.log(5), 0.5, 0.01], (52 * row + col) * 85);
+    }
+    const boxes = decodePeople(output);
+    expect(boxes).toHaveLength(1);
+    expect(boxes[0].x + boxes[0].width / 2).toBeCloseTo(CROPS[1].x + CROPS[1].size / 2);
   });
 
   it('runs the shipped model with its real input and output format on a blank frame', async () => {

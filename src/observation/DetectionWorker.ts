@@ -3,6 +3,7 @@ import wasm from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
 import { CROPS, decodePeople, GATES, packInput, TILE, visibleGates } from './detector';
 import { Observation, type ObservationFrame } from './Observation';
 import { readLights } from './signal';
+import { DiagonalMotion } from './DiagonalMotion';
 
 type Input = { model: string } | { frame: ImageBitmap; time: number };
 export type DetectionOutput = { type: 'ready' } | { type: 'error'; message: string }
@@ -13,6 +14,7 @@ const scope = globalThis as unknown as {
   postMessage(message: DetectionOutput, transfer?: Transferable[]): void;
 };
 const observation = new Observation(GATES);
+const motion = new DiagonalMotion();
 const image = new OffscreenCanvas(960, 540).getContext('2d', { willReadFrequently: true })!;
 const mosaic = new OffscreenCanvas(416, 416).getContext('2d', { willReadFrequently: true })!;
 const input = new Tensor('float32', new Float32Array(3 * 416 * 416), [1, 3, 416, 416]);
@@ -55,6 +57,7 @@ scope.onmessage = async ({ data }) => {
     packInput(mosaic.getImageData(0, 0, 416, 416).data, input.data);
     const { output } = await session.run({ images: input });
     const people = decodePeople(output.data as Float32Array);
+    motion.update(time, rgba, people);
     const sample = observation.update(time, light, people, light === 'red' ? visibleGates(rgba) : []);
     scope.postMessage({ type: 'sample', frame, sample, frozen }, [frame]);
   } catch (error) {

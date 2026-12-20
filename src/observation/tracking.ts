@@ -1,6 +1,8 @@
 /** Coordinates in the cropped 960 × 540 camera frame. Time is in video seconds. */
 export interface Detection {
   x: number; y: number; width: number; height: number; score: number;
+  /** Horizontal block motion between the last two frames when discernible. */
+  motion?: -1 | 1;
 }
 
 export interface Gate {
@@ -17,9 +19,33 @@ interface Person extends Track {
   time: number; height: number; vx: number; vy: number; hits: number;
   startX: number; startCenterY: number; peakScore: number; path: number;
   side: Int8Array; pending: number; counted: number;
+  recent: Foot[]; diagonal: number | 'duplicate';
 }
 
-interface Foot { x: number; y: number; height: number; score: number }
+interface Foot { x: number; y: number; height: number; score: number; time: number; motion?: -1 | 1 }
+
+// On the diagonal a cropped torso or legs can survive overlap suppression
+// alongside the full person. Require repeated alignment of the head or feet
+// and a common direction of travel, not just a nearby crossing point.
+function samePassage(a: Person, b: Person, dx: number, dy: number): boolean {
+  let firstA: Foot | undefined, firstB: Foot | undefined;
+  let lastA: Foot | undefined, lastB: Foot | undefined;
+  for (const p of a.recent) {
+    const q = b.recent.find(point => point.time === p.time);
+    if (!q) continue;
+    const h = Math.max(p.height, q.height);
+    const headGap = Math.abs((p.y - p.height) - (q.y - q.height));
+    if (Math.abs(p.x - q.x) > 0.16 * h || Math.min(headGap, Math.abs(p.y - q.y)) > 0.10 * h) return false;
+    firstA ??= p;
+    firstB ??= q;
+    lastA = p;
+    lastB = q;
+  }
+  if (!firstA || !firstB || !lastA || !lastB || lastA.time - firstA.time < 0.2) return false;
+  const travelA = (lastA.x - firstA.x) * dx + (lastA.y - firstA.y) * dy;
+  const travelB = (lastB.x - firstB.x) * dx + (lastB.y - firstB.y) * dy;
+  return Math.min(travelA, travelB) >= 0.15 * Math.max(a.height, b.height);
+}
 
 /** Predict in image space. Body height sets the motion scale at each depth. */
 function candidates(track: Person, feet: Foot[], time: number) {
@@ -110,15 +136,16 @@ export class PedestrianTracker {
     // Keep a confirmed track over one missed frame even at 2 Hz. Never count a predicted position.
     this.people = this.people.filter(p => time - p.time <= (p.hits === 1 ? 0.6 : 1.05));
     const feet = detections.map(box => ({
-      x: box.x + box.width / 2, y: box.y + box.height, height: box.height, score: box.score,
+      x: box.x + box.width / 2, y: box.y + box.height, height: box.height, score: box.score, time,
+      motion: box.motion,
     }));
     const owners = match(this.people, feet, time);
-    return feet.map((foot, i) => {
+    const matched = feet.map((foot, i) => {
       let p = this.people[owners[i] - 1];
       if (!p) {
         p = { id: this.nextId++, x: foot.x, y: foot.y, height: foot.height, time, vx: 0, vy: 0, hits: 1,
           startX: foot.x, startCenterY: foot.y - foot.height / 2, peakScore: foot.score, path: 0,
-          side: new Int8Array(5), pending: 0, counted: 0 };
+          side: new Int8Array(5), pending: 0, counted: 0, recent: [], diagonal: 0 };
         this.people.push(p);
       } else {
         const dt = time - p.time, gain = p.hits === 1 ? 0.8 : dt / (dt + 0.2);
@@ -129,10 +156,17 @@ export class PedestrianTracker {
         p.path += Math.hypot(foot.x - p.x, foot.y - p.y);
         p.hits++;
       }
+      while (p.recent.length && time - p.recent[0].time > 1.05) p.recent.shift();
+      p.recent.push(foot);
+      return p;
+    });
+    return matched.map((p, i) => {
+      const foot = feet[i];
       const confirmed = p.hits >= 3 && p.peakScore >= 0.04;
       this.observe(p, foot, confirmed);
       p.x = foot.x; p.y = foot.y; p.time = time;
-      return { id: p.id, x: p.x, y: p.y, confirmed };
+      const visible = (confirmed || p.counted !== 0) && p.diagonal !== 'duplicate';
+      return { id: p.id, x: p.x, y: p.y, confirmed: visible };
     });
   }
 
@@ -156,8 +190,20 @@ export class PedestrianTracker {
         // An umbrella can hide the feet or change the height of the box.
         // Require the body to move in the same direction as the foot crossing.
         const progress = (foot.x - p.startX) * dx + (foot.y - foot.height / 2 - p.startCenterY) * dy;
-        if (!confirmed || side * progress < Math.max(0.25 * p.height, 0.5 * p.path)) continue;
-        this.counts[index * 2 + (side > 0 ? 0 : 1)]++;
+        // Behind the East signposts a longer run of partial detections can
+        // establish a passage. The two measured sides are still mandatory.
+        const partial = index === 2 && p.hits >= 4 && p.peakScore >= 0.02;
+        if ((!confirmed && !partial) || side * progress < Math.max(0.25 * p.height, 0.5 * p.path)) continue;
+        let duplicate = false;
+        if (index === 4) {
+          // In a crowd, successive boxes on different people can look like
+          // one walker travelling against the flow. Check the image as well.
+          const motion = p.recent.reduce((sum, point) => sum + (point.motion ?? 0), 0);
+          if (motion * side * dx < 0) continue;
+          duplicate = this.people.some(q => q.diagonal === side && samePassage(p, q, side * dx, side * dy));
+          p.diagonal = duplicate ? 'duplicate' : side;
+        }
+        if (!duplicate) this.counts[index * 2 + (side > 0 ? 0 : 1)]++;
         p.counted |= bit;
       }
       p.pending &= ~bit;

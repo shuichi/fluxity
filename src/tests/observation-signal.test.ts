@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FNN_LAMPS, readLamp, readLights, WalkCycle, type Light } from '../observation/signal';
 import observations from '../../docs/results/shibuya-fnn-signals.json';
+import laterObservations from '../../docs/results/shibuya-fnn-10h-signals.json';
 
 describe('camera walk signal', () => {
   const lamp = { x: 200, y: 250, radius: 6 };
@@ -47,7 +48,7 @@ describe('camera walk signal', () => {
       pixel(x, y + 1, rgb);
     };
     mark(137, 177, stop);
-    expect(readLights(data)).toBe('unknown');
+    expect(readLights(data)).toBe('single red');
     mark(543, 131, stop);
     expect(readLights(data)).toBe('red');
     mark(678, 295, walk);
@@ -79,10 +80,10 @@ function run(cycle: WalkCycle, from: number, to: number, light: Light | ((frame:
 }
 
 describe('observed walk cycles', () => {
-  it('recovers all three rainy morning intervals from the recorded FNN lamp votes', () => {
+  it('recovers both sets of three rainy morning intervals from the recorded FNN lamp votes', () => {
     // Replay the three lamp colours and the original sampling times, not video.
     const rgba = new Uint8ClampedArray(960 * 540 * 4);
-    for (const { start, end, readings } of observations) {
+    for (const { start, end, readings } of [...observations, ...laterObservations]) {
       const cycle = new WalkCycle(), events = [];
       for (const [ms, lamps] of readings) {
         if (typeof ms !== 'number' || typeof lamps !== 'string') throw new Error('Invalid signal observation');
@@ -99,6 +100,21 @@ describe('observed walk cycles', () => {
     }
   });
 
+  it('requires three agreeing pairs even when single green bridges a delayed start', () => {
+    const cycle = new WalkCycle();
+    run(cycle, 0, 5, 'red');
+    run(cycle, 5, 9, 'unknown');
+    expect(run(cycle, 9, 11, 'single green')).toEqual([]);
+    expect(cycle.update(11, 'green')).toBeUndefined();
+    expect(cycle.update(11.5, 'green')).toBeUndefined();
+    expect(run(cycle, 12, 13, 'single green')).toEqual([]);
+    expect(cycle.update(13.5, 'green')).toBe('start');
+    cycle.reset();
+    run(cycle, 0, 5, 'red');
+    run(cycle, 5, 16, 'single green');
+    expect(run(cycle, 16, 20, 'green')).toEqual([]);
+  });
+
   it('keeps an established walk phase through dim lamps and the dark end of flashing', () => {
     const cycle = new WalkCycle();
     run(cycle, 0, 5, 'red');
@@ -110,6 +126,21 @@ describe('observed walk cycles', () => {
     expect(run(cycle, 41, 50, 'unknown')).toEqual([]);
     expect(run(cycle, 50, 145, 'red')).toEqual([]);
     expect(run(cycle, 145, 147, 'green')).toEqual(['complete']);
+  });
+
+  it('waits for a stop during flashing without letting solitary red votes establish a transition', () => {
+    for (const stop of ['red', 'single red'] as const) {
+      const cycle = new WalkCycle();
+      run(cycle, 0, 5, 'red');
+      expect(run(cycle, 5, 35, 'green')).toEqual(['start']);
+      expect(run(cycle, 35, 51, i => i % 18 === 0 ? 'single red' : 'unknown')).toEqual([]);
+      expect(run(cycle, 51, 145, stop)).toEqual(stop === 'red' ? [] : ['lost']);
+      expect(run(cycle, 145, 148, 'green')).toEqual(stop === 'red' ? ['complete'] : []);
+    }
+    const cycle = new WalkCycle();
+    run(cycle, 0, 5, 'red');
+    run(cycle, 5, 8, 'green');
+    expect(run(cycle, 8, 17, 'single red')).toEqual(['lost']);
   });
 
   it('cannot trigger an edge with just one lamp or coast past a missing stop', () => {

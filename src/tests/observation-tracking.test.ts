@@ -40,6 +40,40 @@ describe('anonymous foot tracking in the live camera frame', () => {
     expect(tracker.counts.slice(8)).toEqual([1, 0]);
   });
 
+  it.each([1, -1])('counts a torso and its full box moving together across the diagonal once (sign %i)', sign => {
+    const tracker = new PedestrianTracker([diagonal]);
+    for (let i = 0; i < 6; i++) {
+      const x = 100 + sign * (i * 5 - 12);
+      const boxes = [foot(x, 110), foot(x - sign, 94, 14)];
+      if (i % 2) boxes.reverse();
+      const tracks = tracker.update(i / 4, boxes);
+      if (i === 5) expect(tracks.filter(t => t.confirmed)).toHaveLength(1);
+    }
+    expect(tracker.counts.slice(8)).toEqual(sign > 0 ? [1, 0] : [0, 1]);
+  });
+
+  it('retains close followers, side-by-side walkers and people converging only at the diagonal line', () => {
+    const tracker = new PedestrianTracker([diagonal]);
+    for (let i = 0; i < 9; i++) {
+      const x = 80 + i * 5;
+      tracker.update(i / 4, [foot(x), foot(x - 8), foot(x, 106), foot(x, 119 - 2 * i)]);
+    }
+    expect(tracker.counts.slice(8)).toEqual([4, 0]);
+  });
+
+  it('recognises a trailing partial box when the full box has just disappeared on the diagonal', () => {
+    for (const index of [2, 4]) {
+      const tracker = new PedestrianTracker([{ ...diagonal, index }]);
+      for (let i = 0; i < 7; i++) {
+        const x = 83 + i * 5;
+        const boxes = [foot(x - 2, 94, 14)];
+        if (x <= 103) boxes.push(foot(x, 110));
+        tracker.update(i / 4, boxes);
+      }
+      expect(tracker.counts[index * 2]).toBe(index === 4 ? 1 : 2);
+    }
+  });
+
   it('uses the actual intersection within the painted segment, including its endpoints', () => {
     for (const [y, expected] of [[89.8, 0], [90, 1], [120, 1], [120.2, 0]]) {
       const tracker = new PedestrianTracker([diagonal]);
@@ -76,6 +110,37 @@ describe('anonymous foot tracking in the live camera frame', () => {
         tracker.update(i / 4, [{ ...foot(x), score: i === 4 ? peak : 0.015 }])[0].id);
       expect(new Set(ids).size).toBe(1);
       expect(tracker.counts[8]).toBe(peak === 0.04 ? 1 : 0);
+    }
+  });
+
+  it('rejoins weak detections across an East occlusion only with four sightings and a measured departure', () => {
+    const east = { ...diagonal, index: 2 };
+    for (const sign of [1, -1]) {
+      for (const peak of [0.019, 0.02]) {
+        const tracker = new PedestrianTracker([east]);
+        const person = (offset: number, score = 0.006) => ({ ...foot(100 + sign * offset), score });
+        const [start] = tracker.update(0, [person(-12)]);
+        tracker.update(0.25, [person(-7, peak)]);
+        tracker.update(0.5, []);
+        tracker.update(0.75, []);
+        expect(tracker.counts[4] + tracker.counts[5]).toBe(0);
+        tracker.update(1, [person(7)]);
+        expect(tracker.counts[4] + tracker.counts[5]).toBe(0);
+        const [end] = tracker.update(1.25, [person(12)]);
+        expect(end.id).toBe(start.id);
+        expect(end.confirmed).toBe(peak >= 0.02);
+        expect(tracker.counts[sign === 1 ? 4 : 5]).toBe(peak >= 0.02 ? 1 : 0);
+      }
+    }
+  });
+
+  it('does not credit a diagonal track hopping across people whose image motion is opposite', () => {
+    for (const index of [2, 4]) {
+      for (const motion of [-1, 1] as const) {
+        const tracker = new PedestrianTracker([{ ...diagonal, index }]);
+        for (let i = 0; i < 6; i++) tracker.update(i / 4, [{ ...foot(88 + 5 * i), motion }]);
+        expect(tracker.counts[index * 2]).toBe(index === 2 || motion > 0 ? 1 : 0);
+      }
     }
   });
 
