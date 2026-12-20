@@ -1,0 +1,971 @@
+{
+  "source": "https://www.youtube.com/watch?v=dfVK7ld38Ys",
+  "description": "Shibuya, 2026-12-20 (JST), wet. Video start and end in stream seconds, observedUntil in UTC. Speed in m/s. See shibuya-crossing-turns.md for methods.",
+  "routes": [
+    "West",
+    "South",
+    "East",
+    "North",
+    "Diagonal"
+  ],
+  "video": [
+    {
+      "cycle": "A",
+      "start": 432.168237,
+      "end": 572.011361,
+      "observedUntil": "2026-12-20T10:44:26.044Z",
+      "frames": 413,
+      "crossings": [
+        { "route": 2, "segments": 69, "speed": 1.246022, "lateral": 0.200211, "pairs": 5, "closest": 0.125928, "usable": 0, "turns": 0, "observedSeconds": 5.5, "sideSpeed": 0.103055, "passTurns": 0, "passSeconds": 0, "turnRate": 0 },
+        { "route": 3, "segments": 25, "speed": 1.31118, "lateral": 0.442942, "pairs": 2, "closest": 0.984606, "usable": 0, "turns": 0, "observedSeconds": 0.75, "sideSpeed": 0.5582, "passTurns": 0, "passSeconds": 0, "turnRate": 0 },
+        { "route": 4, "segments": 11, "speed": 1.464492, "lateral": 0.309895, "pairs": 0, "usable": 0, "turns": 0, "observedSeconds": 0, "passTurns": 0, "passSeconds": 0 },
+        { "route": 5, "segments": 81, "speed": 1.127959, "lateral": 0.454487, "pairs": 11, "closest": 0.854873, "usable": 3, "passing": 0.621167, "turns": 1, "observedSeconds": 1, "sideSpeed": 0.634146, "passTurns": 1, "passSeconds": 0.25, "turnRate": 100, "passTurnRate": 400 }
+      ]
+    },
+    {
+      "cycle": "B",
+      "start": 572.011361,
+      "end": 712.421229,
+      "observedUntil": "2026-12-20T10:46:46.449Z",
+      "frames": 396,
+      "crossings": [
+        { "route": 2, "segments": 60, "speed": 1.310631, "lateral": 0.252684, "pairs": 5, "closest": 1.454599, "usable": 3, "passing": 0.315525, "turns": 2, "observedSeconds": 2.5, "sideSpeed": 0.269218, "passTurns": 0, "passSeconds": 0, "turnRate": 80 },
+        { "route": 3, "segments": 20, "speed": 1.263989, "lateral": 0.255094, "pairs": 1, "closest": 0.372863, "usable": 0, "turns": 0, "observedSeconds": 0, "passTurns": 0, "passSeconds": 0 },
+        { "route": 4, "segments": 24, "speed": 1.323947, "lateral": 0.366992, "pairs": 0, "usable": 0, "turns": 1, "observedSeconds": 1, "sideSpeed": 0.318606, "passTurns": 0, "passSeconds": 0, "turnRate": 100 },
+        { "route": 5, "segments": 90, "speed": 1.219386, "lateral": 0.418967, "pairs": 7, "closest": 0.379984, "usable": 0, "turns": 0, "observedSeconds": 0.5, "sideSpeed": 0.121307, "passTurns": 0, "passSeconds": 0, "turnRate": 0 }
+      ]
+    },
+    {
+      "cycle": "C",
+      "start": 712.421229,
+      "end": 853.264075,
+      "observedUntil": "2026-12-20T10:49:07.294Z",
+      "frames": 405,
+      "crossings": [
+        { "route": 2, "segments": 67, "speed": 1.215782, "lateral": 0.258717, "pairs": 5, "closest": 0.897706, "usable": 0, "turns": 2, "observedSeconds": 6.25, "sideSpeed": 0.167625, "passTurns": 0, "passSeconds": 0.25, "turnRate": 32, "passTurnRate": 0 },
+        { "route": 3, "segments": 21, "speed": 1.341345, "lateral": 0.624391, "pairs": 0, "usable": 0, "turns": 0, "observedSeconds": 1, "sideSpeed": 0.721263, "passTurns": 0, "passSeconds": 0, "turnRate": 0 },
+        { "route": 4, "segments": 43, "speed": 1.2408, "lateral": 0.478762, "pairs": 3, "closest": 0.756302, "usable": 0, "turns": 0, "observedSeconds": 0, "passTurns": 0, "passSeconds": 0 },
+        { "route": 5, "segments": 54, "speed": 1.125493, "lateral": 0.436139, "pairs": 4, "closest": 1.262316, "usable": 0, "turns": 0, "observedSeconds": 1, "sideSpeed": 0.563659, "passTurns": 0, "passSeconds": 0, "turnRate": 0 }
+      ]
+    }
+  ],
+  "simulation": {
+    "before": [
+      {
+        "seed": 42,
+        "rain": true,
+        "raw": [
+          {
+            "route": 1,
+            "frames": 16530,
+            "changes": 48,
+            "rapid": 30,
+            "travel": 182.581189,
+            "stalls": 17,
+            "opposed": { "frames": 9388, "changes": 31, "rapid": 21, "travel": 106.254245, "stalls": 0 }
+          },
+          {
+            "route": 2,
+            "frames": 19239,
+            "changes": 57,
+            "rapid": 40,
+            "travel": 191.131843,
+            "stalls": 64,
+            "opposed": { "frames": 7316, "changes": 27, "rapid": 21, "travel": 80.823797, "stalls": 0 }
+          },
+          {
+            "route": 3,
+            "frames": 15254,
+            "changes": 31,
+            "rapid": 22,
+            "travel": 106.690866,
+            "stalls": 7,
+            "opposed": { "frames": 2439, "changes": 6, "rapid": 5, "travel": 18.801717, "stalls": 0 }
+          },
+          {
+            "route": 4,
+            "frames": 8004,
+            "changes": 9,
+            "rapid": 5,
+            "travel": 71.449803,
+            "stalls": 0,
+            "opposed": { "frames": 3333, "changes": 6, "rapid": 3, "travel": 38.954405, "stalls": 0 }
+          },
+          {
+            "route": 5,
+            "frames": 26233,
+            "changes": 24,
+            "rapid": 6,
+            "travel": 157.525346,
+            "stalls": 42,
+            "opposed": { "frames": 2340, "changes": 10, "rapid": 3, "travel": 20.77251, "stalls": 0 }
+          }
+        ],
+        "crossings": [
+          { "route": 2, "segments": 126, "speed": 1.135365, "lateral": 0.18451, "pairs": 171, "closest": 1.306737, "usable": 171, "passing": 0.279261, "turns": 1, "observedSeconds": 418.5, "turnRate": 0.238949, "sideSpeed": 0.244812, "passTurns": 1, "passSeconds": 200, "passTurnRate": 0.5 },
+          { "route": 3, "segments": 113, "speed": 1.285427, "lateral": 0.075444, "pairs": 47, "closest": 1.504428, "usable": 47, "passing": 0.113288, "turns": 0, "observedSeconds": 310.25, "turnRate": 0, "sideSpeed": 0.100535, "passTurns": 0, "passSeconds": 61.5, "passTurnRate": 0 },
+          { "route": 4, "segments": 56, "speed": 1.296238, "lateral": 0.159805, "pairs": 95, "closest": 1.375395, "usable": 95, "passing": 0.348525, "turns": 0, "observedSeconds": 168.25, "turnRate": 0, "sideSpeed": 0.144202, "passTurns": 0, "passSeconds": 90.25, "passTurnRate": 0 },
+          { "route": 5, "segments": 183, "speed": 1.256619, "lateral": 0.112881, "pairs": 66, "closest": 1.363076, "usable": 66, "passing": 0.263846, "turns": 0, "observedSeconds": 580.5, "turnRate": 0, "sideSpeed": 0.127533, "passTurns": 0, "passSeconds": 76, "passTurnRate": 0 }
+        ]
+      },
+      {
+        "seed": 73,
+        "rain": true,
+        "raw": [
+          {
+            "route": 1,
+            "frames": 14781,
+            "changes": 84,
+            "rapid": 54,
+            "travel": 152.768288,
+            "stalls": 36,
+            "opposed": { "frames": 6352, "changes": 46, "rapid": 35, "travel": 77.252262, "stalls": 0 }
+          },
+          {
+            "route": 2,
+            "frames": 19305,
+            "changes": 73,
+            "rapid": 48,
+            "travel": 169.153662,
+            "stalls": 23,
+            "opposed": { "frames": 7449, "changes": 49, "rapid": 37, "travel": 66.681774, "stalls": 0 }
+          },
+          {
+            "route": 3,
+            "frames": 13975,
+            "changes": 33,
+            "rapid": 20,
+            "travel": 109.665203,
+            "stalls": 0,
+            "opposed": { "frames": 2100, "changes": 7, "rapid": 5, "travel": 20.968799, "stalls": 0 }
+          },
+          {
+            "route": 4,
+            "frames": 9514,
+            "changes": 19,
+            "rapid": 17,
+            "travel": 83.410755,
+            "stalls": 7,
+            "opposed": { "frames": 3383, "changes": 10, "rapid": 9, "travel": 40.83107, "stalls": 0 }
+          },
+          {
+            "route": 5,
+            "frames": 23964,
+            "changes": 41,
+            "rapid": 29,
+            "travel": 188.049359,
+            "stalls": 34,
+            "opposed": { "frames": 4434, "changes": 17, "rapid": 13, "travel": 41.446185, "stalls": 0 }
+          }
+        ],
+        "crossings": [
+          { "route": 2, "segments": 125, "speed": 1.153849, "lateral": 0.135549, "pairs": 147, "closest": 1.344815, "usable": 147, "passing": 0.24378, "turns": 4, "observedSeconds": 413.75, "turnRate": 0.966767, "sideSpeed": 0.202939, "passTurns": 3, "passSeconds": 200.75, "passTurnRate": 1.494396 },
+          { "route": 3, "segments": 100, "speed": 1.251973, "lateral": 0.144175, "pairs": 44, "closest": 1.527519, "usable": 44, "passing": 0.259904, "turns": 0, "observedSeconds": 288.5, "turnRate": 0, "sideSpeed": 0.176205, "passTurns": 0, "passSeconds": 56.75, "passTurnRate": 0 },
+          { "route": 4, "segments": 65, "speed": 1.255434, "lateral": 0.123406, "pairs": 70, "closest": 1.392323, "usable": 70, "passing": 0.342976, "turns": 1, "observedSeconds": 197, "turnRate": 0.507614, "sideSpeed": 0.15228, "passTurns": 0, "passSeconds": 96.25, "passTurnRate": 0 },
+          { "route": 5, "segments": 163, "speed": 1.221313, "lateral": 0.175846, "pairs": 65, "closest": 1.415929, "usable": 65, "passing": 0.213225, "turns": 1, "observedSeconds": 517.25, "turnRate": 0.19333, "sideSpeed": 0.189949, "passTurns": 0, "passSeconds": 71.25, "passTurnRate": 0 }
+        ]
+      },
+      {
+        "seed": 911,
+        "rain": true,
+        "raw": [
+          {
+            "route": 1,
+            "frames": 15615,
+            "changes": 65,
+            "rapid": 46,
+            "travel": 161.006956,
+            "stalls": 156,
+            "opposed": { "frames": 7824, "changes": 39, "rapid": 27, "travel": 88.853245, "stalls": 0 }
+          },
+          {
+            "route": 2,
+            "frames": 18428,
+            "changes": 42,
+            "rapid": 29,
+            "travel": 142.286343,
+            "stalls": 17,
+            "opposed": { "frames": 3538, "changes": 26, "rapid": 19, "travel": 44.827623, "stalls": 0 }
+          },
+          {
+            "route": 3,
+            "frames": 14795,
+            "changes": 10,
+            "rapid": 8,
+            "travel": 75.735217,
+            "stalls": 0,
+            "opposed": { "frames": 1792, "changes": 1, "rapid": 1, "travel": 10.414134, "stalls": 0 }
+          },
+          {
+            "route": 4,
+            "frames": 7756,
+            "changes": 27,
+            "rapid": 19,
+            "travel": 67.472617,
+            "stalls": 0,
+            "opposed": { "frames": 2719, "changes": 13, "rapid": 10, "travel": 33.757642, "stalls": 0 }
+          },
+          {
+            "route": 5,
+            "frames": 28277,
+            "changes": 72,
+            "rapid": 43,
+            "travel": 209.764212,
+            "stalls": 62,
+            "opposed": { "frames": 7397, "changes": 37, "rapid": 24, "travel": 72.627116, "stalls": 0 }
+          }
+        ],
+        "crossings": [
+          { "route": 2, "segments": 137, "speed": 1.19026, "lateral": 0.126908, "pairs": 82, "closest": 1.245123, "usable": 80, "passing": 0.320933, "turns": 2, "observedSeconds": 383.5, "turnRate": 0.521512, "sideSpeed": 0.156199, "passTurns": 1, "passSeconds": 80, "passTurnRate": 1.25 },
+          { "route": 3, "segments": 111, "speed": 1.272722, "lateral": 0.089827, "pairs": 47, "closest": 1.756669, "usable": 47, "passing": 0.119646, "turns": 1, "observedSeconds": 313.5, "turnRate": 0.318979, "sideSpeed": 0.085024, "passTurns": 0, "passSeconds": 72.75, "passTurnRate": 0 },
+          { "route": 4, "segments": 56, "speed": 1.241439, "lateral": 0.120327, "pairs": 46, "closest": 1.274625, "usable": 46, "passing": 0.347033, "turns": 1, "observedSeconds": 162.75, "turnRate": 0.614439, "sideSpeed": 0.162573, "passTurns": 1, "passSeconds": 71.5, "passTurnRate": 1.398601 },
+          { "route": 5, "segments": 178, "speed": 1.178528, "lateral": 0.152149, "pairs": 133, "closest": 1.356205, "usable": 133, "passing": 0.279407, "turns": 1, "observedSeconds": 624, "turnRate": 0.160256, "sideSpeed": 0.163412, "passTurns": 0, "passSeconds": 181, "passTurnRate": 0 }
+        ]
+      },
+      {
+        "seed": 2026,
+        "rain": true,
+        "raw": [
+          {
+            "route": 1,
+            "frames": 18053,
+            "changes": 70,
+            "rapid": 47,
+            "travel": 195.679238,
+            "stalls": 34,
+            "opposed": { "frames": 11535, "changes": 57, "rapid": 40, "travel": 123.769664, "stalls": 0 }
+          },
+          {
+            "route": 2,
+            "frames": 19417,
+            "changes": 26,
+            "rapid": 15,
+            "travel": 148.948807,
+            "stalls": 0,
+            "opposed": { "frames": 1498, "changes": 4, "rapid": 3, "travel": 16.67887, "stalls": 0 }
+          },
+          {
+            "route": 3,
+            "frames": 13299,
+            "changes": 21,
+            "rapid": 14,
+            "travel": 91.280011,
+            "stalls": 0,
+            "opposed": { "frames": 1096, "changes": 5, "rapid": 5, "travel": 14.073845, "stalls": 0 }
+          },
+          {
+            "route": 4,
+            "frames": 6720,
+            "changes": 10,
+            "rapid": 6,
+            "travel": 46.192713,
+            "stalls": 0,
+            "opposed": { "frames": 1975, "changes": 7, "rapid": 5, "travel": 20.767007, "stalls": 0 }
+          },
+          {
+            "route": 5,
+            "frames": 26102,
+            "changes": 65,
+            "rapid": 40,
+            "travel": 177.227804,
+            "stalls": 25,
+            "opposed": { "frames": 7409, "changes": 31, "rapid": 20, "travel": 65.543331, "stalls": 0 }
+          }
+        ],
+        "crossings": [
+          { "route": 2, "segments": 139, "speed": 1.158782, "lateral": 0.113253, "pairs": 49, "closest": 1.433482, "usable": 48, "passing": 0.332923, "turns": 1, "observedSeconds": 416.75, "turnRate": 0.239952, "sideSpeed": 0.142819, "passTurns": 0, "passSeconds": 52.5, "passTurnRate": 0 },
+          { "route": 3, "segments": 93, "speed": 1.259919, "lateral": 0.087107, "pairs": 9, "closest": 1.744842, "usable": 9, "passing": 0.23319, "turns": 1, "observedSeconds": 273.5, "turnRate": 0.365631, "sideSpeed": 0.111531, "passTurns": 0, "passSeconds": 17.75, "passTurnRate": 0 },
+          { "route": 4, "segments": 46, "speed": 1.268573, "lateral": 0.135188, "pairs": 37, "closest": 1.438625, "usable": 37, "passing": 0.218434, "turns": 0, "observedSeconds": 148.25, "turnRate": 0, "sideSpeed": 0.109545, "passTurns": 0, "passSeconds": 58.25, "passTurnRate": 0 },
+          { "route": 5, "segments": 177, "speed": 1.185959, "lateral": 0.119888, "pairs": 141, "closest": 1.364499, "usable": 141, "passing": 0.250854, "turns": 1, "observedSeconds": 574.5, "turnRate": 0.174064, "sideSpeed": 0.148556, "passTurns": 0, "passSeconds": 157.25, "passTurnRate": 0 }
+        ]
+      },
+      {
+        "seed": 101,
+        "rain": true,
+        "raw": [
+          {
+            "route": 1,
+            "frames": 15395,
+            "changes": 34,
+            "rapid": 25,
+            "travel": 183.574902,
+            "stalls": 77,
+            "opposed": { "frames": 10548, "changes": 26, "rapid": 21, "travel": 120.843956, "stalls": 0 }
+          },
+          {
+            "route": 2,
+            "frames": 17065,
+            "changes": 37,
+            "rapid": 24,
+            "travel": 150.955143,
+            "stalls": 34,
+            "opposed": { "frames": 6494, "changes": 18, "rapid": 10, "travel": 66.709429, "stalls": 0 }
+          },
+          {
+            "route": 3,
+            "frames": 14817,
+            "changes": 48,
+            "rapid": 30,
+            "travel": 113.93479,
+            "stalls": 11,
+            "opposed": { "frames": 4680, "changes": 20, "rapid": 14, "travel": 41.785182, "stalls": 0 }
+          },
+          {
+            "route": 4,
+            "frames": 10021,
+            "changes": 22,
+            "rapid": 12,
+            "travel": 86.646596,
+            "stalls": 29,
+            "opposed": { "frames": 3770, "changes": 13, "rapid": 8, "travel": 40.8821, "stalls": 0 }
+          },
+          {
+            "route": 5,
+            "frames": 27241,
+            "changes": 52,
+            "rapid": 35,
+            "travel": 157.194745,
+            "stalls": 21,
+            "opposed": { "frames": 4134, "changes": 27, "rapid": 22, "travel": 31.919964, "stalls": 0 }
+          }
+        ],
+        "crossings": [
+          { "route": 2, "segments": 124, "speed": 1.261939, "lateral": 0.194531, "pairs": 168, "closest": 1.382218, "usable": 168, "passing": 0.286093, "turns": 1, "observedSeconds": 364, "turnRate": 0.274725, "sideSpeed": 0.239695, "passTurns": 1, "passSeconds": 200.25, "passTurnRate": 0.499376 },
+          { "route": 3, "segments": 101, "speed": 1.2629, "lateral": 0.136844, "pairs": 89, "closest": 1.621665, "usable": 89, "passing": 0.156095, "turns": 2, "observedSeconds": 299.25, "turnRate": 0.668338, "sideSpeed": 0.156468, "passTurns": 0, "passSeconds": 97, "passTurnRate": 0 },
+          { "route": 4, "segments": 67, "speed": 1.21782, "lateral": 0.146558, "pairs": 86, "closest": 1.430599, "usable": 86, "passing": 0.307837, "turns": 1, "observedSeconds": 222, "turnRate": 0.45045, "sideSpeed": 0.197772, "passTurns": 0, "passSeconds": 111.75, "passTurnRate": 0 },
+          { "route": 5, "segments": 180, "speed": 1.202279, "lateral": 0.097383, "pairs": 35, "closest": 1.831641, "usable": 35, "passing": 0.257877, "turns": 2, "observedSeconds": 606, "turnRate": 0.330033, "sideSpeed": 0.122741, "passTurns": 0, "passSeconds": 52.25, "passTurnRate": 0 }
+        ]
+      },
+      {
+        "seed": 332,
+        "rain": true,
+        "raw": [
+          {
+            "route": 1,
+            "frames": 14343,
+            "changes": 54,
+            "rapid": 31,
+            "travel": 165.614535,
+            "stalls": 51,
+            "opposed": { "frames": 7931, "changes": 37, "rapid": 22, "travel": 95.590576, "stalls": 0 }
+          },
+          {
+            "route": 2,
+            "frames": 20041,
+            "changes": 40,
+            "rapid": 26,
+            "travel": 157.922408,
+            "stalls": 14,
+            "opposed": { "frames": 4139, "changes": 20, "rapid": 16, "travel": 41.340989, "stalls": 0 }
+          },
+          {
+            "route": 3,
+            "frames": 15240,
+            "changes": 38,
+            "rapid": 19,
+            "travel": 109.91007,
+            "stalls": 42,
+            "opposed": { "frames": 2588, "changes": 9, "rapid": 6, "travel": 26.84396, "stalls": 0 }
+          },
+          {
+            "route": 4,
+            "frames": 10561,
+            "changes": 33,
+            "rapid": 18,
+            "travel": 86.732996,
+            "stalls": 11,
+            "opposed": { "frames": 5338, "changes": 25, "rapid": 14, "travel": 55.080299, "stalls": 0 }
+          },
+          {
+            "route": 5,
+            "frames": 25106,
+            "changes": 43,
+            "rapid": 22,
+            "travel": 166.709903,
+            "stalls": 17,
+            "opposed": { "frames": 6874, "changes": 28, "rapid": 15, "travel": 53.70803, "stalls": 0 }
+          }
+        ],
+        "crossings": [
+          { "route": 2, "segments": 139, "speed": 1.19705, "lateral": 0.110139, "pairs": 98, "closest": 1.461045, "usable": 98, "passing": 0.297131, "turns": 4, "observedSeconds": 424.5, "turnRate": 0.942285, "sideSpeed": 0.151255, "passTurns": 1, "passSeconds": 118.5, "passTurnRate": 0.843882 },
+          { "route": 3, "segments": 105, "speed": 1.262487, "lateral": 0.084136, "pairs": 30, "closest": 1.393401, "usable": 30, "passing": 0.266116, "turns": 3, "observedSeconds": 306.25, "turnRate": 0.979592, "sideSpeed": 0.128268, "passTurns": 0, "passSeconds": 37.5, "passTurnRate": 0 },
+          { "route": 4, "segments": 66, "speed": 1.225625, "lateral": 0.100695, "pairs": 125, "closest": 1.151941, "usable": 125, "passing": 0.278601, "turns": 2, "observedSeconds": 240, "turnRate": 0.833333, "sideSpeed": 0.186222, "passTurns": 2, "passSeconds": 147.75, "passTurnRate": 1.353638 },
+          { "route": 5, "segments": 171, "speed": 1.23808, "lateral": 0.115697, "pairs": 182, "closest": 1.462461, "usable": 182, "passing": 0.213477, "turns": 2, "observedSeconds": 556.25, "turnRate": 0.359551, "sideSpeed": 0.146975, "passTurns": 1, "passSeconds": 204.25, "passTurnRate": 0.489596 }
+        ]
+      }
+    ],
+    "after": [
+      {
+        "seed": 42,
+        "rain": true,
+        "raw": [
+          {
+            "route": 1,
+            "frames": 16432,
+            "changes": 29,
+            "rapid": 17,
+            "travel": 195.405422,
+            "stalls": 93,
+            "opposed": { "frames": 8609, "changes": 14, "rapid": 9, "travel": 109.057077, "stalls": 0 }
+          },
+          {
+            "route": 2,
+            "frames": 17625,
+            "changes": 47,
+            "rapid": 34,
+            "travel": 154.845853,
+            "stalls": 29,
+            "opposed": { "frames": 4323, "changes": 28, "rapid": 25, "travel": 49.027986, "stalls": 0 }
+          },
+          {
+            "route": 3,
+            "frames": 15734,
+            "changes": 30,
+            "rapid": 11,
+            "travel": 136.682376,
+            "stalls": 54,
+            "opposed": { "frames": 3696, "changes": 10, "rapid": 6, "travel": 34.765435, "stalls": 0 }
+          },
+          {
+            "route": 4,
+            "frames": 8140,
+            "changes": 12,
+            "rapid": 6,
+            "travel": 74.135527,
+            "stalls": 2,
+            "opposed": { "frames": 3812, "changes": 4, "rapid": 1, "travel": 43.44744, "stalls": 0 }
+          },
+          {
+            "route": 5,
+            "frames": 28578,
+            "changes": 33,
+            "rapid": 7,
+            "travel": 212.389754,
+            "stalls": 118,
+            "opposed": { "frames": 7702, "changes": 19, "rapid": 7, "travel": 63.001358, "stalls": 0 }
+          }
+        ],
+        "crossings": [
+          { "route": 2, "segments": 129, "speed": 1.228207, "lateral": 0.183406, "pairs": 127, "closest": 1.361388, "usable": 117, "passing": 0.314197, "turns": 7, "observedSeconds": 369.25, "turnRate": 1.895735, "sideSpeed": 0.184674, "passTurns": 7, "passSeconds": 109.75, "passTurnRate": 6.378132 },
+          { "route": 3, "segments": 106, "speed": 1.218051, "lateral": 0.157882, "pairs": 68, "closest": 1.528908, "usable": 68, "passing": 0.216651, "turns": 2, "observedSeconds": 324.75, "turnRate": 0.615858, "sideSpeed": 0.180552, "passTurns": 0, "passSeconds": 87.5, "passTurnRate": 0 },
+          { "route": 4, "segments": 53, "speed": 1.218519, "lateral": 0.116825, "pairs": 95, "closest": 1.425976, "usable": 95, "passing": 0.27378, "turns": 1, "observedSeconds": 174, "turnRate": 0.574713, "sideSpeed": 0.21119, "passTurns": 1, "passSeconds": 107.25, "passTurnRate": 0.932401 },
+          { "route": 5, "segments": 186, "speed": 1.18877, "lateral": 0.109008, "pairs": 151, "closest": 1.416107, "usable": 151, "passing": 0.200534, "turns": 0, "observedSeconds": 639, "turnRate": 0, "sideSpeed": 0.162903, "passTurns": 0, "passSeconds": 183.5, "passTurnRate": 0 }
+        ]
+      },
+      {
+        "seed": 73,
+        "rain": true,
+        "raw": [
+          {
+            "route": 1,
+            "frames": 14625,
+            "changes": 28,
+            "rapid": 12,
+            "travel": 140.424762,
+            "stalls": 9,
+            "opposed": { "frames": 4946, "changes": 14, "rapid": 8, "travel": 56.179002, "stalls": 0 }
+          },
+          {
+            "route": 2,
+            "frames": 19330,
+            "changes": 36,
+            "rapid": 18,
+            "travel": 209.006071,
+            "stalls": 18,
+            "opposed": { "frames": 8948, "changes": 22, "rapid": 9, "travel": 105.637159, "stalls": 0 }
+          },
+          {
+            "route": 3,
+            "frames": 13050,
+            "changes": 16,
+            "rapid": 1,
+            "travel": 96.95113,
+            "stalls": 6,
+            "opposed": { "frames": 1358, "changes": 2, "rapid": 0, "travel": 9.501705, "stalls": 0 }
+          },
+          {
+            "route": 4,
+            "frames": 9436,
+            "changes": 9,
+            "rapid": 1,
+            "travel": 86.056877,
+            "stalls": 0,
+            "opposed": { "frames": 3536, "changes": 7, "rapid": 1, "travel": 44.44063, "stalls": 0 }
+          },
+          {
+            "route": 5,
+            "frames": 26205,
+            "changes": 31,
+            "rapid": 10,
+            "travel": 209.510596,
+            "stalls": 4,
+            "opposed": { "frames": 5312, "changes": 11, "rapid": 4, "travel": 51.335052, "stalls": 0 }
+          }
+        ],
+        "crossings": [
+          { "route": 2, "segments": 129, "speed": 1.184811, "lateral": 0.249652, "pairs": 189, "closest": 1.363885, "usable": 185, "passing": 0.350037, "turns": 2, "observedSeconds": 408, "turnRate": 0.490196, "sideSpeed": 0.291176, "passTurns": 2, "passSeconds": 207, "passTurnRate": 0.966184 },
+          { "route": 3, "segments": 96, "speed": 1.271675, "lateral": 0.144402, "pairs": 35, "closest": 1.699633, "usable": 35, "passing": 0.17256, "turns": 0, "observedSeconds": 273.5, "turnRate": 0, "sideSpeed": 0.157954, "passTurns": 0, "passSeconds": 47.5, "passTurnRate": 0 },
+          { "route": 4, "segments": 63, "speed": 1.254217, "lateral": 0.140864, "pairs": 85, "closest": 1.348612, "usable": 85, "passing": 0.299699, "turns": 0, "observedSeconds": 202.5, "turnRate": 0, "sideSpeed": 0.175149, "passTurns": 0, "passSeconds": 101.75, "passTurnRate": 0 },
+          { "route": 5, "segments": 165, "speed": 1.156493, "lateral": 0.143694, "pairs": 88, "closest": 1.515796, "usable": 88, "passing": 0.283764, "turns": 0, "observedSeconds": 578.5, "turnRate": 0, "sideSpeed": 0.181912, "passTurns": 0, "passSeconds": 100.75, "passTurnRate": 0 }
+        ]
+      },
+      {
+        "seed": 911,
+        "rain": true,
+        "raw": [
+          {
+            "route": 1,
+            "frames": 16036,
+            "changes": 41,
+            "rapid": 20,
+            "travel": 182.198352,
+            "stalls": 96,
+            "opposed": { "frames": 8871, "changes": 23, "rapid": 13, "travel": 105.680285, "stalls": 0 }
+          },
+          {
+            "route": 2,
+            "frames": 19154,
+            "changes": 18,
+            "rapid": 9,
+            "travel": 137.481207,
+            "stalls": 7,
+            "opposed": { "frames": 2947, "changes": 8, "rapid": 4, "travel": 27.523379, "stalls": 0 }
+          },
+          {
+            "route": 3,
+            "frames": 15112,
+            "changes": 14,
+            "rapid": 1,
+            "travel": 113.701377,
+            "stalls": 1,
+            "opposed": { "frames": 3172, "changes": 3, "rapid": 0, "travel": 32.907321, "stalls": 0 }
+          },
+          {
+            "route": 4,
+            "frames": 7505,
+            "changes": 13,
+            "rapid": 7,
+            "travel": 67.298694,
+            "stalls": 0,
+            "opposed": { "frames": 2553, "changes": 3, "rapid": 3, "travel": 31.989044, "stalls": 0 }
+          },
+          {
+            "route": 5,
+            "frames": 28528,
+            "changes": 54,
+            "rapid": 12,
+            "travel": 217.014122,
+            "stalls": 24,
+            "opposed": { "frames": 7840, "changes": 17, "rapid": 7, "travel": 78.236722, "stalls": 0 }
+          }
+        ],
+        "crossings": [
+          { "route": 2, "segments": 139, "speed": 1.214121, "lateral": 0.144989, "pairs": 61, "closest": 1.494881, "usable": 61, "passing": 0.347426, "turns": 1, "observedSeconds": 399.75, "turnRate": 0.250156, "sideSpeed": 0.152856, "passTurns": 1, "passSeconds": 68.75, "passTurnRate": 1.454545 },
+          { "route": 3, "segments": 100, "speed": 1.21699, "lateral": 0.149368, "pairs": 66, "closest": 1.456609, "usable": 66, "passing": 0.322881, "turns": 1, "observedSeconds": 336.75, "turnRate": 0.296956, "sideSpeed": 0.163002, "passTurns": 0, "passSeconds": 92.25, "passTurnRate": 0 },
+          { "route": 4, "segments": 51, "speed": 1.227478, "lateral": 0.153344, "pairs": 47, "closest": 1.367588, "usable": 47, "passing": 0.31853, "turns": 0, "observedSeconds": 159, "turnRate": 0, "sideSpeed": 0.147777, "passTurns": 0, "passSeconds": 71.25, "passTurnRate": 0 },
+          { "route": 5, "segments": 179, "speed": 1.194272, "lateral": 0.130668, "pairs": 103, "closest": 1.374658, "usable": 103, "passing": 0.299193, "turns": 3, "observedSeconds": 616.25, "turnRate": 0.486815, "sideSpeed": 0.169817, "passTurns": 1, "passSeconds": 137.25, "passTurnRate": 0.728597 }
+        ]
+      },
+      {
+        "seed": 2026,
+        "rain": true,
+        "raw": [
+          {
+            "route": 1,
+            "frames": 18718,
+            "changes": 41,
+            "rapid": 22,
+            "travel": 220.252306,
+            "stalls": 62,
+            "opposed": { "frames": 10648, "changes": 33, "rapid": 16, "travel": 127.24577, "stalls": 0 }
+          },
+          {
+            "route": 2,
+            "frames": 18930,
+            "changes": 43,
+            "rapid": 20,
+            "travel": 198.927005,
+            "stalls": 9,
+            "opposed": { "frames": 5425, "changes": 22, "rapid": 13, "travel": 63.536607, "stalls": 0 }
+          },
+          {
+            "route": 3,
+            "frames": 14765,
+            "changes": 25,
+            "rapid": 8,
+            "travel": 133.794478,
+            "stalls": 0,
+            "opposed": { "frames": 2441, "changes": 5, "rapid": 3, "travel": 29.44869, "stalls": 0 }
+          },
+          {
+            "route": 4,
+            "frames": 7218,
+            "changes": 6,
+            "rapid": 3,
+            "travel": 60.442682,
+            "stalls": 0,
+            "opposed": { "frames": 1803, "changes": 2, "rapid": 1, "travel": 23.228588, "stalls": 0 }
+          },
+          {
+            "route": 5,
+            "frames": 24773,
+            "changes": 25,
+            "rapid": 5,
+            "travel": 145.782383,
+            "stalls": 15,
+            "opposed": { "frames": 7696, "changes": 4, "rapid": 2, "travel": 59.157248, "stalls": 0 }
+          }
+        ],
+        "crossings": [
+          { "route": 2, "segments": 129, "speed": 1.130604, "lateral": 0.194296, "pairs": 89, "closest": 1.332107, "usable": 89, "passing": 0.304976, "turns": 0, "observedSeconds": 392.25, "turnRate": 0, "sideSpeed": 0.214316, "passTurns": 0, "passSeconds": 133.25, "passTurnRate": 0 },
+          { "route": 3, "segments": 99, "speed": 1.248978, "lateral": 0.152432, "pairs": 49, "closest": 1.417142, "usable": 49, "passing": 0.335296, "turns": 0, "observedSeconds": 319.5, "turnRate": 0, "sideSpeed": 0.191622, "passTurns": 0, "passSeconds": 55.25, "passTurnRate": 0 },
+          { "route": 4, "segments": 52, "speed": 1.281438, "lateral": 0.16131, "pairs": 41, "closest": 1.514615, "usable": 41, "passing": 0.383278, "turns": 0, "observedSeconds": 153.5, "turnRate": 0, "sideSpeed": 0.184877, "passTurns": 0, "passSeconds": 62.5, "passTurnRate": 0 },
+          { "route": 5, "segments": 167, "speed": 1.232031, "lateral": 0.104093, "pairs": 144, "closest": 1.527354, "usable": 144, "passing": 0.175606, "turns": 0, "observedSeconds": 541, "turnRate": 0, "sideSpeed": 0.124466, "passTurns": 0, "passSeconds": 171, "passTurnRate": 0 }
+        ]
+      },
+      {
+        "seed": 101,
+        "rain": true,
+        "raw": [
+          {
+            "route": 1,
+            "frames": 16127,
+            "changes": 25,
+            "rapid": 9,
+            "travel": 199.287247,
+            "stalls": 24,
+            "opposed": { "frames": 8212, "changes": 16, "rapid": 4, "travel": 102.174596, "stalls": 0 }
+          },
+          {
+            "route": 2,
+            "frames": 17387,
+            "changes": 33,
+            "rapid": 15,
+            "travel": 165.821489,
+            "stalls": 38,
+            "opposed": { "frames": 5979, "changes": 23, "rapid": 9, "travel": 68.127855, "stalls": 0 }
+          },
+          {
+            "route": 3,
+            "frames": 14616,
+            "changes": 22,
+            "rapid": 6,
+            "travel": 102.713644,
+            "stalls": 0,
+            "opposed": { "frames": 1888, "changes": 6, "rapid": 4, "travel": 21.102925, "stalls": 0 }
+          },
+          {
+            "route": 4,
+            "frames": 9480,
+            "changes": 13,
+            "rapid": 5,
+            "travel": 77.864061,
+            "stalls": 15,
+            "opposed": { "frames": 2927, "changes": 3, "rapid": 1, "travel": 32.262107, "stalls": 0 }
+          },
+          {
+            "route": 5,
+            "frames": 27881,
+            "changes": 34,
+            "rapid": 7,
+            "travel": 207.352385,
+            "stalls": 25,
+            "opposed": { "frames": 7250, "changes": 18, "rapid": 5, "travel": 69.494791, "stalls": 0 }
+          }
+        ],
+        "crossings": [
+          { "route": 2, "segments": 124, "speed": 1.27046, "lateral": 0.197824, "pairs": 147, "closest": 1.430137, "usable": 147, "passing": 0.339015, "turns": 1, "observedSeconds": 377.25, "turnRate": 0.265076, "sideSpeed": 0.211951, "passTurns": 1, "passSeconds": 180, "passTurnRate": 0.555556 },
+          { "route": 3, "segments": 105, "speed": 1.242849, "lateral": 0.097134, "pairs": 34, "closest": 1.650383, "usable": 34, "passing": 0.373456, "turns": 0, "observedSeconds": 302, "turnRate": 0, "sideSpeed": 0.13649, "passTurns": 0, "passSeconds": 45.5, "passTurnRate": 0 },
+          { "route": 4, "segments": 66, "speed": 1.227513, "lateral": 0.150718, "pairs": 70, "closest": 1.397371, "usable": 70, "passing": 0.294671, "turns": 1, "observedSeconds": 207.75, "turnRate": 0.481348, "sideSpeed": 0.189312, "passTurns": 1, "passSeconds": 83.5, "passTurnRate": 1.197605 },
+          { "route": 5, "segments": 181, "speed": 1.196715, "lateral": 0.130641, "pairs": 102, "closest": 1.327941, "usable": 102, "passing": 0.27268, "turns": 2, "observedSeconds": 615.5, "turnRate": 0.324939, "sideSpeed": 0.164056, "passTurns": 0, "passSeconds": 146.5, "passTurnRate": 0 }
+        ]
+      },
+      {
+        "seed": 332,
+        "rain": true,
+        "raw": [
+          {
+            "route": 1,
+            "frames": 14480,
+            "changes": 29,
+            "rapid": 14,
+            "travel": 155.446492,
+            "stalls": 29,
+            "opposed": { "frames": 6220, "changes": 15, "rapid": 7, "travel": 73.570718, "stalls": 0 }
+          },
+          {
+            "route": 2,
+            "frames": 17641,
+            "changes": 21,
+            "rapid": 5,
+            "travel": 147.623318,
+            "stalls": 0,
+            "opposed": { "frames": 3648, "changes": 8, "rapid": 3, "travel": 36.526353, "stalls": 0 }
+          },
+          {
+            "route": 3,
+            "frames": 13583,
+            "changes": 21,
+            "rapid": 4,
+            "travel": 83.43595,
+            "stalls": 0,
+            "opposed": { "frames": 1722, "changes": 6, "rapid": 0, "travel": 14.899982, "stalls": 0 }
+          },
+          {
+            "route": 4,
+            "frames": 10516,
+            "changes": 20,
+            "rapid": 6,
+            "travel": 112.57634,
+            "stalls": 0,
+            "opposed": { "frames": 3966, "changes": 14, "rapid": 6, "travel": 47.811012, "stalls": 0 }
+          },
+          {
+            "route": 5,
+            "frames": 26846,
+            "changes": 42,
+            "rapid": 14,
+            "travel": 206.821061,
+            "stalls": 91,
+            "opposed": { "frames": 10819, "changes": 26, "rapid": 10, "travel": 97.759375, "stalls": 0 }
+          }
+        ],
+        "crossings": [
+          { "route": 2, "segments": 127, "speed": 1.227585, "lateral": 0.171645, "pairs": 92, "closest": 1.429807, "usable": 92, "passing": 0.271217, "turns": 0, "observedSeconds": 368.5, "turnRate": 0, "sideSpeed": 0.180118, "passTurns": 0, "passSeconds": 104.25, "passTurnRate": 0 },
+          { "route": 3, "segments": 104, "speed": 1.30344, "lateral": 0.085087, "pairs": 43, "closest": 1.517971, "usable": 43, "passing": 0.220822, "turns": 1, "observedSeconds": 282.75, "turnRate": 0.353669, "sideSpeed": 0.116038, "passTurns": 0, "passSeconds": 58.25, "passTurnRate": 0 },
+          { "route": 4, "segments": 66, "speed": 1.237181, "lateral": 0.209343, "pairs": 115, "closest": 1.328309, "usable": 115, "passing": 0.342316, "turns": 1, "observedSeconds": 221.25, "turnRate": 0.451977, "sideSpeed": 0.263339, "passTurns": 1, "passSeconds": 103.5, "passTurnRate": 0.966184 },
+          { "route": 5, "segments": 172, "speed": 1.215663, "lateral": 0.142384, "pairs": 264, "closest": 1.36791, "usable": 264, "passing": 0.276205, "turns": 1, "observedSeconds": 603.75, "turnRate": 0.165631, "sideSpeed": 0.176222, "passTurns": 1, "passSeconds": 315.25, "passTurnRate": 0.317209 }
+        ]
+      }
+    ]
+  },
+  "arrival": {
+    "seeds": [
+      42,
+      73,
+      911,
+      137,
+      2026,
+      233,
+      680
+    ],
+    "secondCycleSeeds": [
+      42
+    ],
+    "before": {
+      "total": { "entered": 8078, "landedGreen": 5961, "landed": 8076, "otherBank": 0, "backGreen": 5, "backAfterGreen": 2, "lossHalfMetre": 0, "maxLoss": 0.254, "slowTwoSeconds": 13, "reverseMetres": 1.969, "opposedReverseMetres": 1.764 },
+      "crossings": {
+        "west": { "entered": 1458, "landedGreen": 1442, "landed": 1458, "otherBank": 0, "backGreen": 0, "backAfterGreen": 0, "lossHalfMetre": 0, "maxLoss": 0.254, "slowTwoSeconds": 8, "reverseMetres": 0.685, "opposedReverseMetres": 0.597 },
+        "south": { "entered": 1795, "landedGreen": 852, "landed": 1794, "otherBank": 0, "backGreen": 0, "backAfterGreen": 1, "lossHalfMetre": 0, "maxLoss": 0.086, "slowTwoSeconds": 3, "reverseMetres": 0.087, "opposedReverseMetres": 0.087 },
+        "east": { "entered": 1567, "landedGreen": 1529, "landed": 1566, "otherBank": 0, "backGreen": 3, "backAfterGreen": 1, "lossHalfMetre": 0, "maxLoss": 0.237, "slowTwoSeconds": 0, "reverseMetres": 0.616, "opposedReverseMetres": 0.546 },
+        "north": { "entered": 671, "landedGreen": 628, "landed": 671, "otherBank": 0, "backGreen": 1, "backAfterGreen": 0, "lossHalfMetre": 0, "maxLoss": 0.135, "slowTwoSeconds": 2, "reverseMetres": 0.389, "opposedReverseMetres": 0.351 },
+        "diag": { "entered": 2587, "landedGreen": 1510, "landed": 2587, "otherBank": 0, "backGreen": 1, "backAfterGreen": 0, "lossHalfMetre": 0, "maxLoss": 0.147, "slowTwoSeconds": 0, "reverseMetres": 0.195, "opposedReverseMetres": 0.185 }
+      },
+      "dry": { "entered": 4451, "landedGreen": 3425, "landed": 4449, "otherBank": 0, "backGreen": 1, "backAfterGreen": 2, "lossHalfMetre": 0, "maxLoss": 0.254, "slowTwoSeconds": 5, "reverseMetres": 0.624, "opposedReverseMetres": 0.586 },
+      "rain": { "entered": 3627, "landedGreen": 2536, "landed": 3627, "otherBank": 0, "backGreen": 4, "backAfterGreen": 0, "lossHalfMetre": 0, "maxLoss": 0.237, "slowTwoSeconds": 8, "reverseMetres": 1.345, "opposedReverseMetres": 1.178 },
+      "misses": [
+        { "seed": 42, "rain": false, "start": 140, "id": 219, "life": 0, "route": -3, "entry": 13.6, "landing": null, "otherBank": false, "backGreen": false, "backAfterGreen": true, "maxLoss": 0, "lossStart": 18.6, "lossEnd": 18.667, "reverse": 0, "opposed": 0, "longestSlowSeconds": 0.1 },
+        { "seed": 2026, "rain": false, "start": 0, "id": 148, "life": 0, "route": -2, "entry": 8.233, "landing": null, "otherBank": false, "backGreen": false, "backAfterGreen": true, "maxLoss": 0, "lossStart": 20.6, "lossEnd": 21.367, "reverse": 0, "opposed": 0, "longestSlowSeconds": 0.067 }
+      ]
+    },
+    "after": {
+      "total": { "entered": 8029, "landedGreen": 5802, "landed": 8027, "otherBank": 1, "backGreen": 6, "backAfterGreen": 1, "lossHalfMetre": 0, "maxLoss": 0.496, "slowTwoSeconds": 18, "reverseMetres": 2.906, "opposedReverseMetres": 2.233 },
+      "crossings": {
+        "west": { "entered": 1443, "landedGreen": 1418, "landed": 1443, "otherBank": 0, "backGreen": 1, "backAfterGreen": 0, "lossHalfMetre": 0, "maxLoss": 0.496, "slowTwoSeconds": 6, "reverseMetres": 1.301, "opposedReverseMetres": 1.109 },
+        "south": { "entered": 1778, "landedGreen": 819, "landed": 1777, "otherBank": 0, "backGreen": 0, "backAfterGreen": 1, "lossHalfMetre": 0, "maxLoss": 0.093, "slowTwoSeconds": 4, "reverseMetres": 0.116, "opposedReverseMetres": 0.019 },
+        "east": { "entered": 1537, "landedGreen": 1506, "landed": 1537, "otherBank": 0, "backGreen": 2, "backAfterGreen": 0, "lossHalfMetre": 0, "maxLoss": 0.206, "slowTwoSeconds": 3, "reverseMetres": 0.334, "opposedReverseMetres": 0.021 },
+        "north": { "entered": 663, "landedGreen": 612, "landed": 662, "otherBank": 1, "backGreen": 1, "backAfterGreen": 0, "lossHalfMetre": 0, "maxLoss": 0.135, "slowTwoSeconds": 3, "reverseMetres": 1.148, "opposedReverseMetres": 1.083 },
+        "diag": { "entered": 2608, "landedGreen": 1447, "landed": 2608, "otherBank": 0, "backGreen": 2, "backAfterGreen": 0, "lossHalfMetre": 0, "maxLoss": 0.004, "slowTwoSeconds": 2, "reverseMetres": 0.004, "opposedReverseMetres": 0 }
+      },
+      "dry": { "entered": 4408, "landedGreen": 3309, "landed": 4407, "otherBank": 1, "backGreen": 2, "backAfterGreen": 0, "lossHalfMetre": 0, "maxLoss": 0.496, "slowTwoSeconds": 10, "reverseMetres": 1.427, "opposedReverseMetres": 1.334 },
+      "rain": { "entered": 3621, "landedGreen": 2493, "landed": 3620, "otherBank": 0, "backGreen": 4, "backAfterGreen": 1, "lossHalfMetre": 0, "maxLoss": 0.206, "slowTwoSeconds": 8, "reverseMetres": 1.479, "opposedReverseMetres": 0.899 },
+      "misses": [
+        { "seed": 42, "rain": false, "start": 0, "id": 166, "life": 0, "route": 4, "entry": 2.067, "landing": null, "otherBank": true, "backGreen": false, "backAfterGreen": false, "maxLoss": 0, "lossStart": 0, "lossEnd": 0, "reverse": 0, "opposed": 0, "longestSlowSeconds": 0 },
+        { "seed": 42, "rain": true, "start": 0, "id": 583, "life": 0, "route": -2, "entry": 4.633, "landing": null, "otherBank": false, "backGreen": false, "backAfterGreen": true, "maxLoss": 0, "lossStart": 12.767, "lossEnd": 12.833, "reverse": 0, "opposed": 0, "longestSlowSeconds": 0.3 }
+      ]
+    },
+    "paired": { "n": 7438, "beforeLanded": 7436, "afterLanded": 7436, "beforeSlow": 12, "afterSlow": 18 }
+  },
+  "opposingNorth": {
+    "before": [
+      [
+        {
+          "seed": 42,
+          "rain": false,
+          "center": { "personSeconds": 518.7333, "slowPersonSeconds": 15.6, "slowPercent": 3.0073, "lateralMeters": 133.8828, "reversals": 42 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        },
+        {
+          "seed": 7,
+          "rain": false,
+          "center": { "personSeconds": 451.3667, "slowPersonSeconds": 0.2, "slowPercent": 0.0443, "lateralMeters": 94.3243, "reversals": 14 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        },
+        {
+          "seed": 123,
+          "rain": false,
+          "center": { "personSeconds": 487.5667, "slowPersonSeconds": 1.5, "slowPercent": 0.3077, "lateralMeters": 114.4495, "reversals": 30 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        },
+        {
+          "seed": 137,
+          "rain": false,
+          "center": { "personSeconds": 461.0333, "slowPersonSeconds": 1.3333, "slowPercent": 0.2892, "lateralMeters": 108.1896, "reversals": 29 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        },
+        {
+          "seed": 911,
+          "rain": false,
+          "center": { "personSeconds": 495.3667, "slowPersonSeconds": 1.0333, "slowPercent": 0.2086, "lateralMeters": 117.5442, "reversals": 37 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        },
+        {
+          "seed": 2026,
+          "rain": false,
+          "center": { "personSeconds": 498.9667, "slowPersonSeconds": 4.8, "slowPercent": 0.962, "lateralMeters": 127.4466, "reversals": 38 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        }
+      ],
+      [
+        {
+          "seed": 42,
+          "rain": true,
+          "center": { "personSeconds": 459.3, "slowPersonSeconds": 6.3333, "slowPercent": 1.3789, "lateralMeters": 135.0043, "reversals": 65 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        },
+        {
+          "seed": 7,
+          "rain": true,
+          "center": { "personSeconds": 485.6667, "slowPersonSeconds": 3.8667, "slowPercent": 0.7962, "lateralMeters": 135.1743, "reversals": 50 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        },
+        {
+          "seed": 123,
+          "rain": true,
+          "center": { "personSeconds": 474.4667, "slowPersonSeconds": 0, "slowPercent": 0, "lateralMeters": 128.2694, "reversals": 23 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        },
+        {
+          "seed": 137,
+          "rain": true,
+          "center": { "personSeconds": 427.9, "slowPersonSeconds": 0, "slowPercent": 0, "lateralMeters": 128.2228, "reversals": 16 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        },
+        {
+          "seed": 911,
+          "rain": true,
+          "center": { "personSeconds": 441.5, "slowPersonSeconds": 0, "slowPercent": 0, "lateralMeters": 111.1382, "reversals": 15 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        },
+        {
+          "seed": 2026,
+          "rain": true,
+          "center": { "personSeconds": 485.1, "slowPersonSeconds": 5.3333, "slowPercent": 1.0994, "lateralMeters": 137.031, "reversals": 37 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        }
+      ]
+    ],
+    "after": [
+      [
+        {
+          "seed": 42,
+          "rain": false,
+          "center": { "personSeconds": 482.7667, "slowPersonSeconds": 1.2667, "slowPercent": 0.2624, "lateralMeters": 109.2413, "reversals": 9 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        },
+        {
+          "seed": 7,
+          "rain": false,
+          "center": { "personSeconds": 476.4333, "slowPersonSeconds": 0.8333, "slowPercent": 0.1749, "lateralMeters": 107.2172, "reversals": 3 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        },
+        {
+          "seed": 123,
+          "rain": false,
+          "center": { "personSeconds": 511.1667, "slowPersonSeconds": 10.0333, "slowPercent": 1.9628, "lateralMeters": 122.5652, "reversals": 15 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        },
+        {
+          "seed": 137,
+          "rain": false,
+          "center": { "personSeconds": 469.6, "slowPersonSeconds": 6.5667, "slowPercent": 1.3984, "lateralMeters": 107.0911, "reversals": 3 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        },
+        {
+          "seed": 911,
+          "rain": false,
+          "center": { "personSeconds": 475.9667, "slowPersonSeconds": 0.5, "slowPercent": 0.105, "lateralMeters": 104.6815, "reversals": 5 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        },
+        {
+          "seed": 2026,
+          "rain": false,
+          "center": { "personSeconds": 493.7667, "slowPersonSeconds": 8.2667, "slowPercent": 1.6742, "lateralMeters": 117.697, "reversals": 10 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        }
+      ],
+      [
+        {
+          "seed": 42,
+          "rain": true,
+          "center": { "personSeconds": 461.0333, "slowPersonSeconds": 4.6, "slowPercent": 0.9978, "lateralMeters": 149.7927, "reversals": 27 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        },
+        {
+          "seed": 7,
+          "rain": true,
+          "center": { "personSeconds": 479.6667, "slowPersonSeconds": 4.1333, "slowPercent": 0.8617, "lateralMeters": 144.8567, "reversals": 14 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        },
+        {
+          "seed": 123,
+          "rain": true,
+          "center": { "personSeconds": 462.1667, "slowPersonSeconds": 0, "slowPercent": 0, "lateralMeters": 135.2161, "reversals": 9 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        },
+        {
+          "seed": 137,
+          "rain": true,
+          "center": { "personSeconds": 420.5, "slowPersonSeconds": 0, "slowPercent": 0, "lateralMeters": 124.4608, "reversals": 10 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        },
+        {
+          "seed": 911,
+          "rain": true,
+          "center": { "personSeconds": 433.6, "slowPersonSeconds": 0, "slowPercent": 0, "lateralMeters": 113.4271, "reversals": 4 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        },
+        {
+          "seed": 2026,
+          "rain": true,
+          "center": { "personSeconds": 461.6667, "slowPersonSeconds": 4.1333, "slowPercent": 0.8953, "lateralMeters": 136.141, "reversals": 13 },
+          "cohort": { "people": 60, "entered": 60, "landed": 60 },
+          "contacts": 0
+        }
+      ]
+    ]
+  }
+}

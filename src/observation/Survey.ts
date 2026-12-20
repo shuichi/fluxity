@@ -15,8 +15,54 @@ export interface Passage {
   direction: number;
   speed: number;
   lateral: number;
+  turns: number;
+  observedSeconds: number;
+  sideSpeeds: number[];
+  passTurns: number;
+  passSeconds: number;
   // Short, anonymous traces in metres. The originating slot/track ID is discarded.
   path: [number, number][];
+}
+
+/** Use a common time grid for irregular camera frames and the simulation.
+ * Compare two successive half-second movements of smoothed foot positions.
+ * Only count exposure where both movements could have been observed. */
+function lateralMotion(points: Sample[], encounters: number[]) {
+  const sides: number[] = [], sideSpeeds: number[] = [];
+  let turns = 0, observedSeconds = 0, passTurns = 0, passSeconds = 0, previous = 0, j = 1;
+  for (let t = points[0].time; t <= points.at(-1)!.time + 1e-6; t += 0.25) {
+    while (j + 1 < points.length && points[j].time < t) j++;
+    const a = points[j - 1], b = points[j];
+    if (b.time - a.time > 0.4) { sides.length = 0; previous = 0; continue; }
+    const side = a.side + (b.side - a.side) * (t - a.time) / (b.time - a.time);
+    sides.push(side);
+    if (sides.length < 7) continue;
+    // Discard windows containing a jump to a different foot or canopy.
+    let stable = true;
+    for (let i = 1; i < 6; i++) {
+      if (Math.abs(sides[i] - (sides[i - 1] + sides[i + 1]) / 2) > 0.25) stable = false;
+    }
+    if (stable) {
+      const left = (sides[0] + sides[1] + sides[2]) / 3;
+      const middle = (sides[2] + sides[3] + sides[4]) / 3;
+      const right = (sides[4] + sides[5] + sides[6]) / 3;
+      const before = (middle - left) * 2, after = (right - middle) * 2;
+      const turn = before * after < 0 && Math.min(Math.abs(before), Math.abs(after)) >= 0.2
+        ? Math.sign(after) : 0;
+      // A walker passing several others at once contributes each window once.
+      const passing = encounters.some(at => Math.abs(t - 0.75 - at) <= 0.9);
+      if (turn && turn !== previous) {
+        turns++;
+        if (passing) passTurns++;
+      }
+      previous = turn;
+      observedSeconds += 0.25;
+      if (passing) passSeconds += 0.25;
+      sideSpeeds.push((Math.abs(before) + Math.abs(after)) / 2);
+    } else previous = 0;
+    sides.shift();
+  }
+  return { turns, observedSeconds, sideSpeeds, passTurns, passSeconds };
 }
 
 export interface Survey {
@@ -25,7 +71,7 @@ export interface Survey {
 }
 
 /** Estimate the slope over a short arc instead of differentiating noisy feet. */
-function passage(points: Sample[]): Passage | undefined {
+function passage(points: Sample[]) {
   const first = points[0], last = points[points.length - 1];
   if (points.length < 4 || last.time - first.time < 0.75) return;
   const direction = Math.sign(last.along - first.along);
@@ -42,7 +88,7 @@ function passage(points: Sample[]): Passage | undefined {
   }
   const speed = forward * direction / xx, lateral = Math.abs(across / xx);
   if (speed < 0.4 || speed > 2.6 || lateral > speed) return;
-  return { direction, speed, lateral, path: points.map(p => [p.along, p.side]) };
+  return { direction, speed, lateral };
 }
 
 /** Both tracks must be seen at the same instants on opposite sides of an
@@ -99,11 +145,12 @@ function passingSpeed(points: Sample[], at: number) {
 function summarise(route: number, segments: Segment[]) {
   const passages: Passage[] = [], distances: number[] = [], passing: number[] = [];
   const groups: Sample[][][] = [[], []];
+  const arcs = new Map<Sample[], { direction: number; speed: number; lateral: number; encounters: number[] }>();
   for (const s of segments) {
     if (s.route !== route || !s.confirmed) continue;
     const result = passage(s.points);
     if (!result) continue;
-    passages.push(result);
+    arcs.set(s.points, { ...result, encounters: [] });
     groups[result.direction > 0 ? 0 : 1].push(s.points);
   }
   for (const a of groups[0]) for (const b of groups[1]) {
@@ -112,8 +159,13 @@ function summarise(route: number, segments: Segment[]) {
     if (!event) continue;
     distances.push(event.distance);
     if (event.distance < 0.4) continue;
+    arcs.get(a)!.encounters.push(event.at);
+    arcs.get(b)!.encounters.push(event.at);
     const left = passingSpeed(a, event.at), right = passingSpeed(b, event.at);
     if (left !== undefined && right !== undefined) passing.push((left + right) / 2);
+  }
+  for (const [points, { encounters, ...motion }] of arcs) {
+    passages.push({ ...motion, ...lateralMotion(points, encounters), path: points.map(p => [p.along, p.side]) });
   }
   return { route, passages, distances, passing };
 }

@@ -43,9 +43,15 @@ export function comparisonHTML(route: number, video?: Survey, sim?: Survey) {
     ['segments', 'Paths'], ['speed', 'Forward m/s'], ['lateral', 'Lateral m/s'],
     ['pairs', 'Pairs ≤2 m'], ['closest', 'Closest m'],
     ['usable', 'Usable pairs'], ['passing', 'Pass lateral m/s'],
+    ['sideSpeed', 'Local lateral m/s'], ['observedSeconds', 'Person-s'],
+    ['turns', 'Reversals'], ['turnRate', 'Per 100 person-s'],
+    ['passSeconds', 'Pass person-s'], ['passTurns', 'Pass reversals'], ['passTurnRate', 'Per 100 pass person-s'],
   ] as const).map(([key, title]) => {
-    const x = left?.[key], y = right?.[key];
-    const show = (v?: number) => key === 'segments' || key === 'pairs' || key === 'usable' ? v ?? '—' : fmt(v);
+    const [x, y] = [left, right].map(m => {
+      if ((key === 'turns' && !m?.observedSeconds) || (key === 'passTurns' && !m?.passSeconds)) return;
+      return m?.[key];
+    });
+    const show = (v?: number) => ['segments', 'pairs', 'usable', 'turns', 'passTurns'].includes(key) ? v ?? '—' : fmt(v);
     return `<tr><th>${title}</th><td>${show(x)}</td><td>${show(y)}</td><td>${x === undefined || y === undefined ? '—' : show(+(y - x).toFixed(2))}</td></tr>`;
   });
   const heat = banks.map((name, i) => {
@@ -62,6 +68,8 @@ export function comparisonHTML(route: number, video?: Survey, sim?: Survey) {
   return `<table><thead><tr><th>Motion</th><th>Video</th><th>Sim</th><th>Δ</th></tr></thead><tbody>${rows.join('')}</tbody></table>
     <p>Median speeds and estimated centre distances · Δ = Sim − Video. Paths can be fragments. Small samples and occlusion can bias results.</p>
     <p>Pass lateral uses short movements within 0.9 s of closest approach, with stable tracks on both sides.</p>
+    <p>Local lateral is the median of short-window sideways speeds. Reversals count opposite sideways movements of at least 0.20 m/s over two half-seconds. Rates use only observable time. Pass reversals are within 0.9 s of a 0.40–2 m encounter.</p>
+    ${left && left.passSeconds < 10 ? `<p>Less than 10 person-seconds of clear video ${left.observedSeconds < 10 ? 'overall and during passes' : 'during passes'}. A single reversal can change the rate substantially.</p>` : ''}
     ${left && left.usable < 5 ? '<p>Too few usable video pairs for a reliable comparison.</p>' : ''}
     ${close ? `<p>Check tracking · ${close} video pair(s) below 0.40 m. Foot positions may be inaccurate.</p>` : ''}
     <div class="survey-pair"><div>Video${paths(a, site.width)}</div><div>Sim${paths(b, site.width)}</div></div>

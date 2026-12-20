@@ -61,9 +61,11 @@ export class Simulation {
   readonly encounters: EncounterState;
   readonly activities?: ShibuyaActivities;
   private readonly enhancedCrossing: boolean;
+  private readonly progressAxis = { x: 0, z: 0 };
   private readonly encounterContext = {
     reciprocal: false, followingTrail: false, roadAccess: false, speedLimit: 0, dt: FIXED_DT,
     crossingDensity: undefined as number | undefined,
+    progressAxis: undefined as Direction | undefined,
     stationary: undefined as Uint8Array | undefined, crossingBearing: undefined as Direction | undefined,
   };
   private readonly traffic: TrafficSignal | undefined;
@@ -625,14 +627,20 @@ export class Simulation {
       const maxSpeed = a.preferredSpeed[i] * crossingPace * Math.max(1, activityPace) * 1.12;
       const speedLimit = Math.max(maxSpeed, Math.hypot(read.vx[i], read.vz[i]) - PEDESTRIAN_ACCELERATION * dt);
       this.encounterContext.speedLimit = speedLimit;
-      const reciprocal = this.enhancedCrossing && followingTrack && !crossingClosed && freeToAct && !takingPhoto;
+      // Displaced walkers can temporarily lose sight of their track. Keep the
+      // trip axis until they reach the sidewalk, even during a lateral merge.
+      const canAvoid = this.enhancedCrossing && !crossingClosed && freeToAct && !takingPhoto;
+      const axis = guardedRoad && (canAvoid || greenReturn || followingTrack)
+        ? this.crosswalkFlow?.progressAxis(i, read.x[i], read.z[i], radius, this.progressAxis) : undefined;
+      const reciprocal = canAvoid && (followingTrack || !!axis);
       const roadAccess = clearance ? !!clearance.roadAccess[i] : !!followingTrack && this.crosswalkFlow!.usesDetourSurface(i);
       this.encounterContext.reciprocal = !!reciprocal;
+      this.encounterContext.progressAxis = axis;
       this.encounterContext.crossingDensity = reciprocal ? this.crosswalkFlow!.densityAt(read.x[i], read.z[i]) : undefined;
       this.encounterContext.followingTrail = trailLimit !== undefined;
       this.encounterContext.roadAccess = roadAccess;
       const inSignalQueue = this.enhancedCrossing && sidewalkOnly && (waitingAtSignal || staging || followingTrack);
-      const walkingContext = reciprocal || roadAccess ? this.encounterContext : inSignalQueue ? this.queueContext : undefined;
+      const walkingContext = reciprocal || roadAccess || axis ? this.encounterContext : inSignalQueue ? this.queueContext : undefined;
       this.avoidance.compute(i, a, this.grid, this.direction, this.settings, this.velocity, speedScale, stayOnSidewalk,
         holdingAtSignal ? this.holdingContext : walkingContext);
       if (takingPhoto || (order === 'wait' && !this.avoidance.yieldingAtCurb)) {

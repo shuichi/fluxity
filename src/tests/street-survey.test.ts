@@ -69,8 +69,49 @@ describe('motion in a shared ground plane', () => {
     const result = survey.finish();
     expect(movement(result.crossings[3]).closest).toBeCloseTo(0.2);
     expect(result.crossings[3].passing).toEqual([]);
+    expect(movement(result.crossings[3]).passTurnRate).toBeUndefined();
     expect(comparisonHTML(5, result)).toContain('below 0.40 m');
     expect(comparisonHTML(5, undefined, result)).not.toContain('below 0.40 m');
+  });
+
+  it.each([4, 8])('counts one sustained reversal even when two walkers pass together at %i Hz', fps => {
+    const s = new StreetSurvey('map');
+    for (let i = 0; i <= fps * 4; i++) {
+      const t = i / fps - 2;
+      s.walk(i / fps, [walker(1, t, 0.6 - 0.5 * Math.abs(t)), walker(2, -t, -0.5), walker(3, -t, -1.1)]);
+    }
+    const result = s.finish(), c = movement(result.crossings[3]);
+    expect(c.pairs).toBe(2);
+    expect(c.turns).toBe(1);
+    expect(c.observedSeconds).toBe(3 * 2.75);
+    expect(c.turnRate).toBeCloseTo(100 / c.observedSeconds);
+    expect(c.passTurns).toBe(1);
+    expect(c.passSeconds).toBeLessThanOrEqual(c.observedSeconds);
+    expect(c.passTurnRate).toBeCloseTo(100 / c.passSeconds);
+    expect(comparisonHTML(5, result, result)).toContain('Pass reversals');
+  });
+
+  it('distinguishes no measurable windows from a clear straight crossing', () => {
+    for (const mode of ['short', 'gap', 'spike', 'straight']) {
+      const s = new StreetSurvey('map');
+      for (let i = 0; i <= (mode === 'short' ? 5 : 8); i++) {
+        if (mode === 'gap' && i === 4) continue;
+        s.walk(i / 4, [walker(1, i / 4 - 1, mode === 'spike' && i === 4 ? 0.5 : 0)]);
+      }
+      const c = movement(s.finish().crossings[3]);
+      expect(c.segments).toBe(1);
+      expect(c.turns).toBe(0);
+      expect(c.observedSeconds).toBe(mode === 'straight' ? 0.75 : 0);
+      expect(c.turnRate).toBe(mode === 'straight' ? 0 : undefined);
+      expect(c.passTurnRate).toBeUndefined();
+      if (mode === 'straight') expect(c.sideSpeed).toBeCloseTo(0);
+      else expect(c.sideSpeed).toBeUndefined();
+      const row = comparisonHTML(5, s.finish(), s.finish());
+      expect(row).toContain(mode === 'straight' ? 'Reversals</th><td>0</td><td>0</td><td>0</td>' :
+        'Reversals</th><td>—</td><td>—</td><td>—</td>');
+      expect(row).toContain('Pass reversals</th><td>—</td>');
+      expect(row).toContain('overall and during passes');
+    }
   });
 
   it('does not bridge a gap, count tentative fragments, or match walkers at different times', () => {

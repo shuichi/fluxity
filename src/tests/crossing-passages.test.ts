@@ -154,6 +154,33 @@ it('keeps the gap when an attached leader slows to a stop', () => {
   expect(run.at(-1)).toMatchObject({ leader: 1, limit: 0 });
 });
 
+it.each([false, true])('gets both opposing groups across without carrying a walker backwards (rain=%s)', rain => {
+  const sim = crossingScene(false, 42);
+  sim.updateSettings({ crossingCoordination: 'trail', rain });
+  const a = sim.agents, landed = new Set<number>();
+  const peak = new Float64Array(a.count).fill(-Infinity);
+  let worst = 0;
+  for (let step = 0; step < 24 * 30 && landed.size < a.count; step++) {
+    sim.step();
+    for (let i = 0; i < a.count; i++) {
+      if (landed.has(i)) continue;
+      const x = a.current.x[i], z = a.current.z[i];
+      const along = (x - mark.from.x) * ux + (z - mark.from.z) * uz;
+      const progress = (i % 2 ? -1 : 1) * (along - length / 2);
+      if (sim.navigation.urban!.isSidewalk(x, z, a.radius[i] + 0.015)) {
+        if (peak[i] === -Infinity) continue; // Rear rows can start on the approach.
+        expect(progress).toBeGreaterThan(0);
+        landed.add(i);
+      } else {
+        peak[i] = Math.max(peak[i], progress);
+        worst = Math.max(worst, peak[i] - progress);
+      }
+    }
+  }
+  expect(worst).toBeLessThan(0.5);
+  expect(landed.size).toBe(a.count);
+});
+
 it('forms a chain of at least three moving walkers in the two-way crossing', () => {
   const sim = crossingScene();
   sim.updateSettings({ crossingCoordination: 'trail' });

@@ -17,7 +17,7 @@ function encounter(speeds: [number, number], separation: number, stationary = ne
   agents.current.x.set([0, separation]); agents.current.vx.set(speeds);
   agents.preferredSpeed.set(speeds.map(Math.abs));
   const steering = new Steering(path, undefined, undefined, e);
-  function tick(crossingDensity?: number, rain = false, onMarking = false) {
+  function tick(crossingDensity?: number, rain = false, onMarking = false, onRoad = false) {
     const { current, next } = agents;
     grid.rebuild(current.x, current.z, 2);
     for (let id = 0; id < 2; id++) {
@@ -25,7 +25,8 @@ function encounter(speeds: [number, number], separation: number, stationary = ne
       if (!stationary[id]) {
         e.advance(id, FIXED_DT);
         steering.compute(id, agents, grid, { x: Math.sign(speeds[id]), z: 0 }, { ...DEFAULT_CONFIG, rain }, v, 1, false,
-          { reciprocal: true, stationary, crossingDensity, crossingBearing: onMarking ? { x: 1, z: 0 } : undefined });
+          { reciprocal: true, stationary, crossingDensity, crossingBearing: onMarking ? { x: 1, z: 0 } : undefined,
+            progressAxis: onRoad ? { x: Math.sign(speeds[id]), z: 0 } : undefined });
         expect(steering.resolvedNextVelocity).toBe(true);
         expect(Math.hypot(v.x - current.vx[id], v.z - current.vz[id])).toBeLessThanOrEqual(PEDESTRIAN_ACCELERATION * FIXED_DT + 1e-6);
       }
@@ -40,6 +41,39 @@ function encounter(speeds: [number, number], separation: number, stationary = ne
 }
 
 describe('finite-horizon pedestrian avoidance', () => {
+  it('stops reinforcing reverse motion on a forward recovery leg but allows a planned retreat', () => {
+    const { agents, grid, steering } = encounter([1.35, -1.35], 0.53);
+    agents.current.vx[0] = -0.25;
+    grid.rebuild(agents.current.x, agents.current.z, 2);
+    function recovery(x: number, onRoad: boolean) {
+      const v = { x: 0, z: 0 };
+      steering.compute(0, agents, grid, { x, z: 0 }, DEFAULT_CONFIG, v, 1, false,
+        { roadAccess: true, progressAxis: onRoad ? { x: 1, z: 0 } : undefined });
+      return v.x;
+    }
+    expect(recovery(1, false)).toBeLessThan(0);
+    expect(recovery(1, true)).toBeCloseTo(0);
+    expect(recovery(-1, true)).toBeLessThan(0);
+  });
+
+  it.each([false, true])('steps around a stopped head-on pair even without measured approach (rain=%s)', rain => {
+    const { agents, tick } = encounter([1.35, -1.35], 0.64);
+    agents.current.vx.fill(0);
+    let separation = Infinity;
+    for (let frame = 0; frame < 60; frame++) {
+      separation = Math.min(separation, tick(1, rain, true, true));
+      const { x, vx, z } = agents.current;
+      expect(vx[0]).toBeGreaterThanOrEqual(-1e-6);
+      expect(vx[1]).toBeLessThanOrEqual(1e-6);
+      if (frame === 9) {
+        expect(z[0]).toBeLessThan(-0.05);
+        expect(z[1]).toBeGreaterThan(0.05);
+      }
+      if (frame === 59) expect(x[0] - x[1]).toBeGreaterThan(0.5);
+    }
+    expect(separation).toBeGreaterThanOrEqual(0.5);
+  });
+
   it.each([-1, 1])('takes one anticipatory step on side %i before a close umbrella pass', side => {
     const { agents, tick } = encounter([1.35, -1.35], 3);
     agents.current.z[1] = side * 1.18;
@@ -181,15 +215,37 @@ describe('finite-horizon pedestrian avoidance', () => {
     }
   });
 
-  it.each([-1, 1])('allows half an umbrella width per second towards side %i for an unobstructed sidestep', sign => {
+  it.each([-1, 1])('allows 1.25 umbrella radii per second towards side %i for a clear sidestep', sign => {
     const agents = new AgentData(1), solver = new ReciprocalAvoidance();
     agents.radius[0] = 0.25;
     agents.current.vx[0] = 1;
-    agents.current.vz[0] = sign * (UMBRELLA_RADIUS - 0.02);
+    agents.current.vz[0] = sign * (UMBRELLA_RADIUS * 1.25 - 0.02);
     const axis = { x: 1, z: 0 }, v = { x: 0, z: 0 };
     solver.solve(0, agents, 1, sign, 1.8, FIXED_DT, 1.5, undefined, 1, UMBRELLA_RADIUS, v, axis);
-    expect(sign * v.z).toBeCloseTo(UMBRELLA_RADIUS);
+    expect(sign * v.z).toBeCloseTo(UMBRELLA_RADIUS * 1.25);
     expect(v.x).toBeCloseTo(1);
+  });
+
+  it.each([-1, 1])('finishes a sideways step before reversing on the crossing, sign %i', sign => {
+    const agents = new AgentData(1), solver = new ReciprocalAvoidance();
+    const axis = { x: 0.6, z: 0.8 }, v = { x: 0, z: 0 };
+    agents.radius[0] = 0.25;
+    agents.current.vx[0] = axis.x + axis.z * sign * 0.22;
+    agents.current.vz[0] = axis.z - axis.x * sign * 0.22;
+    let reversed = false;
+    for (let frame = 0; frame < 60; frame++) {
+      const vx = agents.current.vx[0], vz = agents.current.vz[0];
+      solver.solve(0, agents, axis.x - axis.z * sign * 0.6, axis.z + axis.x * sign * 0.6,
+        1.8, FIXED_DT, 1.5, undefined, 1, 0, v, axis, axis);
+      const across = (v.x * axis.z - v.z * axis.x) * sign;
+      if (!frame) expect(across).toBeCloseTo(0.22 - 0.11 * FIXED_DT / 0.3, 5);
+      expect(v.x * axis.x + v.z * axis.z).toBeCloseTo(1, 5);
+      expect(Math.hypot(v.x - vx, v.z - vz)).toBeLessThanOrEqual(PEDESTRIAN_ACCELERATION * FIXED_DT + 1e-6);
+      agents.current.vx[0] = v.x;
+      agents.current.vz[0] = v.z;
+      if (across < -0.2) reversed = true;
+    }
+    expect(reversed).toBe(true);
   });
 
   it('recovers pace faster with an open umbrella, respecting acceleration even after a stop', () => {

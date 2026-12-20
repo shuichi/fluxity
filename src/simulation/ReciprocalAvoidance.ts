@@ -4,7 +4,7 @@ import type { Velocity } from './Steering';
 
 const MAX_PLANES = 12;
 const EPS = 1e-8;
-// A pair can normally share a lateral correction of one body or umbrella diameter per second.
+// Allow a little more lateral travel between approaching umbrellas.
 const LATERAL_STEP_SECONDS = 1;
 // Opposed walkers share a planning interval. Individual attention spans
 // otherwise put the same encounter on a braking cap for one and a tangent
@@ -73,7 +73,7 @@ export class ReciprocalAvoidance {
   }
 
   private makePlanes(id: number, agents: AgentData, horizon: number, dt: number,
-    stationary: Uint8Array | undefined, passSide: number): void {
+    stationary: Uint8Array | undefined, passSide: number, steppingAside: boolean): void {
     const state = agents.current, vx = state.vx[id], vz = state.vz[id];
     this.oncomingTarget = -1;
     let nearest2 = Infinity;
@@ -81,7 +81,7 @@ export class ReciprocalAvoidance {
       const j = this.ids[i], fixed = !!stationary?.[j];
       const px = state.x[j] - state.x[id], pz = state.z[j] - state.z[id];
       const rx = vx - state.vx[j], rz = vz - state.vz[j];
-      const distance2 = px * px + pz * pz, radius = this.radii[i];
+      const distance2 = px * px + pz * pz, radius = steppingAside ? agents.radius[id] + agents.radius[j] + 0.035 : this.radii[i];
       const overlapping = distance2 <= radius * radius;
       const oncoming = !fixed && vx * state.vx[j] + vz * state.vz[j] < -0.5 && px * rx + pz * rz > 0;
       const invTime = 1 / (overlapping ? dt : oncoming ? ONCOMING_SECONDS : horizon);
@@ -146,23 +146,64 @@ export class ReciprocalAvoidance {
     return true;
   }
 
+  /** A slow pair can already be facing each other at arm's length. At that
+   * point their measured velocities no longer identify them as opposing.
+   * Keep the side already opening, with a common local tie-break head-on. */
+  private passingSide(id: number, agents: AgentData, axis: Direction): number {
+    const s = agents.current;
+    if (s.vx[id] * axis.x + s.vz[id] * axis.z >= 0.45) return 0;
+    const drift = s.vx[id] * axis.z - s.vz[id] * axis.x;
+    let nearest = 1.8, side = 0;
+    for (let i = 0; i < this.count; i++) {
+      const j = this.ids[i], dx = s.x[j] - s.x[id], dz = s.z[j] - s.z[id];
+      const ahead = dx * axis.x + dz * axis.z, across = dx * axis.z - dz * axis.x;
+      if (ahead <= 0 || ahead >= nearest || Math.abs(across) >= agents.radius[id] + agents.radius[j] + 0.12
+        || s.vx[j] * axis.x + s.vz[j] * axis.z >= 0.2) continue;
+      nearest = ahead;
+      if (Math.abs(drift) > 0.18) return Math.sign(drift);
+      side = across > 0.08 ? -1 : 1;
+    }
+    return side;
+  }
+
   solve(id: number, agents: AgentData, desiredX: number, desiredZ: number, speedLimit: number, dt: number,
     horizon: number, stationary: Uint8Array | undefined, passSide: number, umbrellaRadius: number,
-    out: Velocity, crossingBearing?: Direction): void {
+    out: Velocity, crossingBearing?: Direction, axis?: Direction, pace = speedLimit): void {
     const vx = agents.current.vx[id], vz = agents.current.vz[id], delta = PEDESTRIAN_ACCELERATION * dt;
     const speed = Math.max(speedLimit, Math.hypot(vx, vz) - delta);
     // Recover promptly between the more frequent corrections for wide umbrellas.
     // The speed and acceleration discs still apply to every step.
     const blend = Math.min(1, dt / (umbrellaRadius > 0 ? 0.2 : 0.3));
+    const side = axis && pace > 0 ? this.passingSide(id, agents, axis) : 0;
+    if (axis && side) {
+      // Plan one short diagonal step. Reserve body width, and let the
+      // neighbouring walkers constrain which part of that step is possible.
+      const forward = Math.min(0.65, pace), lateral = side * Math.min(0.45, pace);
+      desiredX = axis.x * forward + axis.z * lateral;
+      desiredZ = axis.z * forward - axis.x * lateral;
+      horizon = 0.85;
+      crossingBearing = undefined;
+    }
+    // When a new gap opens on the opposite side, finish the current
+    // lateral step before turning. Only change the preference: a collision
+    // constraint can still demand an immediate change of direction.
+    if (axis && crossingBearing) {
+      const drift = vx * axis.z - vz * axis.x;
+      const lateral = desiredX * axis.z - desiredZ * axis.x;
+      if (Math.abs(drift) > 0.02 && drift * lateral < 0) {
+        const correction = 0.5 * drift - lateral;
+        desiredX += axis.z * correction; desiredZ -= axis.x * correction;
+      }
+    }
     reachableVelocity(vx + (desiredX - vx) * blend, vz + (desiredZ - vz) * blend, vx, vz, speed, delta, this.preferred);
-    this.makePlanes(id, agents, horizon, dt, stationary, passSide);
+    this.makePlanes(id, agents, horizon, dt, stationary, passSide, !!side);
     if (this.project(vx, vz, speed, delta, 0, out)) {
       if (crossingBearing) {
         const sideX = crossingBearing.z, sideZ = -crossingBearing.x;
         const actualSide = vx * sideX + vz * sideZ;
         const acceptedSide = out.x * sideX + out.z * sideZ;
         // Return gradually if already moving sideways; leave acceleration for forward progress.
-        const step = Math.max(agents.radius[id], umbrellaRadius);
+        const step = Math.max(agents.radius[id], umbrellaRadius * 1.25);
         const limit = Math.max(step / LATERAL_STEP_SECONDS, Math.abs(actualSide) - delta * 0.5);
         if (Math.abs(acceptedSide) > limit + EPS) {
           const i = this.count, sign = Math.sign(acceptedSide);
@@ -171,9 +212,19 @@ export class ReciprocalAvoidance {
           this.projectBoundary(i, vx, vz, speed, delta, 0, out);
         }
       }
-      return;
+    } else {
+      this.relax(vx, vz, speed, delta, out);
     }
+    if (axis && out.x * axis.x + out.z * axis.z < 0) {
+      // Do not take on the velocity of an opposing stream. Recover from any
+      // existing reverse motion within the acceleration and speed discs.
+      // DoorwayClearance still checks the actual step against every body.
+      const across = out.x * axis.z - out.z * axis.x;
+      reachableVelocity(across * axis.z, -across * axis.x, vx, vz, speed, delta, out);
+    }
+  }
 
+  private relax(vx: number, vz: number, speed: number, delta: number, out: Velocity): void {
     // A dense queue or late detection can make the half-planes incompatible with limited acceleration.
     // Find the least common relaxation to within 1/256 of the initial maximum velocity violation.
     let lower = 0, upper = 0;

@@ -161,6 +161,16 @@ export class CrosswalkFlow {
     return route ? Math.sign(route) * (this.crossings[Math.abs(route) - 1].markIndex + 1) : 0;
   }
 
+  /** Signed trip axis, independent of a turn onto a footprint or a neighbouring stripe.
+   * Do not steer the approach queue or a walker already on the far sidewalk. */
+  progressAxis(id: number, x: number, z: number, radius: number, out: Direction): Direction | undefined {
+    const route = this.active[id];
+    if (!route || !this.nav.urban?.occupiesCrossing(x, z, radius)) return;
+    const c = this.crossings[Math.abs(route) - 1];
+    out.x = Math.sign(route) * c.ux; out.z = Math.sign(route) * c.uz;
+    return out;
+  }
+
   /** Decide once at the warning, measuring curb-to-curb progress along the trip axis. */
   runningLanding(id: number, x: number, z: number, target: number): Point2 | undefined {
     let route = this.active[id], track = this.selected[id];

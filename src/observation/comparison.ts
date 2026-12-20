@@ -7,12 +7,19 @@ export function median(values: number[]): number | undefined {
 }
 
 export function movement(s: Survey['crossings'][number]) {
+  const turns = s.passages.reduce((sum, p) => sum + p.turns, 0);
+  const observedSeconds = s.passages.reduce((sum, p) => sum + p.observedSeconds, 0);
+  const passTurns = s.passages.reduce((sum, p) => sum + p.passTurns, 0);
+  const passSeconds = s.passages.reduce((sum, p) => sum + p.passSeconds, 0);
   return {
     segments: s.passages.length,
     speed: median(s.passages.map(p => p.speed)),
     lateral: median(s.passages.map(p => p.lateral)),
     pairs: s.distances.length, closest: median(s.distances),
     usable: s.passing.length, passing: median(s.passing),
+    turns, observedSeconds, turnRate: observedSeconds ? 100 * turns / observedSeconds : undefined,
+    sideSpeed: median(s.passages.flatMap(p => p.sideSpeeds)),
+    passTurns, passSeconds, passTurnRate: passSeconds ? 100 * passTurns / passSeconds : undefined,
   };
 }
 

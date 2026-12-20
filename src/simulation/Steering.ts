@@ -41,6 +41,8 @@ export interface AvoidanceContext {
   crossingDensity?: number;
   /** Along the occupied marking, or along a planned road detour through it. */
   crossingBearing?: Direction;
+  /** Toward the destination bank while a guarded crossing is in progress. */
+  progressAxis?: Direction;
   /** A follower braking behind a leader still participates in reciprocal avoidance. */
   followingTrail?: boolean;
   holdingAtSignal?: boolean;
@@ -311,7 +313,10 @@ export class Steering implements LocalAvoidance {
             const clearance = Math.max(radius + margin, Math.min(distance, spacing + margin));
             const entry = Math.min(collisionTime(dx, dz, rvx, rvz, clearance, horizon),
               collisionTime(dx, dz, vx, vz, clearance, horizon));
-            this.reciprocal.consider(j, distance, entry, horizon, clearance);
+            // Keep the full umbrella span for anticipation and soft separation. In a
+            // tight space reserve only part of the free gap for canopies in ORCA.
+            const reserved = umbrellaWidth ? Math.min(clearance, radius + margin + 0.16 * Math.max(0, distance - radius)) : clearance;
+            this.reciprocal.consider(j, distance, entry, horizon, reserved);
             if (forward > 0 && entry < horizon) {
               const urgency = 1 - entry / horizon;
               if (urgency > gazeRisk) { gazeRisk = urgency; gazeTarget = j; }
@@ -415,10 +420,22 @@ export class Steering implements LocalAvoidance {
     if (x > b.maxX - margin) desiredX -= (x - b.maxX + margin) * 2;
     if (z < b.minZ + margin) desiredZ += (b.minZ + margin - z) * 2;
     if (z > b.maxZ - margin) desiredZ -= (z - b.maxZ + margin) * 2;
+    // Near a doorway or during green recovery, allow an initial step back
+    // but stop reinforcing it. A planned retreat keeps its own direction.
+    const axis = context?.progressAxis;
+    if (axis && !reciprocal && dirX * axis.x + dirZ * axis.z > 0
+      && state.vx[id] * axis.x + state.vz[id] * axis.z < 0) {
+      const along = desiredX * axis.x + desiredZ * axis.z;
+      if (along < 0) {
+        const side = desiredX * axis.z - desiredZ * axis.x;
+        desiredX = axis.z * side; desiredZ = -axis.x * side;
+      }
+    }
     limitSpeed(desiredX, desiredZ, limit, result);
     if (reciprocal) {
       this.reciprocal.solve(id, agents, result.x, result.z, context.speedLimit ?? limit, context.dt ?? FIXED_DT,
-        horizon, context.stationary, encounters?.passSide[id] ?? 1, umbrellaWidth * 0.5, result, context.crossingBearing);
+        horizon, context.stationary, encounters?.passSide[id] ?? 1, umbrellaWidth * 0.5, result,
+        context.crossingBearing, context.progressAxis, preferredSpeed);
       // The pair may already be turning before the personal reaction window.
       // A more urgent conflict always takes precedence over this glance.
       const oncoming = this.reciprocal.oncomingTarget;
