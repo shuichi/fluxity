@@ -3,6 +3,7 @@ import { CROSSING_NAMES } from './crossingGuides';
 import { compareCounts, fitWeight, MIN_FIT_CONFIDENCE } from '../observation/fit';
 import type { MeasuredCycle } from '../observation/Observation';
 import { LiveObservation } from './LiveObservation';
+import { SurveyPanel } from './SurveyPanel';
 import { SIGNAL_CYCLE_SECONDS } from '../simulation/TrafficSignal';
 
 // Sidewalks in layout.crosswalks order. Each pair follows the marking from → to, then to → from.
@@ -52,6 +53,7 @@ function setText(element: Element, value: string): void {
 /** Observations stay separate from simulated counts and survive a replay. */
 export class CrossingPanel {
   private readonly live: LiveObservation;
+  private readonly survey: SurveyPanel;
   private measurement?: MeasuredCycle;
   private readonly edited = new Set<number>();
   private prediction?: number[];
@@ -76,6 +78,7 @@ export class CrossingPanel {
         <label><input id="flow-lines" type="checkbox" checked> Count lines</label>
       </div>
       <div id="live-observation"></div>
+      <details id="street-survey"></details>
       <p id="flow-help">Count once per line from green to green. Arrows mark the first direction. West is out of frame. Blank = unmeasured.</p>
       <p>Observed includes estimated misses in crowds. Below each estimate are tracked passages and confidence. Fit skips scores below ${MIN_FIT_CONFIDENCE * 100}%. Editing a row gives it full weight.</p>
       <div class="flow-period">
@@ -107,7 +110,8 @@ export class CrossingPanel {
       return { observed, weight, sim: row.querySelector('.flow-count')!, delta: row.querySelector('.flow-delta')!,
         quality: row.querySelector<HTMLElement>('.flow-quality')! };
     });
-    this.period = form.querySelector('select')!;
+    this.period = form.querySelector<HTMLSelectElement>('.flow-period select')!;
+    this.survey = new SurveyPanel(form.querySelector('#street-survey')!, config, signal);
     this.cycle = form.querySelector('#flow-cycle')!;
     this.error = form.querySelector('#flow-error')!;
     this.download = form.querySelector<HTMLButtonElement>('#flow-csv')!;
@@ -130,7 +134,7 @@ export class CrossingPanel {
         this.prediction = predicted;
         this.period.selectedIndex = 2;
         this.render();
-      });
+      }, cycle => this.survey.observe(cycle));
     this.videoButton.addEventListener('click', () => this.showVideo(this.player.hidden), { signal });
     form.querySelector<HTMLInputElement>('#flow-lines')!.addEventListener('change', event => {
       workspace.querySelector('#crossing-guides')!.toggleAttribute('hidden', !(event.target as HTMLInputElement).checked);
@@ -149,6 +153,7 @@ export class CrossingPanel {
     form.querySelector('#flow-clear')!.addEventListener('click', () => {
       for (const row of this.rows) row.observed.value = '';
       this.measurement = undefined;
+      this.survey.observe();
       this.edited.clear();
       this.prediction = undefined;
       this.live.edited();
@@ -186,7 +191,7 @@ export class CrossingPanel {
 
   setVisible(visible: boolean): void {
     this.form.hidden = !visible;
-    if (!visible) this.live.stop();
+    if (!visible) { this.live.stop(); this.survey.stop(); }
     if (!visible && !this.player.hidden) this.showVideo(false);
     if (visible) this.render();
   }
@@ -203,9 +208,12 @@ export class CrossingPanel {
 
   setConfig(config: SimulationConfig): void {
     const changed = config.crossingWeights !== this.config.crossingWeights;
-    if (this.live.setConfig(config) && this.prediction) {
-      this.prediction = undefined;
-      this.render();
+    if (this.live.setConfig(config)) {
+      this.survey.setConfig(config);
+      if (this.prediction) {
+        this.prediction = undefined;
+        this.render();
+      }
     }
     this.config = config;
     if (changed) this.fillWeights(config.crossingWeights ?? DEFAULT_CONFIG.crossingWeights);

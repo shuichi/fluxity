@@ -45,7 +45,7 @@ describe('camera observations from signal pixels and pedestrian detections', () 
     expect(frames[143 * 4].counts).toEqual([0, 0, 2, 0, 0, 2, 2, 0, 2, 1]);
     const completed = frames.filter(frame => frame.complete);
     expect(completed).toHaveLength(1);
-    expect(completed[0].complete).toEqual({ start: 4.5, end: 144.5,
+    expect(completed[0].complete).toEqual({ start: 4.5, end: 144.5, survey: expect.any(Object),
       raw: [0, 0, 2, 0, 0, 2, 2, 0, 2, 1],
       confidence: [0, 0, 0, 0, 0, 0.58, 0, 0, 0.58, 0], counts: [
       undefined, undefined, undefined, undefined, undefined, 2, undefined, undefined, 2, undefined,

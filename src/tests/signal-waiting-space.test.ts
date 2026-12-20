@@ -154,6 +154,32 @@ it('moves a small group off the arrival curb, closes open gaps and settles again
   }
 });
 
+it('uses the whole mouth to find a nearby queue even when its departure half is further around the corner', () => {
+  const sim = new Simulation({ ...DEFAULT_CONFIG, count: 3, signalMode: 'allRed', rain: true });
+  const a = sim.agents, flow = sim['crosswalkFlow']!, space = sim['waitingSpace']!;
+  // The northern zebra starts beside the diagonal. Two people wait behind the walker.
+  const route = 4, x = -2, z = -16;
+  a.current.x.set([x, x - 1.1, x - 1.1]);
+  a.current.z.set([z, z - 0.65, z + 0.65]);
+  a.opacity.fill(1);
+  sim.grid.rebuild(a.current.x, a.current.z, a.count);
+  const curb = flow.nearestLanding(route, x, z);
+  const departure = flow.nearestLanding(route, x, z, true);
+  expect(Math.hypot(x - curb.x, z - curb.z)).toBeLessThan(4);
+  expect(Math.hypot(x - departure.x, z - departure.z)).toBeGreaterThan(4);
+  const out = { x: 0, z: 0 };
+  expect(space.guide(0, route, 0, out, true)).toBe(true);
+  expect(out.x * (departure.x - x) + out.z * (departure.z - z)).toBeGreaterThan(0);
+  expect(space.shiftedRoute[0]).toBe(route);
+
+  space.reset(0);
+  for (let i = 0; i < a.count; i++) a.current.x[i] -= 3;
+  sim.grid.rebuild(a.current.x, a.current.z, a.count);
+  const far = flow.nearestLanding(route, x - 3, z);
+  expect(Math.hypot(x - 3 - far.x, z - far.z)).toBeGreaterThan(4);
+  expect(space.guide(0, route, 0, out, true)).toBe(false);
+});
+
 it.each([
   { crowdModel: 'enhanced', rain: false, moves: true },
   { crowdModel: 'enhanced', rain: true, moves: false },

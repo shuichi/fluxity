@@ -2608,6 +2608,15 @@ input[type=range]::-moz-range-thumb {
 .flow-count { font-weight:600; min-width:4ch; }
 .flow-quality:not(:empty) { display:block; margin:3px auto 1px; font:500 10px/1.2 var(--mono); color:#365b37; }
 .flow-quality.held:not(:empty) { color:#974319; }
+#street-survey { margin:10px 0; padding:9px 0; border-block:1px solid var(--line); }
+#street-survey summary { cursor:pointer; font-weight:650; color:var(--green); }
+#street-survey .flow-tools { flex-wrap:wrap; }
+#street-survey select { background:white; padding:5px; border:1px solid var(--line); border-radius:4px; }
+.survey-pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; text-align:center; }
+.survey-pair svg { display:block; width:100%; height:160px; margin:3px 0; background:#f8faf6; }
+.survey-pair > div > span { display:block; padding:8px 0; color:#637166; }
+.survey-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:1px; margin:4px 0; border-top:3px solid #69786d; }
+.survey-grid span { font:10px var(--mono); padding:6px 0; background:#eef1ed; }
 .flow-result { padding-top:9px; border-top:1px solid var(--line); }
 .flow-actions { flex-wrap:wrap; }
 .flow-actions .primary-button { flex:1; white-space:nowrap; min-height:32px; padding:8px; }

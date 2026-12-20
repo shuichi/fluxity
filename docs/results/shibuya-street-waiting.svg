@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 542" width="900" height="542" role="img" aria-labelledby="title description">
+  <title id="title">渋谷の雨天で信号を待つ位置</title>
+  <desc id="description">南のハチ公岸と東の北東岸を道路向きに見たときの停止点の構成比。青緑が濃いほど多い。実写の前列は南78%、東84%。変更後の計算では南36%、東32%。</desc>
+  <rect width="900" height="542" fill="#fafbf8" rx="10"/>
+  <g font-family="system-ui, 'Yu Gothic UI', sans-serif" fill="#183b38">
+    <text x="30" y="38" font-size="20" font-weight="700">渋谷　信号待ちの位置</text>
+    <text x="871" y="37" text-anchor="end" font-size="14">道路に向いて左から右へ　｜　上が縁石</text>
+    <text x="263" y="80" text-anchor="middle" font-size="16" font-weight="700">実写　3周期合算</text>
+    <text x="31" y="103" font-size="15" font-weight="700">南・ハチ公岸</text>
+    <text x="122" y="143" text-anchor="end" font-size="14">0〜2 m</text>
+    <text x="122" y="183" text-anchor="end" font-size="14">2〜4 m</text>
+    <text x="122" y="223" text-anchor="end" font-size="14">4〜6 m</text>
+    <path d="M151 112h222" stroke="#475752" stroke-width="3"/>
+    <rect x="151" y="117" width="54" height="38" fill="rgb(121,171,164)"/><text x="178" y="141" font-size="14" text-anchor="middle" fill="#113a34">14.6%</text>
+    <rect x="207" y="117" width="54" height="38" fill="rgb(71,139,130)"/><text x="234" y="141" font-size="14" text-anchor="middle" fill="white">21.1%</text>
+    <rect x="263" y="117" width="54" height="38" fill="rgb(7,98,87)"/><text x="290" y="141" font-size="14" text-anchor="middle" fill="white">29.2%</text>
+    <rect x="319" y="117" width="54" height="38" fill="rgb(135,180,173)"/><text x="346" y="141" font-size="14" text-anchor="middle" fill="#113a34">12.9%</text>
+    <rect x="151" y="157" width="54" height="38" fill="rgb(235,245,241)"/><text x="178" y="181" font-size="14" text-anchor="middle" fill="#113a34">0.0%</text>
+    <rect x="207" y="157" width="54" height="38" fill="rgb(203,224,219)"/><text x="234" y="181" font-size="14" text-anchor="middle" fill="#113a34">4.1%</text>
+    <rect x="263" y="157" width="54" height="38" fill="rgb(217,233,229)"/><text x="290" y="181" font-size="14" text-anchor="middle" fill="#113a34">2.3%</text>
+    <rect x="319" y="157" width="54" height="38" fill="rgb(162,198,192)"/><text x="346" y="181" font-size="14" text-anchor="middle" fill="#113a34">9.4%</text>
+    <rect x="151" y="197" width="54" height="38" fill="rgb(230,242,238)"/><text x="178" y="221" font-size="14" text-anchor="middle" fill="#113a34">0.6%</text>
+    <rect x="207" y="197" width="54" height="38" fill="rgb(189,216,210)"/><text x="234" y="221" font-size="14" text-anchor="middle" fill="#113a34">5.8%</text>
+    <rect x="263" y="197" width="54" height="38" fill="rgb(235,245,241)"/><text x="290" y="221" font-size="14" text-anchor="middle" fill="#113a34">0.0%</text>
+    <rect x="319" y="197" width="54" height="38" fill="rgb(235,245,241)"/><text x="346" y="221" font-size="14" text-anchor="middle" fill="#113a34">0.0%</text>
+    <text x="263" y="260" text-anchor="middle" font-size="15" font-weight="600">縁石から2 m以内　77.8%</text>
+    <text x="31" y="301" font-size="15" font-weight="700">東・北東岸</text>
+    <text x="122" y="341" text-anchor="end" font-size="14">0〜2 m</text>
+    <text x="122" y="381" text-anchor="end" font-size="14">2〜4 m</text>
+    <text x="122" y="421" text-anchor="end" font-size="14">4〜6 m</text>
+    <path d="M151 310h222" stroke="#475752" stroke-width="3"/>
+    <rect x="151" y="315" width="54" height="38" fill="rgb(125,174,167)"/><text x="178" y="339" font-size="14" text-anchor="middle" fill="#113a34">14.1%</text>
+    <rect x="207" y="315" width="54" height="38" fill="rgb(174,206,200)"/><text x="234" y="339" font-size="14" text-anchor="middle" fill="#113a34">7.8%</text>
+    <rect x="263" y="315" width="54" height="38" fill="rgb(61,133,123)"/><text x="290" y="339" font-size="14" text-anchor="middle" fill="white">22.3%</text>
+    <rect x="319" y="315" width="54" height="38" fill="rgb(1,94,83)"/><text x="346" y="339" font-size="14" text-anchor="middle" fill="white">39.8%</text>
+    <rect x="151" y="355" width="54" height="38" fill="rgb(235,245,241)"/><text x="178" y="379" font-size="14" text-anchor="middle" fill="#113a34">0.0%</text>
+    <rect x="207" y="355" width="54" height="38" fill="rgb(235,245,241)"/><text x="234" y="379" font-size="14" text-anchor="middle" fill="#113a34">0.0%</text>
+    <rect x="263" y="355" width="54" height="38" fill="rgb(171,203,198)"/><text x="290" y="379" font-size="14" text-anchor="middle" fill="#113a34">8.3%</text>
+    <rect x="319" y="355" width="54" height="38" fill="rgb(178,208,203)"/><text x="346" y="379" font-size="14" text-anchor="middle" fill="#113a34">7.3%</text>
+    <rect x="151" y="395" width="54" height="38" fill="rgb(235,245,241)"/><text x="178" y="419" font-size="14" text-anchor="middle" fill="#113a34">0.0%</text>
+    <rect x="207" y="395" width="54" height="38" fill="rgb(235,245,241)"/><text x="234" y="419" font-size="14" text-anchor="middle" fill="#113a34">0.0%</text>
+    <rect x="263" y="395" width="54" height="38" fill="rgb(235,245,241)"/><text x="290" y="419" font-size="14" text-anchor="middle" fill="#113a34">0.0%</text>
+    <rect x="319" y="395" width="54" height="38" fill="rgb(231,243,238)"/><text x="346" y="419" font-size="14" text-anchor="middle" fill="#113a34">0.5%</text>
+    <text x="263" y="458" text-anchor="middle" font-size="15" font-weight="600">縁石から2 m以内　84.0%</text>
+    <text x="507" y="80" text-anchor="middle" font-size="16" font-weight="700">変更前　6シード平均</text>
+    <path d="M395 112h222" stroke="#475752" stroke-width="3"/>
+    <rect x="395" y="117" width="54" height="38" fill="rgb(171,204,198)"/><text x="422" y="141" font-size="14" text-anchor="middle" fill="#113a34">8.2%</text>
+    <rect x="451" y="117" width="54" height="38" fill="rgb(159,196,190)"/><text x="478" y="141" font-size="14" text-anchor="middle" fill="#113a34">9.7%</text>
+    <rect x="507" y="117" width="54" height="38" fill="rgb(153,192,186)"/><text x="534" y="141" font-size="14" text-anchor="middle" fill="#113a34">10.5%</text>
+    <rect x="563" y="117" width="54" height="38" fill="rgb(179,209,203)"/><text x="590" y="141" font-size="14" text-anchor="middle" fill="#113a34">7.2%</text>
+    <rect x="395" y="157" width="54" height="38" fill="rgb(157,195,188)"/><text x="422" y="181" font-size="14" text-anchor="middle" fill="#113a34">10.0%</text>
+    <rect x="451" y="157" width="54" height="38" fill="rgb(155,193,187)"/><text x="478" y="181" font-size="14" text-anchor="middle" fill="#113a34">10.3%</text>
+    <rect x="507" y="157" width="54" height="38" fill="rgb(155,193,187)"/><text x="534" y="181" font-size="14" text-anchor="middle" fill="#113a34">10.3%</text>
+    <rect x="563" y="157" width="54" height="38" fill="rgb(204,225,220)"/><text x="590" y="181" font-size="14" text-anchor="middle" fill="#113a34">3.9%</text>
+    <rect x="395" y="197" width="54" height="38" fill="rgb(162,198,192)"/><text x="422" y="221" font-size="14" text-anchor="middle" fill="#113a34">9.4%</text>
+    <rect x="451" y="197" width="54" height="38" fill="rgb(157,195,188)"/><text x="478" y="221" font-size="14" text-anchor="middle" fill="#113a34">10.0%</text>
+    <rect x="507" y="197" width="54" height="38" fill="rgb(157,195,189)"/><text x="534" y="221" font-size="14" text-anchor="middle" fill="#113a34">9.9%</text>
+    <rect x="563" y="197" width="54" height="38" fill="rgb(231,242,238)"/><text x="590" y="221" font-size="14" text-anchor="middle" fill="#113a34">0.5%</text>
+    <text x="507" y="260" text-anchor="middle" font-size="15" font-weight="600">縁石から2 m以内　35.6%</text>
+    <path d="M395 310h222" stroke="#475752" stroke-width="3"/>
+    <rect x="395" y="315" width="54" height="38" fill="rgb(164,199,193)"/><text x="422" y="339" font-size="14" text-anchor="middle" fill="#113a34">9.1%</text>
+    <rect x="451" y="315" width="54" height="38" fill="rgb(182,211,205)"/><text x="478" y="339" font-size="14" text-anchor="middle" fill="#113a34">6.8%</text>
+    <rect x="507" y="315" width="54" height="38" fill="rgb(187,214,208)"/><text x="534" y="339" font-size="14" text-anchor="middle" fill="#113a34">6.2%</text>
+    <rect x="563" y="315" width="54" height="38" fill="rgb(178,208,202)"/><text x="590" y="339" font-size="14" text-anchor="middle" fill="#113a34">7.3%</text>
+    <rect x="395" y="355" width="54" height="38" fill="rgb(169,202,196)"/><text x="422" y="379" font-size="14" text-anchor="middle" fill="#113a34">8.5%</text>
+    <rect x="451" y="355" width="54" height="38" fill="rgb(164,199,193)"/><text x="478" y="379" font-size="14" text-anchor="middle" fill="#113a34">9.1%</text>
+    <rect x="507" y="355" width="54" height="38" fill="rgb(179,209,203)"/><text x="534" y="379" font-size="14" text-anchor="middle" fill="#113a34">7.1%</text>
+    <rect x="563" y="355" width="54" height="38" fill="rgb(172,204,198)"/><text x="590" y="379" font-size="14" text-anchor="middle" fill="#113a34">8.1%</text>
+    <rect x="395" y="395" width="54" height="38" fill="rgb(154,193,187)"/><text x="422" y="419" font-size="14" text-anchor="middle" fill="#113a34">10.3%</text>
+    <rect x="451" y="395" width="54" height="38" fill="rgb(163,199,192)"/><text x="478" y="419" font-size="14" text-anchor="middle" fill="#113a34">9.2%</text>
+    <rect x="507" y="395" width="54" height="38" fill="rgb(175,206,201)"/><text x="534" y="419" font-size="14" text-anchor="middle" fill="#113a34">7.6%</text>
+    <rect x="563" y="395" width="54" height="38" fill="rgb(152,192,185)"/><text x="590" y="419" font-size="14" text-anchor="middle" fill="#113a34">10.6%</text>
+    <text x="507" y="458" text-anchor="middle" font-size="15" font-weight="600">縁石から2 m以内　29.4%</text>
+    <text x="751" y="80" text-anchor="middle" font-size="16" font-weight="700">変更後　6シード平均</text>
+    <path d="M639 112h222" stroke="#475752" stroke-width="3"/>
+    <rect x="639" y="117" width="54" height="38" fill="rgb(168,202,196)"/><text x="666" y="141" font-size="14" text-anchor="middle" fill="#113a34">8.6%</text>
+    <rect x="695" y="117" width="54" height="38" fill="rgb(158,196,189)"/><text x="722" y="141" font-size="14" text-anchor="middle" fill="#113a34">9.8%</text>
+    <rect x="751" y="117" width="54" height="38" fill="rgb(147,188,182)"/><text x="778" y="141" font-size="14" text-anchor="middle" fill="#113a34">11.3%</text>
+    <rect x="807" y="117" width="54" height="38" fill="rgb(184,212,207)"/><text x="834" y="141" font-size="14" text-anchor="middle" fill="#113a34">6.5%</text>
+    <rect x="639" y="157" width="54" height="38" fill="rgb(160,196,190)"/><text x="666" y="181" font-size="14" text-anchor="middle" fill="#113a34">9.7%</text>
+    <rect x="695" y="157" width="54" height="38" fill="rgb(155,193,187)"/><text x="722" y="181" font-size="14" text-anchor="middle" fill="#113a34">10.3%</text>
+    <rect x="751" y="157" width="54" height="38" fill="rgb(154,193,187)"/><text x="778" y="181" font-size="14" text-anchor="middle" fill="#113a34">10.3%</text>
+    <rect x="807" y="157" width="54" height="38" fill="rgb(203,224,219)"/><text x="834" y="181" font-size="14" text-anchor="middle" fill="#113a34">4.1%</text>
+    <rect x="639" y="197" width="54" height="38" fill="rgb(163,198,192)"/><text x="666" y="221" font-size="14" text-anchor="middle" fill="#113a34">9.2%</text>
+    <rect x="695" y="197" width="54" height="38" fill="rgb(157,195,188)"/><text x="722" y="221" font-size="14" text-anchor="middle" fill="#113a34">10.0%</text>
+    <rect x="751" y="197" width="54" height="38" fill="rgb(161,197,191)"/><text x="778" y="221" font-size="14" text-anchor="middle" fill="#113a34">9.5%</text>
+    <rect x="807" y="197" width="54" height="38" fill="rgb(231,242,238)"/><text x="834" y="221" font-size="14" text-anchor="middle" fill="#113a34">0.6%</text>
+    <text x="751" y="260" text-anchor="middle" font-size="15" font-weight="600">縁石から2 m以内　36.2%</text>
+    <path d="M639 310h222" stroke="#475752" stroke-width="3"/>
+    <rect x="639" y="315" width="54" height="38" fill="rgb(163,198,192)"/><text x="666" y="339" font-size="14" text-anchor="middle" fill="#113a34">9.3%</text>
+    <rect x="695" y="315" width="54" height="38" fill="rgb(172,204,198)"/><text x="722" y="339" font-size="14" text-anchor="middle" fill="#113a34">8.1%</text>
+    <rect x="751" y="315" width="54" height="38" fill="rgb(182,211,205)"/><text x="778" y="339" font-size="14" text-anchor="middle" fill="#113a34">6.8%</text>
+    <rect x="807" y="315" width="54" height="38" fill="rgb(175,206,201)"/><text x="834" y="339" font-size="14" text-anchor="middle" fill="#113a34">7.7%</text>
+    <rect x="639" y="355" width="54" height="38" fill="rgb(170,203,197)"/><text x="666" y="379" font-size="14" text-anchor="middle" fill="#113a34">8.3%</text>
+    <rect x="695" y="355" width="54" height="38" fill="rgb(161,197,191)"/><text x="722" y="379" font-size="14" text-anchor="middle" fill="#113a34">9.5%</text>
+    <rect x="751" y="355" width="54" height="38" fill="rgb(168,202,196)"/><text x="778" y="379" font-size="14" text-anchor="middle" fill="#113a34">8.6%</text>
+    <rect x="807" y="355" width="54" height="38" fill="rgb(173,205,199)"/><text x="834" y="379" font-size="14" text-anchor="middle" fill="#113a34">8.0%</text>
+    <rect x="639" y="395" width="54" height="38" fill="rgb(167,201,195)"/><text x="666" y="419" font-size="14" text-anchor="middle" fill="#113a34">8.7%</text>
+    <rect x="695" y="395" width="54" height="38" fill="rgb(169,202,196)"/><text x="722" y="419" font-size="14" text-anchor="middle" fill="#113a34">8.5%</text>
+    <rect x="751" y="395" width="54" height="38" fill="rgb(165,200,193)"/><text x="778" y="419" font-size="14" text-anchor="middle" fill="#113a34">9.0%</text>
+    <rect x="807" y="395" width="54" height="38" fill="rgb(176,207,201)"/><text x="834" y="419" font-size="14" text-anchor="middle" fill="#113a34">7.6%</text>
+    <text x="751" y="458" text-anchor="middle" font-size="15" font-weight="600">縁石から2 m以内　31.9%</text>
+    <text x="30" y="518" font-size="14" fill="#365955">各岸の停止点を100%とした割合。実写では前列の傘などで奥の人が隠れやすい。</text>
+  </g>
+</svg>

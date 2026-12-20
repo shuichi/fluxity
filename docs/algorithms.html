@@ -54,6 +54,7 @@
       <li><a href="#references">参考文献</a></li>
     </ol>
     <div class="sub"><a href="#live-camera-flow">実写と方向別の人数を比べる</a></div>
+    <div class="sub"><a href="#street-survey">軌跡・すれ違い・待ち位置</a></div>
     <div class="sub"><a href="#automatic-fit">観測人数から需要を調整する</a></div>
     <div class="sub"><a href="#sources">実装ファイル一覧</a></div>
   </nav>
@@ -139,14 +140,14 @@
             <tr>
               <th scope="row">速度障害物（Velocity Obstacles）と相互回避（ORCA）</th>
               <td>渋谷のEnhanced。歩行者青で横断経路またはその進入路を自由に歩き、対人回避が有効なとき</td>
-              <td>接触しそうな相手を絞り、ORCAで回避に必要な速度変更を分担する。接近する対向者は2.25秒先までを共通に見る。互いの脇を通れるときは混雑に応じて間隔を詰め、<a href="#shoulder-pass">すれ違う直前に肩を引く</a>。撮影のために立ち止まる人は通過側がよける。Follow footsteps では帯内の横移動を抑えられるかも確かめる。<a href="#reciprocal-avoidance">速度を選ぶ計算</a></td>
+              <td>接触しそうな相手を絞り、ORCAで回避に必要な速度変更を分担する。接近する対向者は2.25秒先までを共通に見る。互いの脇を通れるときは混雑に応じて間隔を詰め、<a href="#shoulder-pass">すれ違う直前に肩を引く</a>。撮影のために立ち止まる人は通過側がよける。Follow footsteps では帯内の横移動を抑えられるかも確かめる。傘を持つ人は傘の半径を横移動の目安に含める。<a href="#reciprocal-avoidance">速度を選ぶ計算</a></td>
               <td><a href="https://journals.sagepub.com/doi/10.1177/027836499801700706">Fiorini・Shiller（VO）</a><br><a href="https://link.springer.com/chapter/10.1007/978-3-642-19457-3_1">van den Berg ほか（ORCA）</a></td>
               <td><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/ReciprocalAvoidance.ts"><code>ReciprocalAvoidance.ts</code></a><br><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/Steering.ts"><code>Steering.ts</code></a><br><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/EncounterState.ts"><code>EncounterState.ts</code></a></td>
             </tr>
             <tr>
               <th scope="row">有限状態機械（FSM）</th>
               <td>渋谷の歩行者・車両信号、信号を待つ人、横断中に撮影する人</td>
-              <td>自動信号は140秒周期で切り替わる。車は出口が詰まっていれば停止線で待つ。歩行者青に切り替わると、交差点内に残った車がこれから通る横断帯では縁石で車を先に通す。対岸に着いた人は横断口を空け、歩道を元の目的地へ進む。横断予定者は列で待つ。赤の間は混んだ列から同じ歩道の空きへ移れる。Enhancedでは縁石に近い人が出発側の空きへ詰め、到着側を空けて待ち、青でそれぞれの立ち位置から入口を選ぶ。横断中に青が点滅したら、進捗2割を境に、対岸へ走るか近い歩道へ退避するかを決める。撮影者は横断中に減速し、停止して撮影した後、歩行に戻る。<a href="#signal-queue">信号待ちの列</a>・<a href="#crossing-scenes">撮影の条件</a></td>
+              <td>自動信号は140秒周期で切り替わる。車は出口が詰まっていれば停止線で待つ。歩行者青に切り替わると、交差点内に残った車がこれから通る横断帯では縁石で車を先に通す。対岸に着いた人は横断口を空け、歩道を元の目的地へ進む。横断予定者は列で待つ。赤の間は混んだ列から同じ歩道の空きへ移れる。Enhancedでは横断口の幅全体を見て縁石に近い人が出発側の空きへ詰め、到着側を空けて待ち、青でそれぞれの立ち位置から入口を選ぶ。横断中に青が点滅したら、進捗2割を境に、対岸へ走るか近い歩道へ退避するかを決める。撮影者は横断中に減速し、停止して撮影した後、歩行に戻る。<a href="#signal-queue">信号待ちの列</a>・<a href="#crossing-scenes">撮影の条件</a></td>
               <td><a href="https://onlinelibrary.wiley.com/doi/abs/10.1002/j.1538-7305.1955.tb03788.x">Mealy（状態遷移）</a></td>
               <td><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/TrafficSignal.ts"><code>TrafficSignal.ts</code></a><br><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/CrossingClearance.ts"><code>CrossingClearance.ts</code></a><br><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/SignalQueue.ts"><code>SignalQueue.ts</code></a><br><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/SignalWaitingSpace.ts"><code>SignalWaitingSpace.ts</code></a><br><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/ShibuyaActivities.ts#L224"><code>ShibuyaActivities.ts</code></a></td>
             </tr>
@@ -160,9 +161,9 @@
             <tr>
               <th scope="row">人物検出（YOLOX-Tiny）とハンガリー法</th>
               <td>渋谷の Live cam で映像を解析するとき</td>
-              <td>信号の色から観測する区間を決め、映像内の歩行者を短時間追跡する。人が重なったときの見落としを推定し、計測線ごとの方向別人数と信頼度を旅程の抽選に反映する。<a href="#video-tracking">信号の判定と追跡</a></td>
+              <td>信号の色から観測する区間を決め、映像内の歩行者を短時間追跡する。人が重なったときの見落としを推定し、計測線ごとの方向別人数と信頼度を旅程の抽選に反映する。足元を路面に戻し、<a href="#street-survey">軌跡とすれ違いの間隔、待つ位置</a>を独立再生と比べる。<a href="#video-tracking">信号の判定と追跡</a></td>
               <td><a href="#ref-20">Ge ほか（YOLOX）</a><br><a href="#ref-21">Kuhn（割当問題）</a></td>
-              <td><a href="#src-video-detection"><code>detector.ts</code></a><br><a href="#src-video-tracking"><code>tracking.ts</code> / <code>signal.ts</code><br><code>PassageQuality.ts</code></a></td>
+              <td><a href="#src-video-detection"><code>detector.ts</code></a><br><a href="#src-video-tracking"><code>tracking.ts</code> / <code>signal.ts</code><br><code>PassageQuality.ts</code></a><br><a href="#src-street-survey"><code>Survey.ts</code></a></td>
             </tr>
             <tr>
               <th scope="row">同じシードでの再計算と平均絶対誤差による選択</th>
@@ -340,8 +341,8 @@ u = (1 − t* / Hᵢ) × (1 − δ* / (R + 0.35))</code></pre>
       <p>二人の身体半径の和に加える余裕は、対人距離の設定が1倍なら通常9 cmです。どちらの速度でも相対速度が0.4 m/sを超え、身体が重ならずにすれ違える場合は、自分の足元の混み具合に合わせます。周囲の密度が0人/m²なら11〜13 cm、0.5人/m²なら6〜8 cm、1人/m²以上なら1〜3 cmです。個人差は同じシードで再現でき、密度の変化に応じて直線的に調整します。正面衝突が予測される場合や、相手が撮影のために足を止める場合、退避中の場合は通常の余裕を保ちます。接触予測とORCAには同じ値を使います。これは進路を選ぶための目安で、実際の最小間隔は歩行の結果で決まります。</p>
       <p>雨天の相互回避では、傘の直径に上の余裕を加えた間隔を目指します。すでにそれより近い場合は、次の一歩で急に離れずに済むよう、接触予測とORCAの基準を現在の中心間距離まで縮めます。下限は身体半径の和に余裕を加えた値です。中心間距離が1.035 mを切ると、相手から離れる方向にも速度を補正します。</p>
       <p>前方の人との接触を予測して脇によけるときは、希望歩速に接触の切迫度と0.08を掛けた横向きの速度を加えます（対人距離の設定が1倍の場合）。次に <strong>ORCA</strong> を使い、接触を避けるために速度をどれだけ変えるかを求めます。向かい合う二人がともに歩いていれば、必要な補正を半分ずつ受け持ちます。自撮りのために立ち止まろうとしている人や撮影中の人に対しては、通り過ぎる側がすべての補正を引き受けます。よける側と視線の動きは引き継ぎ、減速の大きさはここで決めるので、同じ相手をよけるために重ねて減速するのを防げます。<a class="cite" href="#ref-6">[6]</a></p>
-      <p>計算上は、相手一人につき、安全に通れる速度の範囲を一つの半平面で表します。現在速度を希望速度へ応答時間0.3秒で近づけた値を目標とし、各半平面と速さ・加速度の上限を満たす中で、それに最も近い速度を選びます。人が密集して条件が両立しないときは、速さと加速度（最大3.8 m/s²）の上限を守り、半平面の制約を一律に緩める量を二分探索で求めます。実際に足を運ぶ区間については、歩ける範囲と車体との間隔を改めて確かめます。戸口の譲り合い、赤信号での待機、青点滅からの退避は別に判断します。<a href="#src-crowd-model">ReciprocalAvoidanceの実装</a></p>
-      <p>Follow footsteps で身体全体が横断帯の内側にあるときは、先頭と後続の双方で、横へ出す一歩を小さくします。たとえば、身体半径が0.25 mの人は横速度0.25 m/sを目安にします。すでに大きく踏み出しているときは、1ステップの加速余力の半分ずつ横速度を戻します。新しい速度が選んだ相手に対するすべての回避条件と速さ・加速度の上限を同時に満たせれば、その速度で進みます。大きい一歩が回避に必要なら、そのまま踏み出せます。横方向の基準は足元の横断帯です。車道を通る迂回計画がある人は、帯内にいる間も、自分が次に向かう方向を基準にします。<a href="#crossing-sway-study">横移動と足を止める時間の比較</a></p>
+      <p>計算上は、相手一人につき、安全に通れる速度の範囲を一つの半平面で表します。現在速度を希望速度へ応答時間0.3秒（傘を持つ相互回避では0.2秒）で近づけた値を目標とし、各半平面と速さ・加速度の上限を満たす中で、それに最も近い速度を選びます。人が密集して条件が両立しないときは、速さと加速度（最大3.8 m/s²）の上限を守り、半平面の制約を一律に緩める量を二分探索で求めます。実際に足を運ぶ区間については、歩ける範囲と車体との間隔を改めて確かめます。戸口の譲り合い、赤信号での待機、青点滅からの退避は別に判断します。<a href="#src-crowd-model">ReciprocalAvoidanceの実装</a></p>
+      <p>Follow footsteps で身体全体が横断帯の内側にあるときは、先頭と後続の双方で、横へ出す一歩を小さくします。身体と傘の半径の大きい方を1秒間の目安にします。身体半径が0.25 mなら、晴れは0.25 m/s、傘を持つ雨天は0.50 m/sです。すでに大きく踏み出しているときは、1ステップの加速余力の半分ずつ横速度を戻します。新しい速度が選んだ相手に対するすべての回避条件と速さ・加速度の上限を同時に満たせれば、その速度で進みます。大きい一歩が回避に必要なら、そのまま踏み出せます。横方向の基準は足元の横断帯です。車道を通る迂回計画がある人は、帯内にいる間も、自分が次に向かう方向を基準にします。<a href="#crossing-sway-study">横移動と足を止める時間の比較</a></p>
       <h3 id="crossing-scenes">5.7 走る人、写真を撮る人、連れ立って歩く人</h3>
       <p>開始時に、設定した場面に応じて、その横断歩道を通る旅程を持つ人の中から走者・撮影者・同行者を選びます。初期設定のMixedでは、その後の青信号でも条件に合う人に役を割り当てます。一つずつ見たいときは、人数を1,000人、信号を自動切り替え（Auto）にして、操作パネルの「Crossing scene」から次の場面を選んでください。</p>
       <ul>
@@ -402,7 +403,7 @@ p′ = p + v′Δt
       <p>縁石までの道が混んでいるときは、同じ横断歩道を同じ側から渡る人の後ろでも止まれます。直前のステップで待っていた人が、今の進路のすぐ前に見えることが条件です。二人の身体半径の和をRとすると、通常は前方にR + 0.52 mまで、横のずれはRまで、中心間距離は1.2 m以内を調べます。混み合う横断口では、列が互い違いになることもあります。縁石への接近を検知し、希望速度の20%未満の状態が1秒以上続いている人は、前方の条件を保ったまま、横はR + 0.55 mまで、中心間距離は1.5 m以内に広げて前の人を探します。</p>
       <p>ハチ公前広場で待機場所を割り当てられた人は、そこまでの一歩を歩道内に保ちながら、途中の縁石で足を緩めずに待機場所に向かいます。縁石の列でも広場でも、使う横断歩道を覚えたまま減速し、青になるとそこに向けて歩き出します。</p>
       <p>赤信号で対人回避が有効な間は、渋谷のどの横断口でも、待っている人が交代で周囲を見直します。半径1.6 mにほかの人が9人以上いると、2 m、4 m、6 m先をそれぞれ12方向調べます。身体を置ける空きがあり、周囲の人数が十分に少なく、そこから元の横断口まで歩道内を通れる位置が候補です。歩く距離と、すでにその場所へ向かっている人数も考慮します。Enhancedでは、渡る側の縁石まで近い空きを優先します。対向者が歩道へ上がる側の縁石から1.6 m以内は、渡る側の入口から横に離れていれば、新たな待機場所の候補から外します。最初の待機位置から7 m以内、縁石からの後退が5 m以内になるように場所を選び、普段の希望速度の60%で歩きます。途中で進めなくなったら足を止め、青になると元の横断口へ向かいます。<a href="#red-waiting-space">南側の列の比較映像</a>・<a href="#src-signal-queue">待機位置の選択と列の実装</a></p>
-      <p>Enhancedで周囲が2〜8人なら、出発側の入口まで1.6〜4 mの人は1.2 m先と2 m先を各12方向調べ、入口に0.6 m以上近づける空きへ詰めます。到着側の前列をふさぐ人は、出発側から最大0.6 m遠ざかる横移動も選べます。移動先の近くの人数に、そこへ向かう人数の2倍を足し、現在地の人数より2人以上多くなる場所は選びません。短い移動では途中も調べ、他人の身体と5 cmの余裕を見込みます。雨天には傘の直径1 mも考慮し、9人以上のときも移動先にこの幅を確保します。<a href="https://github.com/shuichi/fluxity/blob/main/docs/results/shibuya-waiting-update.md">前列の位置と青での出発人数</a></p>
+      <p>Enhancedで周囲が2〜8人なら、出発側と到着側を合わせた横断口の端からも空きを探せます。横断口全体で最も近い着地点まで4 m以内が対象です。出発側の前列1.6 m未満にいる人は位置を保ち、後ろの人は1.2 m先と2 m先を各12方向調べ、入口に0.6 m以上近づける空きへ詰めます。到着側の前列をふさぐ人は、出発側から最大0.6 m遠ざかる横移動も選べます。移動先の近くの人数に、そこへ向かう人数の2倍を足し、現在地の人数より2人以上多くなる場所は選びません。短い移動では途中も調べ、他人の身体と5 cmの余裕を見込みます。雨天には傘の直径1 mも考慮し、9人以上のときも移動先にこの幅を確保します。<a href="https://github.com/shuichi/fluxity/blob/main/docs/results/shibuya-waiting-update.md">前列の位置と青での出発人数</a></p>
       <p>その場で待つ間は胴体の向きを保ち、ふだんの対人距離を取るための横移動や、立ち往生から抜け出すための右寄せを休みます。Enhancedで足を止めている人は、隣の人との距離が二人の身体半径の和（雨天は傘の直径）に6 cmを加えた値を下回ると、歩道内で間隔を取ります。横断を終えて歩道に上がる人や戸口を通る人にも場所を譲ります。車道を回り込んで着岸する人にも、通行可能な区間を挟んで向かい合う待機者が場所を空けます。足は実際に動いた距離に応じて動き、首は信号や近くの通行人へ向けられます。</p>
       <p>たとえば南側のバス乗り場では、交通島の裏に出ると歩道への直線が島を横切ります。そこで、交差点内の通行可能な車道を格子でたどり、身体の幅を保って島の端を回れる経由点を選びます。車道上で元の迂回が途切れたときも、身体全体が縁石を越えるまで歩道への誘導を続けます。<a href="#terminal-island-clearance">交通島の裏から歩道に着くまでの軌跡</a></p>
       <p>歩道へ戻る途中の人は、列にふさがれても当初選んだ歩道を目指します。2秒ごとに進み具合を調べ、足止めされていれば、元の到着予定位置から12 m以内で、途中や縁石がより空いている場所を探し直します。歩道へ直接上がれるところまで来たら近道も試します。列にいる人は、横断してきた人の進路をふさいでいれば、歩道上で斜めに退きます。横断歩道の縁や車道側から回り込んだ人にも、その人の位置から歩道まで身体の幅で通れることを確かめて場所を空けます。退避者が足止めされると、その少し後ろの人も場所を譲ります。横断してきた人は全身が歩道に収まると、再び元の目的地へ向かいます。</p>
@@ -491,7 +492,7 @@ p′ = p + v′Δt
         <tr><td>近すぎる相手との間隔</td><td>通常は隙間0.34 m以内<br>相互回避中は0.035 m以内<br>信号待ちではBaselineで0 m、Enhancedで0.06 m</td><td>身体の間（雨天では傘の間）がこの距離を下回ると、相手から離れる向きに速度を補正する。補正の係数は通常3.6、相手が戸口を通行中なら8。相手一人あたりの補正量は最大2.4。</td></tr>
         <tr><td>前を歩く人との距離</td><td>前方1.8 m以内<br>雨天は2.3 m以内</td><td>従来の減速処理では、横方向のずれが2人の身体半径の和（雨天は傘の直径）に0.2 mを足した範囲内なら、前の人に合わせて速度を落とす。</td></tr>
         <tr><td>接触を予測する時間</td><td>候補選びは1.4〜1.85秒、接近する対向者の相互回避は2.25秒</td><td>従来の歩行モデルは2人の身体半径の和（雨天は傘の直径）に35 cmの余裕を取る。相互回避では通常9 cm、<a href="#reciprocal-avoidance">脇を通れるときは混雑に応じて1〜13 cm</a>。相互回避ではこの値に min(1.5, よける強さ) を掛ける。</td></tr>
-        <tr><td>加減速と方向転換</td><td>応答時間0.3秒、加速度上限3.8 m/s²</td><td>速さや進む向きは少しずつ変わる。通常の歩行では毎秒最大3.5 radで体を移動方向へ向ける。信号待ちで静止している間は胴体の向きを保つ。</td></tr>
+        <tr><td>加減速と方向転換</td><td>応答時間0.3秒（傘を持つ相互回避は0.2秒）、加速度上限3.8 m/s²</td><td>速さや進む向きは少しずつ変わる。通常の歩行では毎秒最大3.5 radで体を移動方向へ向ける。信号待ちで静止している間は胴体の向きを保つ。</td></tr>
         <tr><td>走行・退避時の速度上限</td><td>普段の希望速度 × 退避倍率 × max(1, 行動の歩速倍率) × 1.12</td><td>退避倍率は通常1。点滅開始時に2割以上進んだ人は最大2.1、手前で近い歩道へ向かう人は最大1.25。上限が下がった後も、1回の更新で落とせる速さは最大3.8 m/s² × 経過秒数とする。</td></tr>
         <tr><td>目的地と経路</td><td>建物の入口50か所、街路の端10か所</td><td><a href="#src-layout">地図上の出入口</a>までの経路を、一辺0.75 mの格子で計算する。経路に使う格子点には歩行領域の端から0.34 mの余裕を取る。<a href="#src-navigation">経路の計算</a></td></tr>
         <tr><td>Density-guided entry</td><td>渋谷のEnhancedで初期値オン</td><td>渡り始める横位置の選択に、入口付近の密度と対向流を加える。オフでも入口までの距離や各列の利用人数を考慮し、横断中は混雑に応じてDetouringを選べる。<a href="#density-entry">入口の横位置</a>・<a href="#crossing-detours">中央の迂回</a></td></tr>
@@ -537,6 +538,22 @@ p′ = p + v′Δt
       <p><strong>実写での確認。</strong> 2026年12月20日9時台の雨の映像で、途切れのない3周期をすべて自動で確定できました。従来は青の途中で3周期とも破棄していました。区間をそろえて目視と照合すると、4本の往復8方向 × 3周期の平均絶対誤差は13.54人から3.04人に減りました。東のハチ公側から北東へは目視46人に対して28人と、見落としが残ります。<a href="https://github.com/shuichi/fluxity/blob/main/docs/results/shibuya-fnn-counts.md">9時台の比較表</a></p>
       <p>この結果を受けて東側の弱い検出と斜め横断の追跡を見直し、同日10時台に別の3周期を測りました。東のハチ公側から北東へは目視148人に対し、変更前59人から変更後97人になりました。斜めの北からハチ公側へは目視12人に対して57人から26人に減りました。両方とも同じ観測区間での比較です。<a href="https://github.com/shuichi/fluxity/blob/main/docs/results/shibuya-fnn-10h-counts.md">10時台の周期ごとの誤差と検証条件</a></p>
       <p>同日の昼の雨天では、連続するコマを取得できた2周期で、目視概数に対する1方向・1周期あたりの平均絶対誤差が、追跡人数で28.88人、補正後は20.81人でした。斜めでは24.00人から8.50人に縮まりましたが、東側では36.00人の差が残りました。撮影条件や人数が違う時間帯の誤差は単純に比較できません。<a href="https://github.com/shuichi/fluxity/blob/main/docs/results/shibuya-fnn-noon-counts.csv">方向別の計測と調整結果</a></p>
+
+      <h3 id="street-survey">実写と軌跡・すれ違い・待ち位置を比べる</h3>
+      <p>渋谷の <strong>Live cam → Paths, passing &amp; waiting</strong> を開き、横断歩道を選びます。実写は追跡を始めてから直近の完了周期です。<strong>Replay simulation</strong> は、現在の設定・シードで自動信号の最初の140秒を別のWorkerで計算します。シミュレーションの進行中の表示や、方向別人数を合わせる試行とは独立しています。設定を変えると試行結果を消します。倍率をそろえるときは自動調整をオフにしてください。</p>
+      <p><strong>同じ場所を測る。</strong> 960 × 540画素の映像で検出枠の下辺中央から視線を逆にたどり、水平な路面との交点を足元とします。南・東・北・斜めで、実写は計測線の中点、地図は横断帯の中点を原点にします。縞の進行方向に前後3 m、横に地図の横断帯の幅を取り、青の確認から55秒間を調べます。シミュレーションでは8ステップごとに、不透明度0.5以上の人を調べます。同じスロットの次の歩行者には軌跡を引き継ぎません。</p>
+      <table>
+        <thead><tr><th>表示</th><th>数え方と単位</th><th>読み方</th></tr></thead>
+        <tbody>
+          <tr><td>Paths</td><td>確認済みの軌跡のうち4点・0.75秒以上、前進0.6 m以上の断片。観測の間隔が0.6秒超、または移動が 0.45 m ＋ 3 m/s × 経過秒数 を超えたら分ける。</td><td>図の左から右が緑の矢印の方向、逆が橙。計測線の通過を必須にしない。同じ人が複数に分かれる場合もある。</td></tr>
+          <tr><td>Forward / Lateral</td><td>時刻に対する前後・左右位置の最小二乗直線の傾きの絶対値。前進が0.4〜2.6 m/s、横速度が前進以下の断片を採用。</td><td>それぞれの中央値を m/s で表示する。横へ動いて戻った軌跡の横速度は小さくなる。</td></tr>
+          <tr><td>Pairs / Closest</td><td>逆向きの2人が同時に3点以上、0.6秒以内の間隔で観測され、前後関係が両側0.25 mを超えて入れ替わることが条件。相対位置を各区間で線形補間し、観測区間の内側で最小の中心間距離が2 m以内の組を採用。</td><td>組数と距離の中央値（m）。肩の隙間や身体接触の件数とは異なる。映像で0.40 m未満の組は数を警告し、値は丸め込まない。</td></tr>
+          <tr><td>Waiting positions</td><td>最後に観測できた赤の標本から15秒間さかのぼり、道路を向いて左から4列、縁石から2 mずつ奥へ3行に区切る。各区画で停止した延べ標本の割合。</td><td>長く待つ人は何度も数える。停止点がないときは分布差も欠測。西と南の南西岸は画角の制約で対象外。</td></tr>
+        </tbody>
+      </table>
+      <p><strong>止まった位置。</strong> 赤で横断の計測時間が過ぎたら、0.3秒以上間隔を空けて歩道の8領域を2枚の入力画像に並べ、重なる検出枠を整理します。車道とは別に追跡します。地図は歩道の縁に直線を当て、映像は見える両端を路面へ戻します。奥行きは実距離の推定値を使い、横方向は同じ岸の地図上の幅に合わせます。角が重なる場合は近い縁石に1回だけ割り当てます。シミュレーションでは0.5秒ごとに位置を取り出します。</p>
+      <p>同じ岸で観測の間隔が0.65秒以内、直近1.25秒に3点以上かつ0.8秒以上の観測があり、その全点が幅を合わせた座標で現在の足元から0.5 m以内なら停止とします。通行人の一時停止も含みます。<strong>Distribution gap</strong> は全変動距離です。12区画のそれぞれで実写と計算の割合の差の絶対値を取り、合計を2で割ります。0なら一致、1なら重なる区画がありません。<a href="#src-street-survey">投影・集計・再生の実装</a></p>
+      <p><strong>雨天3周期での検証。</strong> 2026年12月20日昼の769断片、67組、停止772点を使いました。渋谷1,000人、Mixed / Enhanced、Follow footsteps、雨天、6シードで横断歩道別に比べると、前進速度の中央値の平均絶対誤差は0.122から0.083 m/s、最接近距離は0.605から0.598 mになりました。横速度は0.158から0.169 m/sに悪化しました。最初の2周期で停止点が100以上あった2岸では3周期合算の分布差が0.527から0.507に縮まりましたが、全7岸では0.613から0.621になりました。傘の下の足元や奥の人が隠れ、推定に偏りがあります。<a href="https://github.com/shuichi/fluxity/blob/main/docs/results/shibuya-street-survey.md">各周期の条件・重み付けによる違い・残る誤差</a></p>
 
       <h3 id="automatic-fit">観測人数から需要を調整する</h3>
       <p>渋谷の信号が <strong>Auto</strong> で <strong>Auto fit after each cycle</strong> がオンなら、実写で1周期が確定したときに、信頼度30%以上の方向を使って倍率を調整します。<strong>Fit now</strong> は現在の Observed を1周期分の人数として使います。変更した行は手入力として信頼度100%で扱います。手入力する場合も完了した1周期にそろえます。</p>
@@ -815,6 +832,7 @@ p′ = p + v′Δt
         <li id="src-sidewalk-passing"><a href="https://github.com/shuichi/fluxity/blob/992178e0d2093c6f9e725c4e712f970491419284/src/simulation/SidewalkPassing.ts"><code>SidewalkPassing.ts</code></a> は歩道で方向別の行きたい度と混雑度を評価し、一時的な進路を選ぶ。</li>
         <li id="src-trip-demand"><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/PortalTripDemand.ts"><code>PortalTripDemand.ts</code></a> は旅の目的と横断方向ごとの重みから行き先を抽選する。</li>
         <li id="src-crossing-counts"><a href="https://github.com/shuichi/fluxity/blob/main/src/simulation/CrossingCounter.ts"><code>CrossingCounter.ts</code></a> は方向別に人数を数える。<a href="https://github.com/shuichi/fluxity/blob/main/src/app/CrossingPanel.ts"><code>CrossingPanel.ts</code></a> は実写の観測値と比較し、設定を反映する。</li>
+        <li id="src-street-survey"><a href="https://github.com/shuichi/fluxity/blob/main/src/observation/ground.ts"><code>ground.ts</code></a>・<a href="https://github.com/shuichi/fluxity/blob/main/src/observation/banks.ts"><code>banks.ts</code></a>・<a href="https://github.com/shuichi/fluxity/blob/main/src/observation/Survey.ts"><code>Survey.ts</code></a>・<a href="https://github.com/shuichi/fluxity/blob/main/src/observation/comparison.ts"><code>comparison.ts</code></a>・<a href="https://github.com/shuichi/fluxity/blob/main/src/observation/replay.ts"><code>replay.ts</code></a>・<a href="https://github.com/shuichi/fluxity/blob/main/src/observation/SurveyWorker.ts"><code>SurveyWorker.ts</code></a> で路面位置、速度、対向組、停止位置を測る。<a href="https://github.com/shuichi/fluxity/blob/main/src/app/SurveyPanel.ts"><code>SurveyPanel.ts</code></a> で比較する。<a href="https://github.com/shuichi/fluxity/blob/main/src/tests/street-survey.test.ts">計測テスト</a></li>
         <li id="src-video-detection"><a href="https://github.com/shuichi/fluxity/blob/main/src/app/LiveObservation.ts"><code>LiveObservation.ts</code></a> が観測と調整を制御し、<a href="https://github.com/shuichi/fluxity/blob/main/src/app/CameraSource.ts"><code>CameraSource.ts</code></a> が映像を取り込む。<a href="https://github.com/shuichi/fluxity/blob/main/src/observation/DetectionWorker.ts"><code>DetectionWorker.ts</code></a> と <a href="https://github.com/shuichi/fluxity/blob/main/src/observation/detector.ts"><code>detector.ts</code></a> が計測線周辺の人物を検出し、白線が見えるかを確かめる。</li>
         <li id="src-video-tracking"><a href="https://github.com/shuichi/fluxity/blob/main/src/observation/signal.ts"><code>signal.ts</code></a> が映像内の歩行者信号を読み、<a href="https://github.com/shuichi/fluxity/blob/main/src/observation/tracking.ts"><code>tracking.ts</code></a> が歩行者の足元を追う。<a href="https://github.com/shuichi/fluxity/blob/main/src/observation/DiagonalMotion.ts"><code>DiagonalMotion.ts</code></a> は斜め横断に写る人の動きを調べる。<a href="https://github.com/shuichi/fluxity/blob/main/src/observation/Observation.ts"><code>Observation.ts</code></a> が観測を周期ごとにまとめる。<a href="https://github.com/shuichi/fluxity/blob/main/src/observation/PassageQuality.ts"><code>PassageQuality.ts</code></a> が混雑時の見落としと方向別の信頼度を推定する。</li>
         <li id="src-fit"><a href="https://github.com/shuichi/fluxity/blob/main/src/observation/fit.ts"><code>fit.ts</code></a> は方向別の差と平均絶対誤差を求め、倍率を更新する。<a href="https://github.com/shuichi/fluxity/blob/main/src/observation/FitWorker.ts"><code>FitWorker.ts</code></a> は試行ごとに最初の1周期を再計算する。<a href="https://github.com/shuichi/fluxity/blob/main/src/tests/observation-fit.test.ts">自動調整のテスト</a></li>

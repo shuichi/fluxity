@@ -23,6 +23,13 @@ export const CROPS = GATES.map(({ ax, ay, bx, by, index }, i) => {
 });
 const minimumScore = Math.min(...CROPS.map(crop => crop.minScore));
 
+// Enlarge the distant curbs separately during red.
+export const CURB_CROPS = [
+  [[47, 139, 154], [90, 86, 140], [306, 46, 156], [445, 53, 164]],
+  [[613, 151, 147], [608, 216, 126], [614, 251, 139], [662, 263, 146]],
+].map(group => group.map(([x, y, size], i) =>
+  ({ x, y, size, minScore: 0.008, left: i % 2 * TILE, top: Math.floor(i / 2) * TILE })));
+
 export function cameraCrop(width: number, height: number) {
   const scale = Math.min(width / 960, height / 540);
   return { x: Math.round((width - 960 * scale) / 2), y: Math.round((height - 540 * scale) / 2),
@@ -72,7 +79,7 @@ function overlaps(a: Detection, b: Detection): boolean {
 }
 
 /** Decode COCO person boxes in camera pixels before tracking across crops. */
-export function decodePeople(output: Float32Array): Detection[] {
+export function decodePeople(output: Float32Array, crops: typeof CURB_CROPS[number] = CROPS): Detection[] {
   if (output.length !== 3549 * 85) throw new Error('Unexpected YOLOX output shape.');
   const people: Detection[] = [];
   let k = 0;
@@ -82,7 +89,7 @@ export function decodePeople(output: Float32Array): Detection[] {
       const score = output[k + 4] * output[k + 5];
       if (!(score >= minimumScore)) continue;
       const cx = (col + output[k]) * stride, cy = (row + output[k + 1]) * stride;
-      const crop = CROPS[(cx >= TILE ? 1 : 0) + (cy >= TILE ? 2 : 0)];
+      const crop = crops[(cx >= TILE ? 1 : 0) + (cy >= TILE ? 2 : 0)];
       if (score < crop.minScore) continue;
       const w = Math.exp(output[k + 2]) * stride, h = Math.exp(output[k + 3]) * stride;
       const x = cx - crop.left - w / 2, y = cy - crop.top - h / 2;
@@ -92,6 +99,10 @@ export function decodePeople(output: Float32Array): Detection[] {
       people.push({ x: crop.x + x * scale, y: crop.y + y * scale, width: w * scale, height: h * scale, score });
     }
   }
+  return suppressOverlaps(people);
+}
+
+export function suppressOverlaps(people: Detection[]) {
   people.sort((a, b) => b.score - a.score);
   const kept: Detection[] = [];
   for (const person of people) if (!kept.some(other => overlaps(person, other))) kept.push(person);

@@ -4,7 +4,7 @@ import type { Velocity } from './Steering';
 
 const MAX_PLANES = 12;
 const EPS = 1e-8;
-// A walker can normally move one body radius across their path per second.
+// A pair can normally share a lateral correction of one body or umbrella diameter per second.
 const LATERAL_STEP_SECONDS = 1;
 // Opposed walkers share a planning interval. Individual attention spans
 // otherwise put the same encounter on a braking cap for one and a tangent
@@ -147,11 +147,13 @@ export class ReciprocalAvoidance {
   }
 
   solve(id: number, agents: AgentData, desiredX: number, desiredZ: number, speedLimit: number, dt: number,
-    horizon: number, stationary: Uint8Array | undefined, passSide: number, out: Velocity, crossingBearing?: Direction): void {
+    horizon: number, stationary: Uint8Array | undefined, passSide: number, umbrellaRadius: number,
+    out: Velocity, crossingBearing?: Direction): void {
     const vx = agents.current.vx[id], vz = agents.current.vz[id], delta = PEDESTRIAN_ACCELERATION * dt;
     const speed = Math.max(speedLimit, Math.hypot(vx, vz) - delta);
-    // Normal walking eases toward its preferred velocity. Encounters can use the full reachable disc.
-    const blend = Math.min(1, dt / 0.3);
+    // Recover promptly between the more frequent corrections for wide umbrellas.
+    // The speed and acceleration discs still apply to every step.
+    const blend = Math.min(1, dt / (umbrellaRadius > 0 ? 0.2 : 0.3));
     reachableVelocity(vx + (desiredX - vx) * blend, vz + (desiredZ - vz) * blend, vx, vz, speed, delta, this.preferred);
     this.makePlanes(id, agents, horizon, dt, stationary, passSide);
     if (this.project(vx, vz, speed, delta, 0, out)) {
@@ -160,7 +162,8 @@ export class ReciprocalAvoidance {
         const actualSide = vx * sideX + vz * sideZ;
         const acceptedSide = out.x * sideX + out.z * sideZ;
         // Return gradually if already moving sideways; leave acceleration for forward progress.
-        const limit = Math.max(agents.radius[id] / LATERAL_STEP_SECONDS, Math.abs(actualSide) - delta * 0.5);
+        const step = Math.max(agents.radius[id], umbrellaRadius);
+        const limit = Math.max(step / LATERAL_STEP_SECONDS, Math.abs(actualSide) - delta * 0.5);
         if (Math.abs(acceptedSide) > limit + EPS) {
           const i = this.count, sign = Math.sign(acceptedSide);
           this.nx[i] = -sign * sideX; this.nz[i] = -sign * sideZ; this.offsets[i] = -limit;

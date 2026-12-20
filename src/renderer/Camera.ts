@@ -1,4 +1,5 @@
 import { mat4, vec3 } from 'gl-matrix';
+import { FNN_CAMERA } from '../observation/ground';
 import { clamp, lerpAngle } from '../math/geometry';
 import { HUMAN_EYE_HEIGHT } from './HumanAnimation';
 import type { Bounds, CameraView } from '../types';
@@ -25,7 +26,6 @@ export interface PersonPose {
 
 export const STREET_NEAR_PLANE = 0.15;
 export const DEFAULT_FOV = 42 * Math.PI / 180;
-const LIVE_FOV = 22.365 * Math.PI / 180;
 const CLICK_SLOP = 4; // CSS pixels, independent of render resolution.
 const PERSON_TURN_RATE = Math.PI / 2; // Radians per second of screen time.
 const PERSON_TURN_TIME = 0.25; // Seconds for small corrections to ease into a turn.
@@ -136,8 +136,8 @@ export class Camera {
     this.target[0] = this.centerX; this.target[1] = 0; this.target[2] = this.centerZ;
     if (this.live) {
       // Perspective fit to the FNN Shibuya feed. See camera.test.ts for the ground control points.
-      vec3.set(this.target, 9.02, 0, 5.94);
-      this.yaw = -0.74013; this.elevation = 0.40282; this.distance = 91.51;
+      vec3.set(this.target, FNN_CAMERA.x, 0, FNN_CAMERA.z);
+      this.yaw = FNN_CAMERA.yaw; this.elevation = FNN_CAMERA.elevation; this.distance = FNN_CAMERA.distance;
     } else if (view === 'overview') {
       this.yaw = 0; this.elevation = 1.53; this.distance = this.extent * 1.35;
     } else if (view === 'street') {
@@ -161,7 +161,7 @@ export class Camera {
     // A larger near plane at aerial distances preserves depth precision for paving/roofs.
     const near = person || this.distance < 35 ? STREET_NEAR_PLANE : 0.75;
     const live = this.live && !person;
-    this.fov = live ? LIVE_FOV : DEFAULT_FOV;
+    this.fov = live ? FNN_CAMERA.fov : DEFAULT_FOV;
     // Keep the 16:9 frame exact even when the backing texture is rounded to whole pixels.
     mat4.perspectiveZO(this.projection, this.fov, live ? 16 / 9 : aspect, near, 1400);
     if (person) {

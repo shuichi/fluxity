@@ -403,7 +403,7 @@ export class Steering implements LocalAvoidance {
     limitSpeed(desiredX, desiredZ, limit, result);
     if (reciprocal) {
       this.reciprocal.solve(id, agents, result.x, result.z, context.speedLimit ?? limit, context.dt ?? FIXED_DT,
-        horizon, context.stationary, encounters?.passSide[id] ?? 1, result, context.crossingBearing);
+        horizon, context.stationary, encounters?.passSide[id] ?? 1, umbrellaWidth * 0.5, result, context.crossingBearing);
       // The pair may already be turning before the personal reaction window.
       // A more urgent conflict always takes precedence over this glance.
       const oncoming = this.reciprocal.oncomingTarget;

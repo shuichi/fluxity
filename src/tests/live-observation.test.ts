@@ -45,19 +45,19 @@ function setup() {
   let observed: MeasuredCycle['counts'] = [];
   let confidence: number[] = [];
   const accept = vi.fn((cycle: MeasuredCycle) => { observed = cycle.counts; confidence = cycle.confidence; });
-  const fitted = vi.fn();
+  const fitted = vi.fn(), surveyed = vi.fn();
   const controller = new AbortController();
   const live = new LiveObservation(root, { hidden: true } as HTMLElement, {} as HTMLButtonElement,
-    DEFAULT_CONFIG, controller.signal, () => ({ observed, confidence }), accept, fitted);
+    DEFAULT_CONFIG, controller.signal, () => ({ observed, confidence }), accept, fitted, surveyed);
   elements.get('#track-tab')!.dispatchEvent(new Event('click'));
   const emit = (end: number, diagonal?: number, score = 0.75) => {
     const counts = new Array(10).fill(undefined);
     counts[8] = diagonal;
     camera.sample({ active: true, light: 'green', elapsed: 0, lost: false, tracks: [], counts: new Array(10).fill(0),
-      complete: { start: end - 140, end, counts, raw: counts.map(n => n ?? 0),
+      complete: { start: end - 140, end, counts, raw: counts.map(n => n ?? 0), survey: { crossings: [], banks: [] },
         confidence: counts.map(n => n === undefined ? 0 : score) } }, false);
   };
-  return { live, emit, accept, fitted, controller, jobs: TrialWorker.jobs };
+  return { live, emit, accept, fitted, surveyed, controller, jobs: TrialWorker.jobs };
 }
 
 afterEach(() => {
@@ -67,6 +67,16 @@ afterEach(() => {
 });
 
 describe('live measurements and automatic fitting', () => {
+  it('shows the latest motion survey independently of missing or queued counts', () => {
+    const { emit, jobs, surveyed } = setup();
+    emit(140);
+    expect(surveyed).toHaveBeenCalledWith(expect.objectContaining({ end: 140 }));
+    emit(280, 12);
+    emit(420, 10);
+    expect(surveyed).toHaveBeenLastCalledWith(expect.objectContaining({ end: 420 }));
+    expect(jobs).toHaveLength(1);
+  });
+
   it('displays uncertain counts without running low-confidence automatic trials', () => {
     const { emit, jobs, accept } = setup();
     emit(140, 35, 0.24);

@@ -21,7 +21,8 @@ export class LiveObservation {
     private config: SimulationConfig, signal: AbortSignal,
     private readonly getObserved: () => Pick<FitInput, 'observed' | 'confidence'>,
     private readonly setObserved: (cycle: MeasuredCycle) => void,
-    private readonly fitted: (predicted: number[], improvedWeights?: number[]) => void) {
+    private readonly fitted: (predicted: number[], improvedWeights?: number[]) => void,
+    private readonly surveyed: (cycle: MeasuredCycle) => void) {
     root.innerHTML = `
       <div class="flow-tools">
         <a target="_blank" rel="noopener" href="${import.meta.env.BASE_URL}fnn-camera.html">Open FNN tab ↗</a>
@@ -98,6 +99,7 @@ export class LiveObservation {
     this.running.textContent = active ? ['South', 'East', 'North', 'Diagonal'].map((name, i) =>
       `${name} ${counts[2 * i + 2]}/${counts[2 * i + 3]}`).join(' · ') : '';
     if (!complete) return;
+    this.surveyed(complete);
     if (complete.counts.every(n => n === undefined)) {
       this.measurement.textContent = 'No reliable directions in last cycle. Prior values retained. Check framing.';
       return;

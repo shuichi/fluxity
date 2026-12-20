@@ -1,6 +1,6 @@
 import { env, InferenceSession, Tensor } from 'onnxruntime-web/wasm';
 import wasm from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url';
-import { CROPS, decodePeople, GATES, packInput, TILE, visibleGates } from './detector';
+import { CROPS, CURB_CROPS, decodePeople, GATES, packInput, suppressOverlaps, TILE, visibleGates } from './detector';
 import { Observation, type ObservationFrame } from './Observation';
 import { readLights } from './signal';
 import { DiagonalMotion } from './DiagonalMotion';
@@ -21,6 +21,15 @@ const input = new Tensor('float32', new Float32Array(3 * 416 * 416), [1, 3, 416,
 let session: InferenceSession;
 let lastChange = 0;
 let previous: Uint8ClampedArray | undefined;
+
+async function detect(frame: ImageBitmap, crops: typeof CURB_CROPS[number]) {
+  for (const crop of crops) {
+    mosaic.drawImage(frame, crop.x, crop.y, crop.size, crop.size, crop.left, crop.top, TILE, TILE);
+  }
+  packInput(mosaic.getImageData(0, 0, 416, 416).data, input.data);
+  const { output } = await session.run({ images: input });
+  return decodePeople(output.data as Float32Array, crops);
+}
 
 // A frozen tab can still supply fresh timestamps. Compare a sparse sample of the intersection.
 function frozenFrame(rgba: Uint8ClampedArray, time: number): boolean {
@@ -51,14 +60,15 @@ scope.onmessage = async ({ data }) => {
     const frozen = frozenFrame(rgba, time);
     if (frozen) observation.reset();
     const light = frozen ? 'unknown' : readLights(rgba);
-    for (const crop of CROPS) {
-      mosaic.drawImage(frame, crop.x, crop.y, crop.size, crop.size, crop.left, crop.top, TILE, TILE);
-    }
-    packInput(mosaic.getImageData(0, 0, 416, 416).data, input.data);
-    const { output } = await session.run({ images: input });
-    const people = decodePeople(output.data as Float32Array);
+    const people = await detect(frame, CROPS);
     motion.update(time, rgba, people);
-    const sample = observation.update(time, light, people, light === 'red' ? visibleGates(rgba) : []);
+    let waiting;
+    if (light === 'red' && observation.canSampleCurb(time)) {
+      const boxes = [];
+      for (const crops of CURB_CROPS) boxes.push(...await detect(frame, crops));
+      waiting = suppressOverlaps(boxes);
+    }
+    const sample = observation.update(time, light, people, light === 'red' ? visibleGates(rgba) : [], waiting);
     scope.postMessage({ type: 'sample', frame, sample, frozen }, [frame]);
   } catch (error) {
     if ('frame' in data) data.frame.close();

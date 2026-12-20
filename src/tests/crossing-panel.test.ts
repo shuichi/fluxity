@@ -34,7 +34,7 @@ describe('directional crossing comparisons', () => {
     expect(rows).toHaveLength(11);
     expect(rows[1]).toBe('42,1000,1,complete,4680,9870,West,NW,SW,10,,,1,manual,,,,,0,0');
     const video = { start: 18.5, end: 158.8, counts: [undefined, undefined, 14, 10],
-      raw: [0, 0, 11, 8], confidence: [0, 0, 0.55, 0.22] };
+      raw: [0, 0, 11, 8], confidence: [0, 0, 0.55, 0.22], survey: { crossings: [], banks: [] } };
     expect(crossingCSV(last, video.counts, DEFAULT_CONFIG, video)).toContain('South,SW,Hachikō,12,14,-2,1,video,18.5,158.8,11,14,0.55,0.55');
     expect(crossingCSV(last, video.counts, DEFAULT_CONFIG, video)).toContain('video,18.5,158.8,8,10,0.22,0');
     const edited = new Set([3]);

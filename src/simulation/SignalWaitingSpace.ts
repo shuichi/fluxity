@@ -108,10 +108,14 @@ export class SignalWaitingSpace {
       // one stride of lateral give to clear the arriving side of the same zebra.
       if (!this.stageAtCurb || here < 2) return;
       const curb = this.crossings.nearestLanding(wait.route, x, z);
+      // A walker near the corner of a wide crossing can still be several
+      // metres sideways from the departure half. Measure the queue's depth
+      // against the whole mouth, then prefer gaps toward the departure side.
+      if (Math.hypot(x - curb.x, z - curb.z) > 4) return;
       const landing = this.crossings.waitingLanding(wait.route, x, z, curb);
       const departure = landing ?? this.crossings.nearestLanding(wait.route, x, z, true);
       const distanceHere = Math.hypot(x - departure.x, z - departure.z);
-      if (landing && (distanceHere < FRONT_ROW_DEPTH || distanceHere > 4)) return;
+      if (landing && distanceHere < FRONT_ROW_DEPTH) return;
       maxDepartureDistance = distanceHere + (landing ? -0.6 : 0.6);
     }
     const sidewalk = this.nav.urban!.sidewalks;
