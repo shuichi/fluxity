@@ -1,6 +1,7 @@
 import { WalkCycle, type Light } from './signal';
 import { PedestrianTracker, type Detection, type Gate, type Track } from './tracking';
 import { MOTION_SECONDS, StreetSurvey, type Survey } from './Survey';
+import { coveredFoot } from './visibility';
 
 export interface MeasuredCycle {
   /** Video seconds at the two confirmed walk onsets. */
@@ -94,8 +95,9 @@ export class Observation {
     }
     if (active && light === 'red' && waiting) {
       this.lastCurb = time;
-      const stopped = this.curb.update(time, waiting).filter(p => p.confirmed);
-      this.survey.stop(time, stopped.map(p => ({ id: p.id, x: p.x, z: p.y })));
+      const stopped = this.curb.update(time, waiting);
+      this.survey.stop(time, stopped.flatMap((p, i) => p.confirmed
+        ? [{ id: p.id, x: p.x, z: p.y, blocked: coveredFoot(waiting[i], waiting) }] : []));
     }
     const tracks = measured.filter(track => track.confirmed);
     const counts = this.tracker.counts.slice();

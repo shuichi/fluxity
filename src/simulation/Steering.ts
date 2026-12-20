@@ -174,7 +174,7 @@ export class Steering implements LocalAvoidance {
     const horizon = mayChoose ? encounters!.horizon[id] : 1.6;
     let nearContact = false, contactClosing = 0, contactSide = 0, shoulderTarget = 0;
     let gazeRisk = 0, gazeTarget = -1, nearestConflictTime = Infinity, neighborCount = 0;
-    let examined = 0;
+    let passStep = 0, examined = 0;
     const range = reciprocal ? Math.min(MAX_SCAN_RINGS * grid.cellSize, Math.max(grid.cellSize,
       horizon * (Math.max(preferredSpeed, Math.hypot(state.vx[id], state.vz[id])) + (context.anticipationSpeed ?? 2.6)) + 0.7)) : grid.cellSize;
     const range2 = range * range, rings = Math.ceil(range / grid.cellSize);
@@ -276,14 +276,28 @@ export class Steering implements LocalAvoidance {
             if (speed2 > 0.16 && context.crossingDensity !== undefined) {
               // Both measured and intended motion must pass beside the other body.
               // An intersecting course or a fixed obstacle keeps full protection.
-              const miss2 = (dx * vz - dz * vx) ** 2 / speed2;
+              const cross = dx * vz - dz * vx, miss2 = cross * cross / speed2;
               const intended2 = rvx * rvx + rvz * rvz;
+              const time = (dx * vx + dz * vz) / speed2;
+              // Leave a little room for two approaching umbrellas before avoidance
+              // is forced. The intended path predicts the need for a step, while
+              // the measured approach keeps both walkers on their established side.
+              if (umbrellaWidth && context.crossingBearing && forward > 0 && time > 0 && intended2 > 0.16
+                && !context.stationary?.[j] && !this.crossing?.clearing[j]
+                && state.vx[j] * state.vx[id] + state.vz[j] * state.vz[id] < -0.5) {
+                const t = (dx * rvx + dz * rvz) / intended2;
+                if (t > 0 && t < horizon) {
+                  const gap = umbrellaWidth * 1.5 - Math.abs(dx * rvz - dz * rvx) / Math.sqrt(intended2);
+                  const step = 0.9 * gap / Math.max(0.7, t);
+                  // Take the strongest request only. Do not sum a crowd's corrections.
+                  if (step > Math.abs(passStep)) passStep = (cross > 0 ? -1 : 1) * step;
+                }
+              }
               if (miss2 >= radius * radius && intended2 > 0.16
                 && (dx * rvz - dz * rvx) ** 2 >= radius * radius * intended2
                 && !context.stationary?.[j] && !this.crossing?.clearing[j]) {
                 margin = passingPadding;
               }
-              const time = (dx * vx + dz * vz) / speed2;
               if (time >= 0 && time < 0.55 && miss2 < (radius + 0.20) ** 2 && forward > 0
                 && state.vx[id] ** 2 + state.vz[id] ** 2 > 0.04) {
                 // Bearing at closest approach distinguishes a shoulder pass from a follower.
@@ -364,6 +378,7 @@ export class Steering implements LocalAvoidance {
       // Side commitment and gaze inform intent. The half-planes supply the avoidance correction.
       const looking = !encounters || encounters.gazeLead[id] <= 0 || nearestConflictTime <= 0.65;
       lateral = looking ? (encounters?.passSide[id] ?? 1) * gazeRisk * preferredSpeed * 0.08 : 0;
+      if (looking && passStep) lateral += Math.max(-preferredSpeed * 0.5, Math.min(preferredSpeed * 0.5, passStep));
       // The solver can slow the walker within the reachable disc. Applying the legacy yield
       // penalty as well delays arrivals at the curb even when a forward velocity is feasible.
       brake = 0;

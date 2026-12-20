@@ -180,6 +180,32 @@ it('uses the whole mouth to find a nearby queue even when its departure half is 
   expect(space.guide(0, route, 0, out, true)).toBe(false);
 });
 
+it('takes one short step into a clear front-row gap and keeps space for an umbrella ahead', () => {
+  const sim = new Simulation({ ...DEFAULT_CONFIG, count: 4, signalMode: 'allRed', rain: true });
+  const a = sim.agents, flow = sim['crosswalkFlow']!, space = sim['waitingSpace']!;
+  const route = -2, z = 23.4;
+  const tryStep = (x: number, occupied: boolean) => {
+    // Two people behind and a possible front neighbour on the southern crossing.
+    a.current.x.set([x, x + 1.1, x + 1.1, 9.3]);
+    a.current.z.set([z, z + 0.65, z - 0.65, z]);
+    a.opacity.fill(1);
+    a.opacity[3] = Number(occupied);
+    sim.grid.rebuild(a.current.x, a.current.z, a.count);
+    space.reset(0);
+    return space.guide(0, route, 0, { x: 0, z: 0 }, true);
+  };
+  const curb = flow.nearestLanding(route, 10.4, z, true);
+  const distance = (x: number) => Math.hypot(curb.x - x, curb.z - z);
+  expect(distance(10.4)).toBeGreaterThan(1);
+  expect(distance(10.4)).toBeLessThan(1.6);
+  expect(tryStep(10.4, false)).toBe(true);
+  const target = space['waits'][0]!.target!;
+  expect(Math.hypot(target.x - 10.4, target.z - z)).toBeCloseTo(0.8);
+  expect(Math.hypot(target.x - curb.x, target.z - curb.z)).toBeLessThan(distance(10.4) - 0.6);
+  expect(tryStep(10.4, true)).toBe(false);
+  expect(tryStep(9.8, false)).toBe(false);
+});
+
 it.each([
   { crowdModel: 'enhanced', rain: false, moves: true },
   { crowdModel: 'enhanced', rain: true, moves: false },

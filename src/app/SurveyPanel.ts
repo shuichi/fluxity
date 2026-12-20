@@ -1,6 +1,6 @@
 import { SIGNAL_CYCLE_SECONDS } from '../simulation/TrafficSignal';
 import type { SimulationConfig } from '../types';
-import { distributionGap, movement, occupancy } from '../observation/comparison';
+import { depthGap, depthProfile, distributionGap, movement, occupancy } from '../observation/comparison';
 import { SITES } from '../observation/ground';
 import type { MeasuredCycle } from '../observation/Observation';
 import { MOTION_SECONDS, type Survey, WAIT_SECONDS } from '../observation/Survey';
@@ -26,9 +26,11 @@ function grid(b?: Survey['banks'][number]) {
   if (!b?.frames) return '<span>—</span>';
   const { fractions, n } = occupancy(b.cells);
   if (!fractions) return '<span>No stops seen</span>';
+  const all = depthProfile(b.depths), clear = depthProfile(b.clearDepths);
   return `<div class="survey-grid">${fractions.map((v, i) =>
     `<span title="${b.cells[i]} / ${n}" style="background:rgba(42,162,112,${Math.min(.65, v * 2)})">${Math.round(v * 100)}%</span>`).join('')}</div>
-    <small>${n} samples · ${b.frames} frames</small>`;
+    <small>${n} samples · ${b.frames} frames</small>
+    <p>Mean depth ${fmt(all.mean)} m<br>Clear ${fmt(clear.mean)} m · n=${clear.n}</p>`;
 }
 
 export function comparisonHTML(route: number, video?: Survey, sim?: Survey) {
@@ -40,9 +42,10 @@ export function comparisonHTML(route: number, video?: Survey, sim?: Survey) {
   const rows = ([
     ['segments', 'Paths'], ['speed', 'Forward m/s'], ['lateral', 'Lateral m/s'],
     ['pairs', 'Pairs ≤2 m'], ['closest', 'Closest m'],
+    ['usable', 'Usable pairs'], ['passing', 'Pass lateral m/s'],
   ] as const).map(([key, title]) => {
     const x = left?.[key], y = right?.[key];
-    const show = (v?: number) => key === 'segments' || key === 'pairs' ? v ?? '—' : fmt(v);
+    const show = (v?: number) => key === 'segments' || key === 'pairs' || key === 'usable' ? v ?? '—' : fmt(v);
     return `<tr><th>${title}</th><td>${show(x)}</td><td>${show(y)}</td><td>${x === undefined || y === undefined ? '—' : show(+(y - x).toFixed(2))}</td></tr>`;
   });
   const heat = banks.map((name, i) => {
@@ -50,15 +53,21 @@ export function comparisonHTML(route: number, video?: Survey, sim?: Survey) {
     if (id === 2) return '<p>SW curb outside frame</p>';
     const [v, s] = [video, sim].map(data => data?.banks.find(bank => bank.route === id));
     const gap = v && s && distributionGap(v.cells, s.cells);
+    const depth = v && s && depthGap(v.depths, s.depths);
+    const clear = v && s && depthGap(v.clearDepths, s.clearDepths);
     return `<p><b>${name}</b> · Distribution gap ${fmt(gap)}</p>
-      <div class="survey-pair"><div>Video${grid(v)}</div><div>Sim${grid(s)}</div></div>`;
+      <div class="survey-pair"><div>Video${grid(v)}</div><div>Sim${grid(s)}</div></div>
+      <p>Depth gap ${fmt(depth)} m · Clear ${fmt(clear)} m</p>`;
   });
   return `<table><thead><tr><th>Motion</th><th>Video</th><th>Sim</th><th>Δ</th></tr></thead><tbody>${rows.join('')}</tbody></table>
     <p>Median speeds and estimated centre distances · Δ = Sim − Video. Paths can be fragments. Small samples and occlusion can bias results.</p>
+    <p>Pass lateral uses short movements within 0.9 s of closest approach, with stable tracks on both sides.</p>
+    ${left && left.usable < 5 ? '<p>Too few usable video pairs for a reliable comparison.</p>' : ''}
     ${close ? `<p>Check tracking · ${close} video pair(s) below 0.40 m. Foot positions may be inaccurate.</p>` : ''}
     <div class="survey-pair"><div>Video${paths(a, site.width)}</div><div>Sim${paths(b, site.width)}</div></div>
     <p><b style="color:#007460">${banks[0]} → ${banks[1]}</b> · <b style="color:#a84109">← reverse</b><br>6 m along the crossing × ${site.width} m wide · first ${MOTION_SECONDS} s</p>
-    <b>Waiting positions</b><p>Facing the road, from curb to 6 m back in 2 m rows. Share of stationary samples in the final ${WAIT_SECONDS} s of red. Gap 0 = same, 1 = no overlap.</p>${heat.join('')}`;
+    <b>Waiting positions</b><p>Facing the road, from curb to 6 m back in 2 m rows. Share of stationary samples in the final ${WAIT_SECONDS} s of red. Gap 0 = same, 1 = no overlap.</p>
+    <p>Depth gap compares distributions in 0.5 m bins. Clear excludes likely hidden feet using video boxes or simulated bodies and umbrellas. Both are estimates.</p>${heat.join('')}`;
 }
 
 export class SurveyPanel {

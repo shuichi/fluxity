@@ -1,0 +1,195 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 804" width="1040" height="804" role="img" aria-labelledby="title desc">
+  <title id="title">信号待ちの奥行き分布　雨天3周期</title>
+  <desc id="desc">左は停止点全体、右は遮蔽の可能性がある点を除いた場合。実写を灰色の棒、計算の変更前を橙の破線、変更後を緑の実線で示す。縁石から奥へ0.5 m刻み。各岸で縦軸をそろえた。</desc>
+  <rect width="1040" height="804" rx="12" fill="#f9faf7"/>
+  <g font-family="system-ui, 'Yu Gothic UI', sans-serif" fill="#183933">
+    <text x="26" y="39" font-size="22" font-weight="700">信号待ちの奥行き　雨天3周期</text>
+    <rect x="591" y="24" width="18" height="14" fill="#abbccc"/><text x="617" y="37" font-size="15">実写</text>
+    <path d="M686 31h36" stroke="#b74f11" stroke-width="3" stroke-dasharray="5,3"/><text x="730" y="37" font-size="15">変更前</text>
+    <path d="M826 31h36" stroke="#017362" stroke-width="3"/><text x="870" y="37" font-size="15">変更後</text>
+    <text x="26" y="68" font-size="14">横軸は縁石からの距離、縦軸は延べ停止点の割合。左右の図で同じ岸の目盛りをそろえた。人数は表していない。</text>
+    <text x="325" y="110" text-anchor="middle" font-weight="700" font-size="17">全停止点</text>
+    <text x="766" y="110" text-anchor="middle" font-weight="700" font-size="17">遮蔽の可能性がある点を除外</text>
+    <text x="25" y="160" font-size="15" font-weight="600">南　ハチ公岸</text><text x="25" y="180" font-size="12">上限 80%</text>
+    <g stroke="#dce3e0"><path d="M156 194h348 M156 133h348"/></g>
+    <rect x="158" y="178.6" width="25" height="15.4" fill="#b1c2d0"/>
+    <rect x="187" y="174.3" width="25" height="19.7" fill="#b1c2d0"/>
+    <rect x="216" y="182.8" width="25" height="11.2" fill="#b1c2d0"/>
+    <rect x="245" y="183.0" width="25" height="11" fill="#b1c2d0"/>
+    <rect x="274" y="185.5" width="25" height="8.5" fill="#b1c2d0"/>
+    <rect x="303" y="193.2" width="25" height="0.8" fill="#b1c2d0"/>
+    <rect x="361" y="191.0" width="25" height="3" fill="#b1c2d0"/>
+    <rect x="390" y="192.1" width="25" height="1.9" fill="#b1c2d0"/>
+    <rect x="419" y="191.3" width="25" height="2.7" fill="#b1c2d0"/>
+    <rect x="448" y="192.1" width="25" height="1.9" fill="#b1c2d0"/>
+    <polyline points="170.5,182.8 199.5,192.2 228.5,184.4 257.5,189.1 286.5,186.9 315.5,187.4 344.5,188.1 373.5,187.4 402.5,188.4 431.5,187.9 460.5,188.7 489.5,188.5" fill="none" stroke="#b74f11" stroke-linejoin="round" stroke-width="2.7" stroke-dasharray="5,3"/>
+    <polyline points="170.5,181.9 199.5,192.4 228.5,184.1 257.5,189.5 286.5,186.5 315.5,187.9 344.5,188.3 373.5,186.9 402.5,188.8 431.5,187.8 460.5,188.7 489.5,189.0" fill="none" stroke="#017362" stroke-linejoin="round" stroke-width="2.7"/>
+    <text x="512" y="166" font-size="12">n=278</text>
+    <g stroke="#dce3e0"><path d="M590 194h348 M590 133h348"/></g>
+    <rect x="592" y="172.9" width="25" height="21.1" fill="#b1c2d0"/>
+    <rect x="621" y="177.0" width="25" height="17" fill="#b1c2d0"/>
+    <rect x="650" y="178.7" width="25" height="15.3" fill="#b1c2d0"/>
+    <rect x="679" y="180.5" width="25" height="13.5" fill="#b1c2d0"/>
+    <rect x="708" y="187.5" width="25" height="6.5" fill="#b1c2d0"/>
+    <rect x="795" y="193.4" width="25" height="0.6" fill="#b1c2d0"/>
+    <rect x="824" y="192.8" width="25" height="1.2" fill="#b1c2d0"/>
+    <rect x="853" y="192.8" width="25" height="1.2" fill="#b1c2d0"/>
+    <polyline points="604.5,139.4 633.5,191.3 662.5,184.9 691.5,193.0 720.5,192.6 749.5,192.6 778.5,193.7 807.5,193.5 836.5,193.6 865.5,193.4 894.5,193.2 923.5,190.4" fill="none" stroke="#b74f11" stroke-linejoin="round" stroke-width="2.7" stroke-dasharray="5,3"/>
+    <polyline points="604.5,140.5 633.5,190.0 662.5,186.1 691.5,191.6 720.5,193.0 749.5,193.3 778.5,193.2 807.5,193.2 836.5,193.2 865.5,193.4 894.5,193.2 923.5,191.2" fill="none" stroke="#017362" stroke-linejoin="round" stroke-width="2.7"/>
+    <text x="946" y="166" font-size="12">n=130</text>
+    <text x="25" y="244" font-size="15" font-weight="600">東　北東岸</text><text x="25" y="264" font-size="12">上限 70%</text>
+    <g stroke="#dce3e0"><path d="M156 278h348 M156 217h348"/></g>
+    <rect x="158" y="230.6" width="25" height="47.4" fill="#b1c2d0"/>
+    <rect x="187" y="261.0" width="25" height="17" fill="#b1c2d0"/>
+    <rect x="216" y="269.8" width="25" height="8.2" fill="#b1c2d0"/>
+    <rect x="245" y="266.9" width="25" height="11.1" fill="#b1c2d0"/>
+    <rect x="274" y="275.7" width="25" height="2.3" fill="#b1c2d0"/>
+    <rect x="303" y="276.8" width="25" height="1.2" fill="#b1c2d0"/>
+    <polyline points="170.5,272.5 199.5,270.0 228.5,273.7 257.5,268.0 286.5,273.9 315.5,268.1 344.5,270.0 373.5,270.1 402.5,270.1 431.5,271.1 460.5,269.5 489.5,271.8" fill="none" stroke="#b74f11" stroke-linejoin="round" stroke-width="2.7" stroke-dasharray="5,3"/>
+    <polyline points="170.5,271.7 199.5,270.0 228.5,269.7 257.5,270.6 286.5,270.7 315.5,268.1 344.5,271.9 373.5,268.2 402.5,272.9 431.5,269.3 460.5,273.6 489.5,272.2" fill="none" stroke="#017362" stroke-linejoin="round" stroke-width="2.7"/>
+    <text x="512" y="250" font-size="12">n=149</text>
+    <g stroke="#dce3e0"><path d="M590 278h348 M590 217h348"/></g>
+    <rect x="592" y="225.2" width="25" height="52.8" fill="#b1c2d0"/>
+    <rect x="621" y="264.4" width="25" height="13.6" fill="#b1c2d0"/>
+    <rect x="650" y="268.4" width="25" height="9.6" fill="#b1c2d0"/>
+    <rect x="679" y="267.6" width="25" height="10.4" fill="#b1c2d0"/>
+    <rect x="708" y="277.2" width="25" height="0.8" fill="#b1c2d0"/>
+    <polyline points="604.5,261.4 633.5,256.1 662.5,270.1 691.5,266.4 720.5,274.5 749.5,269.0 778.5,270.4 807.5,275.6 836.5,276.9 865.5,276.6 894.5,275.0 923.5,276.7" fill="none" stroke="#b74f11" stroke-linejoin="round" stroke-width="2.7" stroke-dasharray="5,3"/>
+    <polyline points="604.5,263.0 633.5,260.0 662.5,260.0 691.5,270.6 720.5,269.3 749.5,274.9 778.5,275.1 807.5,269.7 836.5,276.2 865.5,275.3 894.5,276.9 923.5,277.7" fill="none" stroke="#017362" stroke-linejoin="round" stroke-width="2.7"/>
+    <text x="946" y="250" font-size="12">n=109</text>
+    <text x="25" y="328" font-size="15" font-weight="600">東　ハチ公岸</text><text x="25" y="348" font-size="12">上限 60%</text>
+    <g stroke="#dce3e0"><path d="M156 362h348 M156 301h348"/></g>
+    <rect x="274" y="340.2" width="25" height="21.8" fill="#b1c2d0"/>
+    <rect x="303" y="303.9" width="25" height="58.1" fill="#b1c2d0"/>
+    <rect x="332" y="354.7" width="25" height="7.3" fill="#b1c2d0"/>
+    <rect x="390" y="354.7" width="25" height="7.3" fill="#b1c2d0"/>
+    <rect x="419" y="354.7" width="25" height="7.3" fill="#b1c2d0"/>
+    <polyline points="170.5,343.2 199.5,361.2 228.5,346.8 257.5,357.2 286.5,350.1 315.5,355.1 344.5,351.8 373.5,356.2 402.5,354.8 431.5,355.8 460.5,353.8 489.5,356.2" fill="none" stroke="#b74f11" stroke-linejoin="round" stroke-width="2.7" stroke-dasharray="5,3"/>
+    <polyline points="170.5,343.7 199.5,361.2 228.5,347.3 257.5,357.0 286.5,350.5 315.5,354.7 344.5,352.4 373.5,355.2 402.5,355.5 431.5,355.5 460.5,353.5 489.5,355.8" fill="none" stroke="#017362" stroke-linejoin="round" stroke-width="2.7"/>
+    <text x="512" y="334" font-size="12">n=14</text>
+    <g stroke="#dce3e0"><path d="M590 362h348 M590 301h348"/></g>
+    <rect x="737" y="311.2" width="25" height="50.8" fill="#b1c2d0"/>
+    <rect x="766" y="311.2" width="25" height="50.8" fill="#b1c2d0"/>
+    <polyline points="604.5,359.9 633.5,359.9 662.5,349.7 691.5,353.5 720.5,350.2 749.5,361.2 778.5,346.6 807.5,358.5 836.5,338.8 865.5,351.9 894.5,350.9 923.5,361.2" fill="none" stroke="#b74f11" stroke-linejoin="round" stroke-width="2.7" stroke-dasharray="5,3"/>
+    <polyline points="604.5,339.1 633.5,362.0 662.5,351.4 691.5,355.2 720.5,345.1 749.5,353.6 778.5,355.1 807.5,353.8 836.5,350.7 865.5,353.4 894.5,362.0 923.5,361.0" fill="none" stroke="#017362" stroke-linejoin="round" stroke-width="2.7"/>
+    <text x="946" y="334" font-size="12">n=2</text>
+    <text x="25" y="412" font-size="15" font-weight="600">北　北岸</text><text x="25" y="432" font-size="12">上限 40%</text>
+    <g stroke="#dce3e0"><path d="M156 446h348 M156 385h348"/></g>
+    <rect x="187" y="433.1" width="25" height="12.9" fill="#b1c2d0"/>
+    <rect x="216" y="403.4" width="25" height="42.6" fill="#b1c2d0"/>
+    <rect x="245" y="439.5" width="25" height="6.5" fill="#b1c2d0"/>
+    <rect x="274" y="439.5" width="25" height="6.5" fill="#b1c2d0"/>
+    <rect x="303" y="409.8" width="25" height="36.2" fill="#b1c2d0"/>
+    <rect x="332" y="427.9" width="25" height="18.1" fill="#b1c2d0"/>
+    <rect x="361" y="424.0" width="25" height="22" fill="#b1c2d0"/>
+    <rect x="390" y="442.1" width="25" height="3.9" fill="#b1c2d0"/>
+    <rect x="419" y="442.1" width="25" height="3.9" fill="#b1c2d0"/>
+    <polyline points="170.5,431.6 199.5,426.8 228.5,404.8 257.5,422.5 286.5,420.8 315.5,427.7 344.5,440.3 373.5,442.8 402.5,444.1 431.5,446.0 460.5,446.0 489.5,446.0" fill="none" stroke="#b74f11" stroke-linejoin="round" stroke-width="2.7" stroke-dasharray="5,3"/>
+    <polyline points="170.5,435.3 199.5,421.1 228.5,414.5 257.5,416.9 286.5,428.0 315.5,433.1 344.5,428.8 373.5,441.1 402.5,442.8 431.5,445.9 460.5,446.0 489.5,446.0" fill="none" stroke="#017362" stroke-linejoin="round" stroke-width="2.7"/>
+    <text x="512" y="418" font-size="12">n=118</text>
+    <g stroke="#dce3e0"><path d="M590 446h348 M590 385h348"/></g>
+    <rect x="621" y="421.9" width="25" height="24.1" fill="#b1c2d0"/>
+    <rect x="650" y="389.8" width="25" height="56.2" fill="#b1c2d0"/>
+    <rect x="679" y="421.9" width="25" height="24.1" fill="#b1c2d0"/>
+    <rect x="708" y="438.0" width="25" height="8" fill="#b1c2d0"/>
+    <rect x="737" y="429.9" width="25" height="16.1" fill="#b1c2d0"/>
+    <rect x="766" y="429.9" width="25" height="16.1" fill="#b1c2d0"/>
+    <rect x="795" y="438.0" width="25" height="8" fill="#b1c2d0"/>
+    <polyline points="604.5,421.2 633.5,419.8 662.5,395.9 691.5,423.9 720.5,437.9 749.5,431.2 778.5,443.7 807.5,444.2 836.5,443.7 865.5,446.0 894.5,446.0 923.5,446.0" fill="none" stroke="#b74f11" stroke-linejoin="round" stroke-width="2.7" stroke-dasharray="5,3"/>
+    <polyline points="604.5,424.7 633.5,412.8 662.5,412.8 691.5,411.6 720.5,438.5 749.5,438.8 778.5,433.9 807.5,444.3 836.5,444.0 865.5,446.0 894.5,446.0 923.5,446.0" fill="none" stroke="#017362" stroke-linejoin="round" stroke-width="2.7"/>
+    <text x="946" y="418" font-size="12">n=19</text>
+    <text x="25" y="496" font-size="15" font-weight="600">北　北東岸</text><text x="25" y="516" font-size="12">上限 60%</text>
+    <g stroke="#dce3e0"><path d="M156 530h348 M156 469h348"/></g>
+    <rect x="158" y="513.8" width="25" height="16.2" fill="#b1c2d0"/>
+    <rect x="187" y="514.8" width="25" height="15.2" fill="#b1c2d0"/>
+    <rect x="216" y="500.5" width="25" height="29.5" fill="#b1c2d0"/>
+    <rect x="245" y="521.4" width="25" height="8.6" fill="#b1c2d0"/>
+    <rect x="274" y="523.3" width="25" height="6.7" fill="#b1c2d0"/>
+    <rect x="361" y="524.3" width="25" height="5.7" fill="#b1c2d0"/>
+    <rect x="390" y="521.4" width="25" height="8.6" fill="#b1c2d0"/>
+    <rect x="448" y="528.1" width="25" height="1.9" fill="#b1c2d0"/>
+    <rect x="477" y="520.5" width="25" height="9.5" fill="#b1c2d0"/>
+    <polyline points="170.5,511.4 199.5,527.0 228.5,515.8 257.5,524.6 286.5,516.6 315.5,524.5 344.5,520.6 373.5,526.1 402.5,521.0 431.5,523.6 460.5,522.8 489.5,524.5" fill="none" stroke="#b74f11" stroke-linejoin="round" stroke-width="2.7" stroke-dasharray="5,3"/>
+    <polyline points="170.5,512.9 199.5,526.2 228.5,516.1 257.5,526.5 286.5,518.3 315.5,523.9 344.5,519.2 373.5,522.5 402.5,522.1 431.5,521.4 460.5,524.3 489.5,525.0" fill="none" stroke="#017362" stroke-linejoin="round" stroke-width="2.7"/>
+    <text x="512" y="502" font-size="12">n=107</text>
+    <g stroke="#dce3e0"><path d="M590 530h348 M590 469h348"/></g>
+    <rect x="592" y="502.9" width="25" height="27.1" fill="#b1c2d0"/>
+    <rect x="621" y="514.2" width="25" height="15.8" fill="#b1c2d0"/>
+    <rect x="650" y="484.8" width="25" height="45.2" fill="#b1c2d0"/>
+    <rect x="679" y="521.0" width="25" height="9" fill="#b1c2d0"/>
+    <rect x="708" y="525.5" width="25" height="4.5" fill="#b1c2d0"/>
+    <polyline points="604.5,470.4 633.5,522.6 662.5,512.8 691.5,524.8 720.5,526.1 749.5,528.9 778.5,527.8 807.5,528.8 836.5,527.8 865.5,529.3 894.5,529.6 923.5,529.5" fill="none" stroke="#b74f11" stroke-linejoin="round" stroke-width="2.7" stroke-dasharray="5,3"/>
+    <polyline points="604.5,469.5 633.5,523.0 662.5,513.4 691.5,523.9 720.5,527.2 749.5,529.6 778.5,527.1 807.5,529.7 836.5,528.4 865.5,529.6 894.5,527.8 923.5,529.2" fill="none" stroke="#017362" stroke-linejoin="round" stroke-width="2.7"/>
+    <text x="946" y="502" font-size="12">n=45</text>
+    <text x="25" y="580" font-size="15" font-weight="600">斜め　北岸</text><text x="25" y="600" font-size="12">上限 70%</text>
+    <g stroke="#dce3e0"><path d="M156 614h348 M156 553h348"/></g>
+    <rect x="158" y="582.7" width="25" height="31.3" fill="#b1c2d0"/>
+    <rect x="187" y="605.0" width="25" height="9" fill="#b1c2d0"/>
+    <rect x="245" y="611.6" width="25" height="2.4" fill="#b1c2d0"/>
+    <rect x="274" y="607.4" width="25" height="6.6" fill="#b1c2d0"/>
+    <rect x="303" y="605.9" width="25" height="8.1" fill="#b1c2d0"/>
+    <rect x="332" y="605.9" width="25" height="8.1" fill="#b1c2d0"/>
+    <rect x="361" y="606.9" width="25" height="7.1" fill="#b1c2d0"/>
+    <rect x="390" y="608.3" width="25" height="5.7" fill="#b1c2d0"/>
+    <rect x="419" y="608.8" width="25" height="5.2" fill="#b1c2d0"/>
+    <rect x="477" y="610.2" width="25" height="3.8" fill="#b1c2d0"/>
+    <polyline points="170.5,614.0 199.5,582.3 228.5,606.5 257.5,599.6 286.5,603.5 315.5,604.8 344.5,606.2 373.5,613.5 402.5,613.4 431.5,609.7 460.5,613.4 489.5,614.0" fill="none" stroke="#b74f11" stroke-linejoin="round" stroke-width="2.7" stroke-dasharray="5,3"/>
+    <polyline points="170.5,610.9 199.5,589.7 228.5,601.4 257.5,600.2 286.5,601.9 315.5,608.1 344.5,604.7 373.5,610.3 402.5,612.7 431.5,613.9 460.5,613.0 489.5,614.0" fill="none" stroke="#017362" stroke-linejoin="round" stroke-width="2.7"/>
+    <text x="512" y="586" font-size="12">n=184</text>
+    <g stroke="#dce3e0"><path d="M590 614h348 M590 553h348"/></g>
+    <rect x="592" y="561.4" width="25" height="52.6" fill="#b1c2d0"/>
+    <rect x="621" y="597.4" width="25" height="16.6" fill="#b1c2d0"/>
+    <rect x="708" y="612.6" width="25" height="1.4" fill="#b1c2d0"/>
+    <rect x="737" y="612.6" width="25" height="1.4" fill="#b1c2d0"/>
+    <rect x="766" y="611.2" width="25" height="2.8" fill="#b1c2d0"/>
+    <rect x="795" y="611.2" width="25" height="2.8" fill="#b1c2d0"/>
+    <rect x="824" y="612.6" width="25" height="1.4" fill="#b1c2d0"/>
+    <rect x="853" y="611.2" width="25" height="2.8" fill="#b1c2d0"/>
+    <rect x="911" y="608.5" width="25" height="5.5" fill="#b1c2d0"/>
+    <polyline points="604.5,614.0 633.5,574.0 662.5,606.0 691.5,604.6 720.5,602.8 749.5,606.4 778.5,606.9 807.5,613.5 836.5,613.5 865.5,611.4 894.5,613.7 923.5,614.0" fill="none" stroke="#b74f11" stroke-linejoin="round" stroke-width="2.7" stroke-dasharray="5,3"/>
+    <polyline points="604.5,609.0 633.5,582.7 662.5,598.3 691.5,604.4 720.5,604.5 749.5,609.0 778.5,607.6 807.5,612.4 836.5,612.3 865.5,614.0 894.5,612.7 923.5,614.0" fill="none" stroke="#017362" stroke-linejoin="round" stroke-width="2.7"/>
+    <text x="946" y="586" font-size="12">n=63</text>
+    <text x="25" y="664" font-size="15" font-weight="600">斜め　ハチ公岸</text><text x="25" y="684" font-size="12">上限 70%</text>
+    <g stroke="#dce3e0"><path d="M156 698h348 M156 637h348"/></g>
+    <rect x="158" y="687.6" width="25" height="10.4" fill="#b1c2d0"/>
+    <rect x="187" y="692.6" width="25" height="5.4" fill="#b1c2d0"/>
+    <rect x="216" y="691.6" width="25" height="6.4" fill="#b1c2d0"/>
+    <rect x="245" y="685.7" width="25" height="12.3" fill="#b1c2d0"/>
+    <rect x="274" y="684.8" width="25" height="13.2" fill="#b1c2d0"/>
+    <rect x="303" y="696.2" width="25" height="1.8" fill="#b1c2d0"/>
+    <rect x="332" y="696.6" width="25" height="1.4" fill="#b1c2d0"/>
+    <rect x="361" y="691.2" width="25" height="6.8" fill="#b1c2d0"/>
+    <rect x="419" y="673.5" width="25" height="24.5" fill="#b1c2d0"/>
+    <rect x="448" y="693.5" width="25" height="4.5" fill="#b1c2d0"/>
+    <rect x="477" y="697.5" width="25" height="0.5" fill="#b1c2d0"/>
+    <polyline points="170.5,691.4 199.5,685.7 228.5,690.9 257.5,687.5 286.5,690.7 315.5,689.9 344.5,691.9 373.5,690.7 402.5,692.3 431.5,692.2 460.5,692.8 489.5,692.8" fill="none" stroke="#b74f11" stroke-linejoin="round" stroke-width="2.7" stroke-dasharray="5,3"/>
+    <polyline points="170.5,690.3 199.5,686.7 228.5,690.5 257.5,688.1 286.5,690.6 315.5,690.4 344.5,691.3 373.5,691.1 402.5,691.4 431.5,691.9 460.5,692.7 489.5,693.7" fill="none" stroke="#017362" stroke-linejoin="round" stroke-width="2.7"/>
+    <text x="512" y="670" font-size="12">n=192</text>
+    <text x="156" y="719" text-anchor="middle" font-size="13">0 m</text>
+    <text x="214" y="719" text-anchor="middle" font-size="13">1 m</text>
+    <text x="272" y="719" text-anchor="middle" font-size="13">2 m</text>
+    <text x="330" y="719" text-anchor="middle" font-size="13">3 m</text>
+    <text x="388" y="719" text-anchor="middle" font-size="13">4 m</text>
+    <text x="446" y="719" text-anchor="middle" font-size="13">5 m</text>
+    <text x="504" y="719" text-anchor="middle" font-size="13">6 m</text>
+    <g stroke="#dce3e0"><path d="M590 698h348 M590 637h348"/></g>
+    <rect x="592" y="677.9" width="25" height="20.1" fill="#b1c2d0"/>
+    <rect x="679" y="696.3" width="25" height="1.7" fill="#b1c2d0"/>
+    <rect x="708" y="693.0" width="25" height="5" fill="#b1c2d0"/>
+    <rect x="795" y="689.6" width="25" height="8.4" fill="#b1c2d0"/>
+    <rect x="853" y="664.5" width="25" height="33.5" fill="#b1c2d0"/>
+    <rect x="882" y="681.2" width="25" height="16.8" fill="#b1c2d0"/>
+    <rect x="911" y="696.3" width="25" height="1.7" fill="#b1c2d0"/>
+    <polyline points="604.5,653.4 633.5,695.4 662.5,690.3 691.5,694.5 720.5,692.6 749.5,693.5 778.5,692.9 807.5,697.8 836.5,696.7 865.5,696.3 894.5,692.9 923.5,692.7" fill="none" stroke="#b74f11" stroke-linejoin="round" stroke-width="2.7" stroke-dasharray="5,3"/>
+    <polyline points="604.5,644.2 633.5,695.9 662.5,690.2 691.5,695.9 720.5,693.6 749.5,689.9 778.5,696.4 807.5,694.8 836.5,697.2 865.5,695.0 894.5,698.0 923.5,697.7" fill="none" stroke="#017362" stroke-linejoin="round" stroke-width="2.7"/>
+    <text x="946" y="670" font-size="12">n=52</text>
+    <text x="590" y="719" text-anchor="middle" font-size="13">0 m</text>
+    <text x="648" y="719" text-anchor="middle" font-size="13">1 m</text>
+    <text x="706" y="719" text-anchor="middle" font-size="13">2 m</text>
+    <text x="764" y="719" text-anchor="middle" font-size="13">3 m</text>
+    <text x="822" y="719" text-anchor="middle" font-size="13">4 m</text>
+    <text x="880" y="719" text-anchor="middle" font-size="13">5 m</text>
+    <text x="938" y="719" text-anchor="middle" font-size="13">6 m</text>
+    <text x="26" y="773" font-size="14">実写は各岸で3周期を合算。n は実写の延べ停止点数。計算は1,000人・6シードの構成比を平均。</text>
+  </g>
+</svg>

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { comparisonHTML } from '../app/SurveyPanel';
 import { BANKS } from '../observation/banks';
-import { distributionGap, median, movement } from '../observation/comparison';
+import { depthGap, depthProfile, distributionGap, median, movement, record } from '../observation/comparison';
 import { FNN_CAMERA, ground, SITES } from '../observation/ground';
 import { StreetSurvey } from '../observation/Survey';
+import { coveredFoot, hiddenFoot } from '../observation/visibility';
 import { Observation } from '../observation/Observation';
 import { replaySurvey } from '../observation/replay';
 import { DEFAULT_CONFIG } from '../types';
@@ -33,6 +34,30 @@ describe('motion in a shared ground plane', () => {
     expect(cross.distances[0]).toBeCloseTo(1.2);
     expect(movement(cross).speed).toBeCloseTo(1);
     expect(movement(cross).lateral).toBeCloseTo(0);
+    expect(movement(cross).usable).toBe(1);
+    expect(movement(cross).passing).toBeCloseTo(0);
+  });
+
+  it('retains a sidestep and return centred on an encounter and rejects a single jumped foot', () => {
+    for (const jump of [0, 0.7]) {
+      const survey = new StreetSurvey('map');
+      for (let i = 0; i <= 16; i++) {
+        const t = (i - 8) / 4;
+        const side = 0.85 - 0.25 * Math.abs(t);
+        survey.walk(i / 4, [walker(1, t, side + (i === 9 ? jump : 0)), walker(2, -t, -side)]);
+      }
+      const result = survey.finish(), c = movement(result.crossings[3]);
+      expect(c.pairs).toBe(1);
+      if (jump) {
+        expect(c.usable).toBe(0);
+        expect(c.passing).toBeUndefined();
+      } else {
+        expect(c.lateral).toBeCloseTo(0);
+        expect(c.passing).toBeGreaterThan(0.15);
+        expect(c.passing).toBeLessThanOrEqual(0.251);
+        expect(JSON.stringify(record(result))).not.toContain('path');
+      }
+    }
   });
 
   it('flags very short video distances without removing or clamping them', () => {
@@ -43,6 +68,7 @@ describe('motion in a shared ground plane', () => {
     }
     const result = survey.finish();
     expect(movement(result.crossings[3]).closest).toBeCloseTo(0.2);
+    expect(result.crossings[3].passing).toEqual([]);
     expect(comparisonHTML(5, result)).toContain('below 0.40 m');
     expect(comparisonHTML(5, undefined, result)).not.toContain('below 0.40 m');
   });
@@ -73,6 +99,40 @@ describe('motion in a shared ground plane', () => {
     expect(distributionGap([0, 0], [2, 2])).toBeUndefined();
     expect(comparisonHTML(3, s.finish(), s.finish())).toContain('Distribution gap 0.00');
     expect(comparisonHTML(2)).toContain('SW curb outside frame');
+  });
+
+  it('reports metres between depth distributions even if their means match', () => {
+    expect(depthGap([0, 2, 0], [0, 1, 0])).toBe(0);
+    expect(depthGap([0, 2, 0], [1, 0, 1])).toBe(0.5);
+    expect(depthGap([0, 0, 2], [3, 0, 0])).toBe(1);
+    expect(depthProfile([1, 0, 1])).toEqual({ n: 2, mean: 0.75 });
+    expect(depthGap([0, 0], [1, 0])).toBeUndefined();
+  });
+
+  it('keeps the full depth sample and a separate visibility check, with a median across a stop', () => {
+    const { x, z, nx, nz } = BANKS[1];
+    const s = new StreetSurvey('map');
+    for (const [i, d] of [1.89, 1.91, 2.1, 1.85].entries()) {
+      s.stop(i / 2, [{ id: 7, x: x + nx * d, z: z + nz * d, blocked: i === 2 }]);
+    }
+    const b = s.finish().banks[1];
+    expect(b.depths[3]).toBe(2);
+    expect(b.clearDepths[3]).toBe(1);
+    expect(comparisonHTML(3, s.finish(), s.finish())).toContain('Depth gap 0.00 m');
+  });
+
+  it('distinguishes a foreground box, a body and an umbrella on the ray to a foot', () => {
+    const box = { x: 10, y: 5, width: 10, height: 25, score: 0.9 };
+    expect(coveredFoot(box, [box, { ...box, y: 2 }])).toBe(false);
+    expect(coveredFoot(box, [box, { ...box, y: 8 }])).toBe(true);
+    const { x, z, yaw, elevation } = FNN_CAMERA;
+    const person = { x, z, height: 1.65, radius: 0.25 };
+    const at = (height: number) => ({ ...person,
+      x: x + height * Math.sin(yaw) / Math.tan(elevation), z: z + height * Math.cos(yaw) / Math.tan(elevation) });
+    expect(hiddenFoot(person, [person, at(-1)], true)).toBe(false);
+    expect(hiddenFoot(person, [person, at(1)], false)).toBe(true);
+    expect(hiddenFoot(person, [person, at(1.9)], false)).toBe(false);
+    expect(hiddenFoot(person, [person, at(1.9)], true)).toBe(true);
   });
 
   it.each([2, 3, 4, 8])('drops incomplete cycles and captures stops at %i fps', fps => {

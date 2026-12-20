@@ -1,0 +1,319 @@
+{
+  "source": "https://www.youtube.com/watch?v=dfVK7ld38Ys",
+  "date": "2026-12-20",
+  "timezone": "Asia/Tokyo",
+  "units": {
+    "speed": "m/s",
+    "lateral": "m/s",
+    "passing": "m/s",
+    "closest": "m",
+    "depths": "counts per 0.5 m from curb, 0 to 6 m",
+    "clearDepths": "same, omitting potentially occluded feet"
+  },
+  "video": [
+    {
+      "cycle": "A",
+      "start": "13:28:41.155",
+      "end": "13:31:01.059",
+      "frames": 522,
+      "maxIntervalMs": 288,
+      "walkFrames": 206,
+      "crossings": [
+        {"route":2,"segments":48,"speed":1.293094,"lateral":0.240217,"pairs":6,"closest":1.062011,"usable":1,"passing":0.288233},
+        {"route":3,"segments":17,"speed":1.028934,"lateral":0.355955,"pairs":0,"usable":0},
+        {"route":4,"segments":69,"speed":1.383592,"lateral":0.558398,"pairs":9,"closest":0.690846,"usable":1,"passing":0.708046},
+        {"route":5,"segments":83,"speed":1.157291,"lateral":0.358572,"pairs":8,"closest":1.020574,"usable":1,"passing":0.457889}
+      ],
+      "banks": [
+        {"route":-2,"frames":28,"depths":[48,18,3,4,8,1,0,0,1,3,0,0],"clearDepths":[30,10,0,0,3,0,0,0,1,0,0,0]},
+        {"route":3,"frames":28,"depths":[8,8,0,14,1,0,0,0,0,0,0,0],"clearDepths":[5,4,0,11,0,0,0,0,0,0,0,0]},
+        {"route":-3,"frames":28,"depths":[0,0,0,0,3,8,0,0,1,1,0,0],"clearDepths":[0,0,0,0,0,1,0,0,0,0,0,0]},
+        {"route":4,"frames":28,"depths":[0,7,5,2,0,4,3,4,0,2,0,0],"clearDepths":[0,0,1,1,0,0,2,0,0,0,0,0]},
+        {"route":-4,"frames":28,"depths":[3,7,3,1,4,0,0,1,7,0,0,8],"clearDepths":[2,2,2,0,0,0,0,0,0,0,0,0]},
+        {"route":5,"frames":28,"depths":[5,14,0,2,2,2,5,0,5,5,0,6],"clearDepths":[3,11,0,0,0,1,0,0,0,0,0,3]},
+        {"route":-5,"frames":28,"depths":[23,9,10,15,19,1,2,5,0,6,0,1],"clearDepths":[12,0,0,0,1,0,0,3,0,2,0,1]}
+      ],
+      "east416": {"route":3,"segments":7,"speed":0.856149,"lateral":0.461879,"pairs":0,"usable":0}
+    },
+    {
+      "cycle": "C",
+      "start": "13:33:22.653",
+      "end": "13:35:41.736",
+      "frames": 519,
+      "maxIntervalMs": 290,
+      "walkFrames": 206,
+      "crossings": [
+        {"route":2,"segments":77,"speed":1.286651,"lateral":0.149649,"pairs":3,"closest":0.269579,"usable":0},
+        {"route":3,"segments":28,"speed":1.33504,"lateral":0.464131,"pairs":1,"closest":1.17138,"usable":0},
+        {"route":4,"segments":72,"speed":1.189581,"lateral":0.462349,"pairs":3,"closest":1.376968,"usable":0},
+        {"route":5,"segments":90,"speed":1.162391,"lateral":0.391378,"pairs":11,"closest":0.609476,"usable":3,"passing":1.108024}
+      ],
+      "banks": [
+        {"route":-2,"frames":29,"depths":[8,16,15,33,22,2,0,11,3,0,0,0],"clearDepths":[6,5,11,22,7,0,0,1,0,0,0,0]},
+        {"route":3,"frames":29,"depths":[52,17,3,0,1,1,0,0,0,0,0,0],"clearDepths":[40,9,2,0,1,0,0,0,0,0,0,0]},
+        {"route":-3,"frames":29,"depths":[0,0,0,0,0,0,0,0,0,0,0,0],"clearDepths":[0,0,0,0,0,0,0,0,0,0,0,0]},
+        {"route":4,"frames":29,"depths":[0,3,26,1,2,17,0,1,0,0,0,0],"clearDepths":[0,3,5,0,0,2,0,0,0,0,0,0]},
+        {"route":-4,"frames":29,"depths":[5,0,19,0,0,0,0,5,1,0,2,2],"clearDepths":[5,0,14,0,0,0,0,0,0,0,0,0]},
+        {"route":5,"frames":29,"depths":[43,0,0,3,0,11,3,0,0,0,0,0],"clearDepths":[23,0,0,0,0,0,0,0,0,0,0,0]},
+        {"route":-5,"frames":29,"depths":[0,3,4,9,3,3,1,10,0,13,10,0],"clearDepths":[0,0,0,1,0,0,0,2,0,11,10,0]}
+      ],
+      "east416": {"route":3,"segments":6,"speed":1.477186,"lateral":0.430645,"pairs":0,"usable":0}
+    },
+    {
+      "cycle": "F",
+      "start": "13:40:22.194",
+      "end": "13:42:41.810",
+      "frames": 521,
+      "maxIntervalMs": 288,
+      "walkFrames": 206,
+      "crossings": [
+        {"route":2,"segments":75,"speed":1.24261,"lateral":0.306125,"pairs":11,"closest":0.652547,"usable":5,"passing":0.944207},
+        {"route":3,"segments":14,"speed":1.06199,"lateral":0.289989,"pairs":0,"usable":0},
+        {"route":4,"segments":44,"speed":1.279463,"lateral":0.561815,"pairs":1,"closest":0.078851,"usable":0},
+        {"route":5,"segments":80,"speed":1.253172,"lateral":0.37122,"pairs":9,"closest":0.462943,"usable":2,"passing":0.823246}
+      ],
+      "banks": [
+        {"route":-2,"frames":28,"depths":[0,38,23,3,1,0,0,0,3,7,7,0],"clearDepths":[0,14,15,1,1,0,0,0,1,2,0,0]},
+        {"route":3,"frames":28,"depths":[21,4,11,5,2,1,0,0,0,0,0,0],"clearDepths":[21,4,10,2,0,0,0,0,0,0,0,0]},
+        {"route":-3,"frames":28,"depths":[0,0,0,0,0,0,1,0,0,0,0,0],"clearDepths":[0,0,0,0,0,0,1,0,0,0,0,0]},
+        {"route":4,"frames":28,"depths":[0,0,2,2,3,7,11,12,3,1,0,0],"clearDepths":[0,0,1,2,1,0,0,1,0,0,0,0]},
+        {"route":-4,"frames":28,"depths":[9,9,9,8,3,0,0,0,1,0,0,0],"clearDepths":[5,5,4,4,2,0,0,0,0,0,0,0]},
+        {"route":5,"frames":28,"depths":[18,5,0,0,12,4,9,15,7,6,0,2],"clearDepths":[12,1,0,0,1,0,2,2,1,2,0,1]},
+        {"route":-5,"frames":28,"depths":[0,0,0,3,7,0,0,0,0,35,0,0],"clearDepths":[0,0,0,0,2,0,0,0,0,7,0,0]}
+      ],
+      "east416": {"route":3,"segments":5,"speed":0.935114,"lateral":0.328491,"pairs":0,"usable":0}
+    }
+  ],
+  "simulation": {
+    "baseline": "cb93b83",
+    "count": 1000,
+    "rain": true,
+    "signalMode": "auto",
+    "scenario": "shibuya",
+    "seconds": 140,
+    "results": [
+      {
+        "seed": 42,
+        "before": {
+          "crossings": [
+            {"route":2,"segments":98,"speed":1.225134,"lateral":0.247575,"pairs":61,"closest":1.453801,"usable":59,"passing":0.282312},
+            {"route":3,"segments":72,"speed":1.165127,"lateral":0.161346,"pairs":26,"closest":1.115014,"usable":26,"passing":0.305504},
+            {"route":4,"segments":35,"speed":1.246263,"lateral":0.1509,"pairs":31,"closest":1.310878,"usable":31,"passing":0.307537},
+            {"route":5,"segments":188,"speed":1.123911,"lateral":0.114779,"pairs":87,"closest":1.36903,"usable":87,"passing":0.129084}
+          ],
+          "banks": [
+            {"route":-2,"frames":30,"depths":[142,49,112,74,110,79,99,66,112,61,99,57],"clearDepths":[138,23,35,4,6,14,1,3,4,5,12,13]},
+            {"route":3,"frames":30,"depths":[90,159,29,184,54,194,45,174,64,140,111,131],"clearDepths":[90,102,0,9,1,119,19,1,0,19,0,0]},
+            {"route":-3,"frames":30,"depths":[220,36,191,83,164,111,134,72,122,56,134,46],"clearDepths":[0,0,0,3,1,0,1,0,0,0,1,0]},
+            {"route":4,"frames":30,"depths":[15,0,90,1,41,0,0,0,0,0,0,0],"clearDepths":[15,0,60,0,0,0,0,0,0,0,0,0]},
+            {"route":-4,"frames":30,"depths":[189,56,204,28,187,48,185,33,118,90,80,74],"clearDepths":[189,39,78,5,6,16,28,0,3,0,0,0]},
+            {"route":5,"frames":30,"depths":[0,150,30,30,30,0,30,0,2,17,0,0],"clearDepths":[0,150,30,30,30,0,30,0,0,17,0,0]},
+            {"route":-5,"frames":30,"depths":[108,144,97,146,80,145,23,135,51,103,55,88],"clearDepths":[12,0,3,2,0,1,0,0,2,1,1,0]}
+          ]
+        },
+        "after": {
+          "crossings": [
+            {"route":2,"segments":110,"speed":1.246093,"lateral":0.191452,"pairs":72,"closest":1.501859,"usable":69,"passing":0.335845},
+            {"route":3,"segments":71,"speed":1.094216,"lateral":0.156667,"pairs":34,"closest":1.153239,"usable":33,"passing":0.272799},
+            {"route":4,"segments":41,"speed":1.183564,"lateral":0.192788,"pairs":36,"closest":1.291463,"usable":36,"passing":0.340324},
+            {"route":5,"segments":177,"speed":1.198635,"lateral":0.159612,"pairs":30,"closest":1.386101,"usable":30,"passing":0.447177}
+          ],
+          "banks": [
+            {"route":-2,"frames":30,"depths":[211,9,189,52,139,102,85,123,60,127,67,84],"clearDepths":[208,6,28,6,9,0,0,2,3,1,1,13]},
+            {"route":3,"frames":30,"depths":[87,107,86,129,52,153,61,148,63,138,19,71],"clearDepths":[87,85,86,32,10,15,1,61,31,32,0,0]},
+            {"route":-3,"frames":30,"depths":[241,3,203,77,150,105,122,121,60,101,112,70],"clearDepths":[6,0,5,0,0,5,0,0,0,0,0,1]},
+            {"route":4,"frames":30,"depths":[24,30,67,34,3,36,30,0,0,0,0,0],"clearDepths":[15,30,28,29,0,0,5,0,0,0,0,0]},
+            {"route":-4,"frames":30,"depths":[111,58,154,3,206,46,88,101,63,120,60,60],"clearDepths":[111,27,90,1,3,0,0,0,0,0,5,0]},
+            {"route":5,"frames":30,"depths":[0,71,33,30,68,4,60,0,0,0,0,0],"clearDepths":[0,71,33,30,64,4,51,0,0,0,0,0]},
+            {"route":-5,"frames":30,"depths":[101,192,56,170,57,131,64,103,77,84,77,42],"clearDepths":[29,0,0,0,10,1,0,4,0,3,0,1]}
+          ]
+        }
+      },
+      {
+        "seed": 73,
+        "before": {
+          "crossings": [
+            {"route":2,"segments":108,"speed":1.223881,"lateral":0.144449,"pairs":131,"closest":1.089101,"usable":125,"passing":0.411832},
+            {"route":3,"segments":56,"speed":1.225767,"lateral":0.206165,"pairs":59,"closest":1.134129,"usable":59,"passing":0.295985},
+            {"route":4,"segments":48,"speed":1.203155,"lateral":0.208595,"pairs":18,"closest":1.274337,"usable":18,"passing":0.394519},
+            {"route":5,"segments":158,"speed":1.255455,"lateral":0.148716,"pairs":55,"closest":1.403847,"usable":55,"passing":0.275736}
+          ],
+          "banks": [
+            {"route":-2,"frames":30,"depths":[180,35,163,75,109,130,85,117,79,102,69,108],"clearDepths":[180,8,24,0,3,4,3,3,0,1,0,17]},
+            {"route":3,"frames":30,"depths":[30,30,30,91,13,75,101,96,100,70,108,68],"clearDepths":[30,30,30,31,13,52,86,35,29,16,34,11]},
+            {"route":-3,"frames":30,"depths":[292,0,236,41,172,101,141,70,120,90,117,89],"clearDepths":[0,0,11,0,2,1,4,2,0,0,0,1]},
+            {"route":4,"frames":30,"depths":[58,61,90,60,60,14,32,1,30,0,0,0],"clearDepths":[24,30,56,30,30,0,0,0,17,0,0,0]},
+            {"route":-4,"frames":30,"depths":[262,29,217,71,150,54,178,46,147,51,67,57],"clearDepths":[262,21,4,12,1,0,0,3,29,0,7,0]},
+            {"route":5,"frames":30,"depths":[0,93,2,30,42,57,0,0,0,0,0,0],"clearDepths":[0,93,2,0,19,15,0,0,0,0,0,0]},
+            {"route":-5,"frames":30,"depths":[73,162,94,128,90,111,107,69,98,52,80,48],"clearDepths":[28,4,10,0,5,4,4,1,0,0,3,6]}
+          ]
+        },
+        "after": {
+          "crossings": [
+            {"route":2,"segments":103,"speed":1.182753,"lateral":0.187547,"pairs":137,"closest":1.214233,"usable":135,"passing":0.462786},
+            {"route":3,"segments":57,"speed":1.237077,"lateral":0.248454,"pairs":67,"closest":1.417973,"usable":67,"passing":0.269797},
+            {"route":4,"segments":49,"speed":1.262919,"lateral":0.152786,"pairs":31,"closest":1.351799,"usable":31,"passing":0.343632},
+            {"route":5,"segments":163,"speed":1.199581,"lateral":0.136902,"pairs":35,"closest":1.534424,"usable":35,"passing":0.248787}
+          ],
+          "banks": [
+            {"route":-2,"frames":30,"depths":[213,5,170,55,129,89,108,105,106,96,101,84],"clearDepths":[206,1,19,2,2,6,3,3,1,1,4,3]},
+            {"route":3,"frames":30,"depths":[90,90,90,86,109,87,93,36,97,17,123,57],"clearDepths":[90,90,60,26,37,53,16,12,9,4,15,2]},
+            {"route":-3,"frames":30,"depths":[229,17,203,63,180,86,153,73,119,73,141,74],"clearDepths":[0,0,0,0,2,0,2,3,2,4,0,0]},
+            {"route":4,"frames":30,"depths":[0,89,64,49,32,3,22,0,0,0,0,0],"clearDepths":[0,30,62,42,0,0,22,0,0,0,0,0]},
+            {"route":-4,"frames":30,"depths":[180,60,120,27,86,99,66,81,37,88,31,44],"clearDepths":[180,30,41,0,7,4,27,0,14,0,6,14]},
+            {"route":5,"frames":30,"depths":[0,60,30,57,16,6,18,0,0,0,14,0],"clearDepths":[0,60,30,27,3,6,17,0,0,0,14,0]},
+            {"route":-5,"frames":30,"depths":[89,141,130,121,114,102,102,87,109,72,75,61],"clearDepths":[10,2,1,1,0,7,0,0,0,0,0,0]}
+          ]
+        }
+      },
+      {
+        "seed": 911,
+        "before": {
+          "crossings": [
+            {"route":2,"segments":111,"speed":1.167254,"lateral":0.109071,"pairs":119,"closest":1.156362,"usable":115,"passing":0.237965},
+            {"route":3,"segments":57,"speed":1.233067,"lateral":0.205473,"pairs":41,"closest":1.279565,"usable":41,"passing":0.321693},
+            {"route":4,"segments":35,"speed":1.207167,"lateral":0.153532,"pairs":9,"closest":1.105089,"usable":9,"passing":0.320287},
+            {"route":5,"segments":166,"speed":1.181198,"lateral":0.112949,"pairs":60,"closest":1.472924,"usable":60,"passing":0.239982}
+          ],
+          "banks": [
+            {"route":-2,"frames":30,"depths":[179,42,142,100,101,124,86,108,109,97,87,80],"clearDepths":[177,9,35,6,5,7,1,0,0,0,0,2]},
+            {"route":3,"frames":30,"depths":[61,119,90,96,114,95,128,54,85,62,125,26],"clearDepths":[61,119,30,2,1,5,33,0,1,1,34,0]},
+            {"route":-3,"frames":30,"depths":[292,5,222,70,165,102,151,109,79,110,103,80],"clearDepths":[0,0,0,0,0,0,0,0,5,3,0,0]},
+            {"route":4,"frames":30,"depths":[33,33,54,38,60,16,19,0,0,0,0,0],"clearDepths":[30,32,30,30,26,3,15,0,0,0,0,0]},
+            {"route":-4,"frames":30,"depths":[186,11,145,21,181,58,108,84,112,96,19,110],"clearDepths":[186,2,53,11,47,0,19,10,0,11,0,2]},
+            {"route":5,"frames":30,"depths":[0,75,44,42,44,20,8,0,3,10,0,0],"clearDepths":[0,75,44,22,41,16,6,0,3,0,0,0]},
+            {"route":-5,"frames":30,"depths":[104,195,110,165,125,100,110,112,81,97,63,97],"clearDepths":[11,0,0,2,0,4,1,0,0,0,2,0]}
+          ]
+        },
+        "after": {
+          "crossings": [
+            {"route":2,"segments":106,"speed":1.184621,"lateral":0.192123,"pairs":73,"closest":1.343441,"usable":71,"passing":0.352441},
+            {"route":3,"segments":60,"speed":1.266675,"lateral":0.26094,"pairs":41,"closest":1.360622,"usable":41,"passing":0.279507},
+            {"route":4,"segments":33,"speed":1.14372,"lateral":0.146914,"pairs":10,"closest":1.363695,"usable":10,"passing":0.533756},
+            {"route":5,"segments":159,"speed":1.200823,"lateral":0.115318,"pairs":80,"closest":1.438251,"usable":80,"passing":0.189435}
+          ],
+          "banks": [
+            {"route":-2,"frames":30,"depths":[214,24,163,84,122,86,100,118,84,91,93,62],"clearDepths":[211,3,30,6,0,1,8,0,2,0,3,12]},
+            {"route":3,"frames":30,"depths":[66,121,65,114,69,142,16,164,49,123,18,51],"clearDepths":[66,118,65,94,57,11,1,24,0,9,0,0]},
+            {"route":-3,"frames":30,"depths":[227,15,225,43,178,93,150,82,97,101,137,66],"clearDepths":[0,0,0,1,2,0,0,0,2,0,0,0]},
+            {"route":4,"frames":30,"depths":[82,70,96,132,26,36,12,42,0,0,0,0],"clearDepths":[39,25,18,30,9,0,4,0,0,0,0,0]},
+            {"route":-4,"frames":30,"depths":[240,2,242,28,168,51,113,125,101,116,103,88],"clearDepths":[240,0,55,0,38,0,19,8,3,4,25,1]},
+            {"route":5,"frames":30,"depths":[60,93,75,30,40,63,8,2,23,0,0,0],"clearDepths":[60,63,58,0,0,35,3,0,23,0,0,0]},
+            {"route":-5,"frames":30,"depths":[100,146,110,146,119,99,99,98,83,92,68,72],"clearDepths":[23,0,6,0,0,3,0,0,0,1,0,0]}
+          ]
+        }
+      },
+      {
+        "seed": 2026,
+        "before": {
+          "crossings": [
+            {"route":2,"segments":110,"speed":1.193528,"lateral":0.22782,"pairs":135,"closest":1.312506,"usable":133,"passing":0.336269},
+            {"route":3,"segments":63,"speed":1.179795,"lateral":0.16355,"pairs":28,"closest":1.301998,"usable":28,"passing":0.246931},
+            {"route":4,"segments":36,"speed":1.193738,"lateral":0.079283,"pairs":14,"closest":1.253188,"usable":14,"passing":0.208634},
+            {"route":5,"segments":132,"speed":1.154407,"lateral":0.118896,"pairs":22,"closest":1.400019,"usable":21,"passing":0.22168}
+          ],
+          "banks": [
+            {"route":-2,"frames":30,"depths":[206,6,188,64,146,97,118,118,100,113,90,83],"clearDepths":[197,2,30,7,2,1,0,0,3,0,0,6]},
+            {"route":3,"frames":30,"depths":[90,120,48,142,25,168,60,120,79,102,58,89],"clearDepths":[90,89,48,112,20,21,4,30,0,0,0,0]},
+            {"route":-3,"frames":30,"depths":[229,0,197,14,196,26,167,33,104,62,115,87],"clearDepths":[0,0,2,0,2,0,3,0,3,0,0,0]},
+            {"route":4,"frames":30,"depths":[47,40,63,30,60,112,0,50,0,0,0,0],"clearDepths":[32,27,49,0,0,7,0,9,0,0,0,0]},
+            {"route":-4,"frames":30,"depths":[240,0,261,40,233,64,165,74,194,70,141,55],"clearDepths":[240,0,84,11,11,0,0,6,14,0,0,0]},
+            {"route":5,"frames":30,"depths":[0,90,45,45,14,49,43,4,0,30,8,0],"clearDepths":[0,90,45,45,14,49,39,4,0,0,0,0]},
+            {"route":-5,"frames":30,"depths":[91,176,69,173,79,126,76,91,85,82,67,68],"clearDepths":[13,0,0,0,0,0,0,0,0,1,2,2]}
+          ]
+        },
+        "after": {
+          "crossings": [
+            {"route":2,"segments":102,"speed":1.218245,"lateral":0.189647,"pairs":102,"closest":1.120548,"usable":96,"passing":0.34017},
+            {"route":3,"segments":77,"speed":1.188582,"lateral":0.169413,"pairs":22,"closest":1.439827,"usable":20,"passing":0.278174},
+            {"route":4,"segments":40,"speed":1.193259,"lateral":0.143132,"pairs":29,"closest":1.33048,"usable":29,"passing":0.375252},
+            {"route":5,"segments":144,"speed":1.177427,"lateral":0.144152,"pairs":83,"closest":1.238382,"usable":83,"passing":0.227874}
+          ],
+          "banks": [
+            {"route":-2,"frames":30,"depths":[154,58,117,121,79,145,68,126,58,111,66,90],"clearDepths":[153,38,31,27,1,3,2,5,2,1,0,6]},
+            {"route":3,"frames":30,"depths":[90,90,150,60,140,100,85,133,62,158,30,122],"clearDepths":[90,90,150,30,21,11,0,37,0,0,0,0]},
+            {"route":-3,"frames":30,"depths":[301,4,192,56,173,84,149,68,94,63,115,77],"clearDepths":[8,0,2,0,6,0,1,1,0,0,0,0]},
+            {"route":4,"frames":30,"depths":[23,63,55,42,61,29,14,5,0,0,0,0],"clearDepths":[22,30,26,4,24,9,9,3,0,0,0,0]},
+            {"route":-4,"frames":30,"depths":[240,30,149,56,74,63,197,68,101,52,28,58],"clearDepths":[240,30,40,27,2,2,15,0,8,0,0,0]},
+            {"route":5,"frames":30,"depths":[0,120,30,78,24,5,32,38,5,0,0,0],"clearDepths":[0,120,30,46,24,5,2,14,5,0,0,0]},
+            {"route":-5,"frames":30,"depths":[107,146,120,117,112,102,94,98,78,89,67,57],"clearDepths":[15,1,0,2,1,1,0,1,0,0,0,0]}
+          ]
+        }
+      },
+      {
+        "seed": 101,
+        "before": {
+          "crossings": [
+            {"route":2,"segments":105,"speed":1.232599,"lateral":0.157748,"pairs":71,"closest":1.297198,"usable":70,"passing":0.316669},
+            {"route":3,"segments":64,"speed":1.164678,"lateral":0.209352,"pairs":50,"closest":1.278608,"usable":50,"passing":0.304608},
+            {"route":4,"segments":48,"speed":1.219879,"lateral":0.135551,"pairs":32,"closest":1.475739,"usable":30,"passing":0.273518},
+            {"route":5,"segments":174,"speed":1.079427,"lateral":0.122998,"pairs":35,"closest":1.49305,"usable":35,"passing":0.16656}
+          ],
+          "banks": [
+            {"route":-2,"frames":30,"depths":[192,19,168,75,114,94,92,110,77,99,87,102],"clearDepths":[192,3,10,2,4,0,0,0,0,3,0,13]},
+            {"route":3,"frames":30,"depths":[90,90,56,95,72,137,120,90,120,119,90,112],"clearDepths":[90,90,56,63,65,30,10,0,0,0,0,26]},
+            {"route":-3,"frames":30,"depths":[269,19,233,105,158,106,147,85,110,91,97,102],"clearDepths":[1,1,0,0,1,0,2,0,0,0,3,0]},
+            {"route":4,"frames":30,"depths":[1,6,50,40,16,30,0,0,0,0,0,0],"clearDepths":[1,6,29,32,0,30,0,0,0,0,0,0]},
+            {"route":-4,"frames":30,"depths":[120,47,102,46,104,40,63,39,86,26,88,79],"clearDepths":[120,38,46,22,11,5,0,4,0,2,1,6]},
+            {"route":5,"frames":30,"depths":[0,90,2,63,39,0,55,0,0,30,5,0],"clearDepths":[0,90,2,3,39,0,46,0,0,26,5,0]},
+            {"route":-5,"frames":30,"depths":[91,166,121,125,108,98,98,108,70,91,72,78],"clearDepths":[31,4,12,0,1,0,4,0,0,1,0,10]}
+          ]
+        },
+        "after": {
+          "crossings": [
+            {"route":2,"segments":93,"speed":1.214275,"lateral":0.197653,"pairs":63,"closest":1.235904,"usable":60,"passing":0.380139},
+            {"route":3,"segments":61,"speed":1.115693,"lateral":0.197361,"pairs":36,"closest":1.422296,"usable":36,"passing":0.286889},
+            {"route":4,"segments":48,"speed":1.107454,"lateral":0.157741,"pairs":27,"closest":1.423024,"usable":27,"passing":0.247422},
+            {"route":5,"segments":167,"speed":1.097455,"lateral":0.118876,"pairs":52,"closest":1.459638,"usable":51,"passing":0.2031}
+          ],
+          "banks": [
+            {"route":-2,"frames":30,"depths":[202,23,182,33,153,70,111,90,111,82,103,64],"clearDepths":[201,13,19,4,3,5,4,2,8,2,2,2]},
+            {"route":3,"frames":30,"depths":[60,90,60,60,60,90,92,77,40,60,15,31],"clearDepths":[60,90,30,30,60,0,32,9,6,30,14,0]},
+            {"route":-3,"frames":30,"depths":[320,7,225,75,163,132,111,133,87,112,116,107],"clearDepths":[0,0,0,1,0,1,1,1,0,1,0,0]},
+            {"route":4,"frames":30,"depths":[0,29,92,57,82,10,53,19,37,0,0,0],"clearDepths":[0,21,34,32,0,0,13,5,9,0,0,0]},
+            {"route":-4,"frames":30,"depths":[109,8,87,39,122,30,103,20,84,49,52,3],"clearDepths":[107,6,20,37,5,0,0,0,0,2,1,0]},
+            {"route":5,"frames":30,"depths":[0,86,34,32,70,27,25,33,0,0,0,0],"clearDepths":[0,86,34,0,38,26,25,12,0,0,0,0]},
+            {"route":-5,"frames":30,"depths":[142,151,132,120,114,100,91,114,91,89,74,79],"clearDepths":[30,0,5,0,2,3,0,4,0,0,0,0]}
+          ]
+        }
+      },
+      {
+        "seed": 332,
+        "before": {
+          "crossings": [
+            {"route":2,"segments":100,"speed":1.209014,"lateral":0.110027,"pairs":69,"closest":1.47606,"usable":68,"passing":0.225396},
+            {"route":3,"segments":82,"speed":1.298328,"lateral":0.110326,"pairs":24,"closest":1.147448,"usable":24,"passing":0.259353},
+            {"route":4,"segments":48,"speed":1.196226,"lateral":0.210993,"pairs":63,"closest":1.253209,"usable":63,"passing":0.319522},
+            {"route":5,"segments":135,"speed":1.250762,"lateral":0.097186,"pairs":82,"closest":1.251485,"usable":81,"passing":0.164846}
+          ],
+          "banks": [
+            {"route":-2,"frames":30,"depths":[172,21,152,80,100,110,81,120,56,114,69,95],"clearDepths":[172,8,45,0,8,1,1,5,1,2,4,19]},
+            {"route":3,"frames":30,"depths":[69,120,75,165,45,105,136,74,144,42,146,58],"clearDepths":[69,120,45,105,0,8,42,0,1,1,0,0]},
+            {"route":-3,"frames":30,"depths":[281,6,200,98,130,148,106,124,62,117,114,83],"clearDepths":[0,0,0,0,1,0,0,1,4,2,1,0]},
+            {"route":4,"frames":30,"depths":[30,150,30,120,30,60,31,0,0,0,0,0],"clearDepths":[30,60,0,30,0,30,0,0,0,0,0,0]},
+            {"route":-4,"frames":30,"depths":[180,30,60,90,60,67,0,0,2,67,60,0],"clearDepths":[150,30,60,30,0,0,0,0,0,0,0,0]},
+            {"route":5,"frames":30,"depths":[0,139,33,90,30,60,30,8,8,0,0,0],"clearDepths":[0,139,17,90,30,54,0,6,7,0,0,0]},
+            {"route":-5,"frames":30,"depths":[80,166,92,126,117,87,88,90,77,57,86,51],"clearDepths":[13,2,2,2,11,0,7,0,0,0,2,0]}
+          ]
+        },
+        "after": {
+          "crossings": [
+            {"route":2,"segments":107,"speed":1.237572,"lateral":0.182792,"pairs":97,"closest":1.427724,"usable":94,"passing":0.254331},
+            {"route":3,"segments":73,"speed":1.253618,"lateral":0.152408,"pairs":14,"closest":1.470609,"usable":14,"passing":0.254971},
+            {"route":4,"segments":55,"speed":1.183666,"lateral":0.280964,"pairs":52,"closest":1.327826,"usable":52,"passing":0.407986},
+            {"route":5,"segments":145,"speed":1.247253,"lateral":0.123132,"pairs":71,"closest":1.457497,"usable":71,"passing":0.237961}
+          ],
+          "banks": [
+            {"route":-2,"frames":30,"depths":[172,36,129,81,101,95,76,119,84,91,81,94],"clearDepths":[158,25,44,7,7,0,0,5,0,9,7,26]},
+            {"route":3,"frames":30,"depths":[43,47,147,63,84,121,67,137,44,137,103,91],"clearDepths":[43,47,147,3,67,0,32,110,8,0,0,6]},
+            {"route":-3,"frames":30,"depths":[228,23,188,106,123,118,122,98,90,103,93,128],"clearDepths":[5,0,2,0,1,0,0,0,1,0,0,0]},
+            {"route":4,"frames":30,"depths":[30,30,30,108,42,60,108,18,12,2,0,0],"clearDepths":[30,30,0,37,5,30,10,0,0,0,0,0]},
+            {"route":-4,"frames":30,"depths":[226,90,150,68,58,97,110,106,118,138,96,99],"clearDepths":[226,30,38,24,1,2,0,0,8,0,7,0]},
+            {"route":5,"frames":30,"depths":[30,109,96,66,45,45,60,12,7,2,0,0],"clearDepths":[30,109,74,56,34,3,0,0,1,0,0,0]},
+            {"route":-5,"frames":30,"depths":[104,156,79,140,96,93,102,70,110,76,80,46],"clearDepths":[19,0,7,0,0,0,4,0,2,4,0,0]}
+          ]
+        }
+      }
+    ]
+  }
+}

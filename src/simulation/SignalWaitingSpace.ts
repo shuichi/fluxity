@@ -7,6 +7,7 @@ import type { SpatialGrid } from './SpatialGrid';
 const RADIUS = 1.6;
 const REVIEW_STEPS = 60;
 const MAX_SHIFT = 7;
+const FRONT_STEPS = [0.8];
 const GAP_STEPS = [1.2, 2];
 const DISPERSAL_STEPS = [2, 4, 6];
 const directions = Array.from({ length: 24 }, (_, i) => ({
@@ -103,6 +104,7 @@ export class SignalWaitingSpace {
     const here = this.neighbors(id, x, z);
     const closingGap = here < 9;
     let maxDepartureDistance = Infinity;
+    let steps = DISPERSAL_STEPS;
     if (closingGap) {
       // Keep stable front rows and distant overflow places. Near the curb allow
       // one stride of lateral give to clear the arriving side of the same zebra.
@@ -115,13 +117,16 @@ export class SignalWaitingSpace {
       const landing = this.crossings.waitingLanding(wait.route, x, z, curb);
       const departure = landing ?? this.crossings.nearestLanding(wait.route, x, z, true);
       const distanceHere = Math.hypot(x - departure.x, z - departure.z);
-      if (landing && distanceHere < FRONT_ROW_DEPTH) return;
+      // At the back of the front row, one short step can fill a vacancy.
+      // Keep the longer lateral options when clearing the arriving side.
+      if (landing && distanceHere < 1) return;
+      steps = landing && distanceHere < FRONT_ROW_DEPTH ? FRONT_STEPS : GAP_STEPS;
       maxDepartureDistance = distanceHere + (landing ? -0.6 : 0.6);
     }
     const sidewalk = this.nav.urban!.sidewalks;
     const crowdLimit = closingGap ? here + 2 : here - Math.max(3, here * 0.25);
     let best = this.stageAtCurb ? Infinity : crowdLimit, choice: Point2 | undefined;
-    for (const distance of closingGap ? GAP_STEPS : DISPERSAL_STEPS) for (let k = 0; k < directions.length; k += 2) {
+    for (const distance of steps) for (let k = 0; k < directions.length; k += 2) {
       const dir = directions[(id * 7 + k) % directions.length];
       const px = x + distance * dir.x, pz = z + distance * dir.z;
       if (Math.hypot(px - wait.origin.x, pz - wait.origin.z) > MAX_SHIFT) continue;

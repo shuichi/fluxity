@@ -17,7 +17,7 @@ function encounter(speeds: [number, number], separation: number, stationary = ne
   agents.current.x.set([0, separation]); agents.current.vx.set(speeds);
   agents.preferredSpeed.set(speeds.map(Math.abs));
   const steering = new Steering(path, undefined, undefined, e);
-  function tick(crossingDensity?: number, rain = false) {
+  function tick(crossingDensity?: number, rain = false, onMarking = false) {
     const { current, next } = agents;
     grid.rebuild(current.x, current.z, 2);
     for (let id = 0; id < 2; id++) {
@@ -25,7 +25,7 @@ function encounter(speeds: [number, number], separation: number, stationary = ne
       if (!stationary[id]) {
         e.advance(id, FIXED_DT);
         steering.compute(id, agents, grid, { x: Math.sign(speeds[id]), z: 0 }, { ...DEFAULT_CONFIG, rain }, v, 1, false,
-          { reciprocal: true, stationary, crossingDensity });
+          { reciprocal: true, stationary, crossingDensity, crossingBearing: onMarking ? { x: 1, z: 0 } : undefined });
         expect(steering.resolvedNextVelocity).toBe(true);
         expect(Math.hypot(v.x - current.vx[id], v.z - current.vz[id])).toBeLessThanOrEqual(PEDESTRIAN_ACCELERATION * FIXED_DT + 1e-6);
       }
@@ -40,6 +40,42 @@ function encounter(speeds: [number, number], separation: number, stationary = ne
 }
 
 describe('finite-horizon pedestrian avoidance', () => {
+  it.each([-1, 1])('takes one anticipatory step on side %i before a close umbrella pass', side => {
+    const { agents, tick } = encounter([1.35, -1.35], 3);
+    agents.current.z[1] = side * 1.18;
+    let minimum = Infinity;
+    for (let frame = 0; frame < 75; frame++) {
+      minimum = Math.min(minimum, tick(0.5, true, true));
+      const { vx, vz } = agents.current;
+      if (!frame) expect(vz[0] * side).toBeLessThan(-0.01);
+      expect(vz[0] * side).toBeLessThanOrEqual(0.001);
+      expect(vz[1]).toBeCloseTo(-vz[0], 5);
+      expect(vx[0]).toBeGreaterThan(1.30);
+    }
+    expect(minimum).toBeGreaterThan(1.22);
+    expect(agents.current.x[0]).toBeGreaterThan(agents.current.x[1]);
+    expect(Math.abs(agents.current.vz[0])).toBeLessThan(0.005);
+  });
+
+  it('leaves an open lane, a parallel walker and a departing pair alone', () => {
+    for (const [otherSpeed, distance, offset] of [[-1.35, 3, 1.8], [1.35, 3, 1.18], [-1.35, -1, 1.18]]) {
+      const { agents, tick } = encounter([1.35, otherSpeed], distance);
+      agents.current.z[1] = offset;
+      tick(0.5, true, true);
+      expect(agents.current.vz[0]).toBeCloseTo(0);
+      expect(agents.current.vz[1]).toBeCloseTo(0);
+    }
+  });
+
+  it('reserves the extra passing step for moving umbrella pairs on a marked path', () => {
+    for (const [rain, marked, fixed] of [[false, true, false], [true, false, false], [true, true, true]] as const) {
+      const { agents, tick } = encounter([1.35, fixed ? 0 : -1.35], 3, new Uint8Array([0, Number(fixed)]));
+      agents.current.z[1] = rain ? 1.18 : 0.68;
+      tick(0.5, rain, marked);
+      expect(agents.current.vz[0]).toBeCloseTo(0, 6);
+    }
+  });
+
   it.each([-1, 1])('starts a shared pass on side %i before either personal reaction window', side => {
     const { agents, e, tick } = encounter([1.35, -1.35], 5.8);
     agents.current.z[1] = 0.15 * side;
